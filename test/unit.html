@@ -18,6 +18,8 @@
   <script src="../content/pagedata.js"></script>
   <script src="../content/filters.js"></script>
   <script src="../content/pagefilter.js"></script>
+  <script src="../content/theme.js"></script>
+  <script src="../content/fonts.js"></script>
 </head>
 <body>
   <h1>Page Sieve unit tests</h1>
@@ -52,6 +54,18 @@
     };
     const eq = (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? true : { got: a, want: b });
     const near = (a, b, tol) => (Math.abs(a - b) <= tol ? true : { got: a, want: b });
+
+    // ---- theme ----
+    const T = PS.theme;
+    test('theme: light text pairs >= 4.5', () => eq(['fg', 'mut', 'acc', 'rose', 'ok'].every(k => T.contrast(T.light[k], T.light.bg) >= 4.5 && T.contrast(T.light[k], T.light.soft) >= 4.5), true));
+    test('theme: dark text pairs >= 4.5', () => eq(['fg', 'mut', 'acc', 'rose', 'ok'].every(k => T.contrast(T.dark[k], T.dark.bg) >= 4.5 && T.contrast(T.dark[k], T.dark.soft) >= 4.5), true));
+    test('theme: button text on coral >= 4.5', () => eq(T.contrast(T.light.fillfg, T.light.fill) >= 4.5, true));
+    test('theme: css() has both schemes', () => eq(/--bg:#FFF8F1/.test(T.css()) && /prefers-color-scheme: dark[^]*--bg:#1D0F20/.test(T.css()), true));
+    test('fonts: load() with a missing file returns a promise', () => {
+      const p = PS.fonts.load(path => '/nope/' + path);
+      p.catch(() => (window.FONT_REJECTED = true));
+      return eq(p instanceof Promise, true);
+    });
 
     // ---- values ----
     const NOW = Date.parse('2026-10-13T12:00:00Z');
