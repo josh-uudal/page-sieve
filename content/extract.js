@@ -1,7 +1,12 @@
 // Reading a tracker's fields out of one card.
 (function (PS) {
+  // An element's text. Icons drawn with CSS (a star rating, a status badge) often have no text at all and
+  // keep their value in aria-label or title, on themselves or on the one thing inside them that has it.
   function textOf(el) {
-    return el.innerText || el.textContent || '';
+    const text = el.innerText || el.textContent || '';
+    if (text.trim()) return text;
+    const labelled = el.matches('[aria-label], [title]') ? el : el.querySelector('[aria-label], [title]');
+    return (labelled && (labelled.getAttribute('aria-label') || labelled.getAttribute('title'))) || '';
   }
 
   function abs(u) {

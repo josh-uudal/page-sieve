@@ -200,6 +200,11 @@ Run `python test/serve.py` (serves this folder on port 8766 with caching off) an
 
 - `http://localhost:8766/test/unit.html`: unit tests for parsing, selectors, filters, derived-column formulas,
   colour contrast, dock sizes and storage keys
+- `http://localhost:8766/test/sites.html`: picks cards and fields on pages shaped like AO3, NovelUpdates,
+  Royal Road and Scribble Hub (`test/fixtures/sites/`, made-up content) the way the editor does, and checks every
+  value and some filters. Covers AO3's square of icons (rating, warnings, category, complete), star ratings that
+  only exist in a `title`, stats told apart only by position, and cards missing a stat. Each fixture page also
+  opens on its own with the real panel. `node test/fixtures/sites/generate.js` rebuilds them.
 - `http://localhost:8766/guide.html`: the guide page, running on the same `chrome.*` shim
 - `http://localhost:8766/test/fixtures/catalog.html`: fake paged catalog that loads the real content
   scripts through a `chrome.*` shim (`test/harness.js`). Use the "Toggle panel" button in the top bar.

@@ -188,13 +188,19 @@
     return ':scope > ' + parts.join(' > ');
   }
 
-  // Rough "shape" of a value so "Ch. 229" and "Ch. 35" look alike but "702.5K views" doesn't.
-  function shape(el) {
-    return (el.textContent || '')
-      .replace(/\d[\d.,]*/g, '9')
-      .replace(/[^\W\d_]+/gu, 'a')
-      .replace(/\s+/g, ' ')
-      .trim();
+  // Rough "shape" of a value so "Ch. 229", "Ch. 35" and "2.1k Readers" / "980 Readers" look alike.
+  // strict keeps the words ("9 favorites" vs "9 chapters"); loose doesn't ("9 a").
+  function shape(el, strict) {
+    const t = (el.textContent || '').replace(/\d[\d.,]*[kmb]?(?![a-z])/gi, '9').replace(/\s+/g, ' ').trim();
+    return strict ? t.toLowerCase() : t.replace(/[^\W\d_]+/gu, 'a');
+  }
+
+  // sig() variants with just one of the element's classes: "span.rating" for <span class="rating-teen rating">,
+  // where the other class changes from card to card (rating-teen, rating-explicit…).
+  function looseSigs(el) {
+    const classes = stableClasses(el);
+    if (classes.length < 2) return [];
+    return classes.map(c => el.tagName.toLowerCase() + '.' + CSS.escape(c));
   }
 
   function resolve(card, sel) {
@@ -211,37 +217,46 @@
     const cands = [];
     if (stableClasses(el).length) cands.push(sig(el));
     // nearest classed ancestor inside the card + the element's signature
+    let classedParent = null;
     for (let p = el.parentElement; p && p !== card; p = p.parentElement) {
       if (stableClasses(p).length) {
+        classedParent = p;
         cands.push(sig(p) + ' ' + sig(el));
         break;
       }
     }
+    // Classes that differ per card (AO3's rating-teen / rating-explicit icons): one class at a time.
+    for (const s of looseSigs(el)) cands.push(s);
+    if (classedParent) for (const s of looseSigs(el)) cands.push(sig(classedParent) + ' ' + s);
     const named = cands.length; // candidates built from class names are preferred as-is
     cands.push(relSelector(card, el, false));
     cands.push(relSelector(card, el, true));
     cands.push(relSelector(card, el, 'last'));
 
     // Positional candidates ("2nd span") break when an earlier sibling is missing in some cards
-    // (no rating → chapters becomes the 1st span). For numeric-looking values, prefer the position
-    // whose matches look like the picked value in the most cards.
+    // (no rating → chapters becomes the 1st span). For numeric-looking values, prefer the selector
+    // whose matches look like the picked value in the most cards, and penalise matches that don't
+    // ("12k Views" where a rating was picked).
     const total = Math.max(cards.length, 1);
     const want = /\d/.test(el.textContent || '') ? shape(el) : null;
+    const wantStrict = want && shape(el, true);
     let best = null;
     for (let i = 0; i < cands.length; i++) {
       const c = cands[i];
       if (resolve(card, c) !== el) continue;
       let hits = 0;
       let alike = 0;
+      let same = 0;
       for (const k of cards) {
         const r = resolve(k, c);
         if (!r) continue;
         hits++;
         if (want && shape(r) === want) alike++;
+        if (want && shape(r, true) === wantStrict) same++;
       }
       const cov = hits / total;
-      if (i < named && cov >= 0.6) return c;
-      const score = (want ? alike / total : cov) * 10 + cov;
+      if (i < named && cov >= 0.6 && (!want || alike === hits)) return c;
+      const score = (want ? ((2 * alike - hits) / total) * 10 + (same / total) * 2 : cov * 10) + cov;
       if (!best || score > best.score + 1e-9) best = { c, score };
     }
     return best ? best.c : relSelector(card, el, true);

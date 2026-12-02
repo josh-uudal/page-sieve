@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Page Sieve site tests</title>
+  <style>
+    body { font: 13px/1.5 system-ui, sans-serif; margin: 20px; }
+    .pass { color: #1d7a4b; } .fail { color: #b3261e; font-weight: 600; }
+    h2 { font-size: 14px; margin: 18px 0 4px; }
+    #sandbox { margin-top: 30px; border-top: 2px dashed #ccc; padding-top: 10px; }
+  </style>
+  <script src="harness.js"></script>
+  <script src="../content/ns.js"></script>
+  <script src="../content/values.js"></script>
+  <script src="../content/formula.js"></script>
+  <script src="../content/selectors.js"></script>
+  <script src="../content/extract.js"></script>
+  <script src="../content/pagedata.js"></script>
+  <script src="../content/filters.js"></script>
+</head>
+<body>
+  <h1>Page Sieve site tests</h1>
+  <p>Picks cards and fields on pages shaped like real catalog sites (<code>fixtures/sites/</code>) the way the tracker
+    editor does, then checks every card's values and some filters. Open a fixture page to try it by hand.</p>
+  <div id="summary">running…</div>
+  <div id="out"></div>
+  <div id="sandbox"></div>
+
+  <script>
+    const PS = window.__PS;
+    const NOW = Date.parse('2025-12-03T12:00:00Z');
+    const results = [];
+    let group = '';
+    const test = (name, fn) => {
+      try {
+        const r = fn();
+        const ok = r === true || r === undefined;
+        results.push([group, name, ok, ok ? '' : 'got ' + JSON.stringify(r)]);
+      } catch (e) {
+        results.push([group, name, false, e.message]);
+      }
+    };
+    const eq = (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? true : { got: a, want: b });
+
+    // Put a fixture's #site (and its styles, so text hidden by the site's CSS stays hidden) into the sandbox.
+    async function load(file) {
+      const html = await (await fetch('fixtures/sites/' + file)).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const box = document.getElementById('sandbox');
+      box.replaceChildren(...[...doc.querySelectorAll('style'), doc.getElementById('site')].map(n => document.importNode(n, true)));
+      return box;
+    }
+    const $ = (sel, root = document.getElementById('sandbox')) => root.querySelector(sel);
+    const $$ = (sel, root = document.getElementById('sandbox')) => [...root.querySelectorAll(sel)];
+
+    // What the editor does: snap to the card, build the card selector, then a field selector per picked element.
+    function track(cardPart, picks) {
+      const card = PS.sel.cardSelector(PS.sel.snapToCard(cardPart));
+      const cards = PS.sel.findCards(card);
+      const fields = picks.map(([name, el]) => {
+        const home = cards.find(c => c === el || c.contains(el));
+        const img = el.tagName !== 'IMG' && !PS.extract.textOf(el).trim() && el.querySelector('img');
+        if (img) el = img;
+        return { name, sel: PS.sel.fieldSelector(home, el, cards), attr: el.tagName === 'IMG' ? 'src' : 'text', type: 'auto', regex: '' };
+      });
+      const recipe = { card, fields };
+      const items = cards.map(c => PS.extract.item(c, recipe));
+      const rows = items.map(it => PS.extract.shownItem(it, recipe, NOW, NOW));
+      const kinds = Object.fromEntries(fields.map(f => [f.name, f.attr === 'src' ? 'image' : PS.filters.columnKind(rows.map(r => r[f.name]))]));
+      return {
+        card, cards, fields, items, rows, kinds,
+        sel: name => fields.find(f => f.name === name).sel,
+        raw: name => rows.map(r => (r[name] ? r[name].raw : null)),
+        num: name => rows.map(r => (r[name] ? r[name].num : null)),
+        // How many rows pass these column filters (+ search box).
+        count(filters, search = '') {
+          const m = PS.filters.rowMatcher(filters, search, kinds, NOW);
+          if (Object.keys(m.errors).length) throw new Error('filter error ' + JSON.stringify(m.errors));
+          return rows.filter(r => m.test(r)).length;
+        },
+      };
+    }
+
+    const SITES = [
+      ['AO3 works index', 'ao3.html', () => {
+        const works = $$('li.blurb');
+        const t = track(works[0].querySelector('span.rating'), [
+          ['Title', works[0].querySelector('h4.heading a')],
+          ['Rating', works[1].querySelector('span.rating')], // picked on an Explicit work
+          ['Warnings', works[3].querySelector('span.warnings')],
+          ['Category', works[0].querySelector('span.category')],
+          ['Complete', works[1].querySelector('span.iswip')],
+          ['Square', works[0].querySelector('ul.required-tags')],
+          ['Words', works[0].querySelector('dd.words')],
+          ['Chapters', works[0].querySelector('dd.chapters')],
+          ['Comments', works[0].querySelector('dd.comments')],
+          ['Kudos', works[0].querySelector('dd.kudos')],
+          ['Updated', works[0].querySelector('p.datetime')],
+        ]);
+        test('hovering an icon in the square snaps to the whole work', () => eq(PS.sel.snapToCard(works[2].querySelector('span.category')) === works[2], true));
+        test('finds all 8 works', () => eq(t.cards.length, 8));
+        test('one item per work (keyed by the title link)', () => eq(new Set(t.items.map(i => i.key)).size, 8));
+        test('rating icon: every work, not just ones rated like the picked one', () => eq(t.raw('Rating'),
+          ['Teen And Up Audiences', 'Explicit', 'General Audiences', 'Mature', 'Not Rated', 'Teen And Up Audiences', 'General Audiences', 'Explicit']));
+        test('warnings icon', () => eq(t.raw('Warnings'), ['No Archive Warnings Apply', 'Creator Chose Not To Use Archive Warnings', 'No Archive Warnings Apply',
+          'Graphic Depictions Of Violence', 'Creator Chose Not To Use Archive Warnings', 'Major Character Death', 'No Archive Warnings Apply', 'No Archive Warnings Apply']));
+        test('category icon (incl. several categories, and none)', () => eq(t.raw('Category'), ['F/F', 'M/M', 'Gen', 'F/M', 'No category', 'F/M, M/M', 'F/M', 'F/F']));
+        test('completion icon', () => eq(t.raw('Complete'), ['Complete Work', 'Work in Progress', 'Complete Work', 'Work in Progress', 'Complete Work', 'Complete Work', 'Work in Progress', 'Complete Work']));
+        test('icon columns are text columns', () => eq(['Rating', 'Warnings', 'Category', 'Complete'].map(n => t.kinds[n]), ['text', 'text', 'text', 'text']));
+        test('whole square as one field holds all four', () => eq(t.raw('Square')[1], 'Explicit Creator Chose Not To Use Archive Warnings M/M Work in Progress'));
+        test('chapters "3/10" sorts by chapters posted', () => eq(t.num('Chapters'), [3, 12, 1, 7, 2, 9, 5, 15]));
+        test('kudos with thousands separators', () => eq(t.num('Kudos'), [1234, 4812, 88, 903, 51, 2210, 640, 3050]));
+        test('missing comments stay blank (no shift to the next stat)', () => eq(t.raw('Comments'), ['45', '310', null, '52', '4', '77', null, '198']));
+        test('"12 Oct 2025" is a date', () => eq(t.kinds.Updated, 'date'));
+        // Filters for the square's categories
+        test('filter: Rating ="Explicit"', () => eq(t.count({ Rating: '="Explicit"' }), 2));
+        test('filter: Rating !Explicit', () => eq(t.count({ Rating: '!Explicit' }), 6));
+        test('filter: Rating General | Teen', () => eq(t.count({ Rating: 'General | Teen' }), 4));
+        test('filter: Warnings !"Major Character Death"', () => eq(t.count({ Warnings: '!"Major Character Death"' }), 7));
+        test('filter: Warnings ="No Archive Warnings Apply"', () => eq(t.count({ Warnings: '="No Archive Warnings Apply"' }), 4));
+        test('filter: Category F/M | M/M (a work with both counts once)', () => eq(t.count({ Category: 'F/M | M/M' }), 4));
+        test('filter: Category ="F/F"', () => eq(t.count({ Category: '="F/F"' }), 2));
+        test('filter: Complete ="Complete Work"', () => eq(t.count({ Complete: '="Complete Work"' }), 5));
+        test('filter: not Explicit and complete', () => eq(t.count({ Rating: '!Explicit', Complete: '="Complete Work"' }), 4));
+        test('filter: whole square, "Complete Work" !Explicit', () => eq(t.count({ Square: '"Complete Work" !Explicit' }), 4));
+        test('filter: Kudos >1K', () => eq(t.count({ Kudos: '>1K' }), 4));
+        test('filter: Words >30000', () => eq(t.count({ Words: '>30000' }), 4));
+        test('filter: Updated >2025-06-01', () => eq(t.count({ Updated: '>2025-06-01' }), 5));
+        test('filter: Comments empty', () => eq(t.count({ Comments: 'empty' }), 2));
+        // Clicking the icon's link (the square's help link) instead of the icon itself
+        const viaLink = track(works[0], [['Title', works[0].querySelector('h4.heading a')], ['Warnings', works[0].querySelectorAll('ul.required-tags a')[1]]]);
+        test('picking the link around an icon reads the same values', () => eq(viaLink.raw('Warnings'), t.raw('Warnings')));
+      }],
+
+      ['NovelUpdates series finder', 'novelupdates.html', () => {
+        const boxes = $$('.search_main_box_nu');
+        const stats = boxes[0].querySelectorAll('.search_stats .ss_desk');
+        const t = track(boxes[0].querySelector('.search_title a'), [
+          ['Title', boxes[0].querySelector('.search_title a')],
+          ['Cover', boxes[0].querySelector('.search_img_nu img')],
+          ['Rating', boxes[0].querySelector('.search_ratings')],
+          ['Chapters', stats[0]],
+          ['Frequency', stats[1]],
+          ['Readers', stats[2]],
+          ['Reviews', stats[3]],
+          ['Updated', stats[4]],
+          ['Genres', boxes[0].querySelector('.search_genre')],
+        ]);
+        test('finds all 6 series', () => eq(t.cards.length, 6));
+        test('rating "KR (3.5)" reads as 3.5', () => eq(t.num('Rating'), [3.5, 3.5, 4.3, 3.9, 4.6, 4.1]));
+        test('same-class stats told apart by position: chapters', () => eq(t.num('Chapters'), [17, 45, 312, 88, 1204, 156]));
+        test('… release frequency', () => eq(t.num('Frequency'), [1.4, 2.8, 0.9, 6.2, 1.1, 3]));
+        test('… readers', () => eq(t.num('Readers'), [26, 61, 4210, 957, 12873, 702]));
+        test('… reviews (0 is a value, not blank)', () => eq(t.num('Reviews'), [0, 0, 38, 12, 205, 9]));
+        test('"10-18-2025" (month-day-year) is a date', () => eq(t.kinds.Updated, 'date'));
+        test('… and the right day', () => eq(new Date(t.num('Updated')[0]).toDateString(), new Date(2025, 9, 18).toDateString()));
+        test('cover image', () => eq(t.rows.every(r => r.Cover && r.Cover.kind === 'image'), true));
+        test('filter: Readers >500', () => eq(t.count({ Readers: '>500' }), 4));
+        test('filter: Updated <30d', () => eq(t.count({ Updated: '<30d' }), 3));
+        test('filter: Rating >=4', () => eq(t.count({ Rating: '>=4' }), 3));
+        test('filter: Genres Action', () => eq(t.count({ Genres: 'Action' }), 3));
+        test('filter: search Wuxia | Xianxia', () => eq(t.count({}, 'Wuxia | Xianxia'), 2));
+      }],
+
+      ['Royal Road fiction list', 'royalroad.html', () => {
+        const items = $$('.fiction-list-item');
+        const cols = items[0].querySelectorAll('.stats > div');
+        const t = track(items[0].querySelector('.fiction-title a'), [
+          ['Title', items[0].querySelector('.fiction-title a')],
+          ['Followers', cols[0].querySelector('span')],
+          ['Rating', cols[1].querySelector('span.star')],
+          ['Views', cols[3].querySelector('span')],
+          ['Chapters', cols[4].querySelector('span')],
+          ['Updated', cols[5].querySelector('time')],
+        ]);
+        test('finds all 5 fictions', () => eq(t.cards.length, 5));
+        test('star rating with no text: read from its title / aria-label', () => eq(t.num('Rating'), [4.52, 4.71, 3.98, 4.85, 4.1]));
+        test('followers', () => eq(t.num('Followers'), [12345, 3210, 845, 27900, 96]));
+        test('views (4th of six same-looking stats)', () => eq(t.num('Views'), [2345678, 880450, 120004, 6104220, 18230]));
+        test('chapters', () => eq(t.num('Chapters'), [123, 64, 31, 288, 9]));
+        test('"2 days ago" is a date', () => eq(t.kinds.Updated, 'date'));
+        test('filter: Rating >=4.5', () => eq(t.count({ Rating: '>=4.5' }), 3));
+        test('filter: Followers >1K', () => eq(t.count({ Followers: '>1K' }), 3));
+        test('filter: Updated <1w', () => eq(t.count({ Updated: '<1w' }), 3));
+      }],
+
+      ['Scribble Hub series finder', 'scribblehub.html', () => {
+        const boxes = $$('.search_main_box');
+        const st = boxes[0].querySelectorAll('.nl_stat');
+        const t = track(boxes[0].querySelector('.search_title a'), [
+          ['Title', boxes[0].querySelector('.search_title a')],
+          ['Rating', st[0]],
+          ['Views', st[1]],
+          ['Favorites', st[2]],
+          ['Chapters', st[3]],
+          ['Readers', st[4]],
+        ]);
+        test('finds all 4 series', () => eq(t.cards.length, 4));
+        test('unrated series: rating blank, not its views', () => eq(t.raw('Rating'), ['4.5', '4.2', null, '4.8']));
+        test('views stay views when an earlier stat is missing', () => eq(t.num('Views'), [1.2e6, 640000, 12000, 2.9e6]));
+        test('favorites stay favorites (not chapters)', () => eq(t.num('Favorites'), [8450, 3210, 140, 15002]));
+        test('chapters', () => eq(t.num('Chapters'), [120, 88, 6, 301]));
+        test('readers with a k suffix', () => eq(t.num('Readers'), [2100, 980, 55, 6400]));
+        test('filter: Rating empty (not rated yet)', () => eq(t.count({ Rating: 'empty' }), 1));
+        test('filter: Views >=1M', () => eq(t.count({ Views: '>=1M' }), 2));
+      }],
+    ];
+
+    (async () => {
+      for (const [name, file, run] of SITES) {
+        group = name;
+        try {
+          await load(file);
+          run();
+        } catch (e) {
+          results.push([name, 'loads and runs', false, e.message]);
+        }
+      }
+      const out = document.getElementById('out');
+      let fails = 0;
+      let last = '';
+      for (const [g, name, ok, msg] of results) {
+        if (g !== last) {
+          const h = document.createElement('h2');
+          h.textContent = g;
+          out.appendChild(h);
+          last = g;
+        }
+        if (!ok) fails++;
+        const div = document.createElement('div');
+        div.className = ok ? 'pass' : 'fail';
+        div.textContent = (ok ? '✓ ' : '✗ ') + name + (msg ? ' — ' + msg : '');
+        out.appendChild(div);
+      }
+      document.getElementById('summary').innerHTML = `<b class="${fails ? 'fail' : 'pass'}">${results.length - fails}/${results.length} passed</b>`;
+      window.TEST_RESULT = { total: results.length, fails, failed: results.filter(r => !r[2]).map(r => `${r[0]}: ${r[1]} — ${r[3]}`) };
+    })();
+  </script>
+</body>
+</html>
