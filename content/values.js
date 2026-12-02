@@ -43,6 +43,13 @@
         if (!isNaN(t)) return t;
       }
     }
+    // "10-18-2025" (month-day-year, as on NovelUpdates); "18-10-2025" when the first part can't be a month.
+    m = raw.match(/\b(\d{1,2})-(\d{1,2})-(\d{4})\b/);
+    if (m) {
+      let [, a, b, y] = m.map(Number);
+      if (a > 12 && b <= 12) [a, b] = [b, a];
+      if (a >= 1 && a <= 12 && b >= 1 && b <= 31) return new Date(y, a - 1, b).getTime();
+    }
     return null;
   }
 
