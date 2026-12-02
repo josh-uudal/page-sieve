@@ -17,7 +17,8 @@
     pageMode: 'off', // apply filters to the site's own cards: 'off' | 'dim' | 'hide' (per tracker)
     pageResult: null, // { hidden, total } from the last time cards were hidden/dimmed
     removedKeys: new Set(), // items removed with × — hidden on the page too when pageMode is on
-    menu: false,
+    pop: null, // open popover: 'view' | 'more' | 'page'
+    showFilters: false, // the per-column filter row is shown
     tmenu: false, // the tracker switcher is open
     counts: {}, // { [recipe id]: item count } for the tracker switcher
     // { id, card, cards, fields: [{ name, sel, attr, type, regex, key }], name, pattern, picking, open: Set<field> }
@@ -50,140 +51,159 @@
     .i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5;
       stroke-linecap: round; stroke-linejoin: round; display: block; }
 
-    .panel { position: relative; width: 460px; height: 500px; min-width: 320px; min-height: 180px;
+    .panel { position: relative; width: 440px; height: 540px; min-width: 320px; min-height: 200px;
       max-width: 96vw; max-height: 92vh; resize: both; overflow: hidden; display: flex; flex-direction: column;
-      background: var(--bg); color: var(--fg); border-radius: 12px; box-shadow: var(--shadow);
+      background: var(--bg); color: var(--fg); border-radius: 14px; box-shadow: var(--shadow);
       font: 13px/1.45 var(--ui); -webkit-font-smoothing: antialiased; }
 
     /* header */
-    .hd { display: flex; align-items: center; gap: 2px; min-height: 46px; padding: 8px 8px 4px 14px;
+    .hd { display: flex; align-items: flex-start; gap: 2px; min-height: 52px; padding: 10px 10px 10px 16px;
       cursor: grab; user-select: none; }
     .hd:active { cursor: grabbing; }
-    .ttl { font: 650 14px/1.3 var(--display); letter-spacing: -.005em; white-space: nowrap; overflow: hidden;
+    .hd > .ttl, .hd > .btn.ghost { align-self: center; }
+    .who { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
+    .ttl { font: 650 15px/1.3 var(--display); letter-spacing: -.01em; white-space: nowrap; overflow: hidden;
       text-overflow: ellipsis; }
     .sp { flex: 1; }
-    .ib { display: inline-grid; place-items: center; border: 0; background: none; width: 28px; height: 28px;
-      border-radius: 7px; cursor: pointer; color: var(--mut); flex: none; padding: 0; transition: background .12s, color .12s; }
+    .ib { display: inline-grid; place-items: center; border: 0; background: none; width: 32px; height: 32px;
+      border-radius: 8px; cursor: pointer; color: var(--mut); flex: none; padding: 0; transition: background .12s, color .12s; }
     .ib:hover { background: var(--hover); color: var(--fg); }
     .ib.on { color: var(--acc); }
-    .ib.on:hover { background: var(--accsoft); }
-    .tsel { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 280px; margin-left: -8px;
-      padding: 4px 6px 4px 8px; border: 0; border-radius: 7px; background: none; cursor: pointer;
-      font: 650 14px/1.3 var(--display); letter-spacing: -.005em; transition: background .12s; }
+    .ib.on:hover, .ib[aria-expanded=true] { background: var(--accsoft); color: var(--acc); }
+    .tsel { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; margin-left: -6px;
+      padding: 2px 6px; border: 0; border-radius: 7px; background: none; cursor: pointer;
+      font: 650 15px/1.3 var(--display); letter-spacing: -.01em; transition: background .12s; }
     .tsel:hover, .tsel[aria-expanded=true] { background: var(--hover); }
     .tsel span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tsel .i { color: var(--mut); transition: transform .15s; }
     .tsel[aria-expanded=true] .i { transform: rotate(180deg); }
+    .live { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin-top: 2px; color: var(--mut);
+      font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: default; }
+    .live .new { color: var(--ok); font-weight: 600; }
+    .live .warn { color: var(--acc); font-weight: 600; }
+    .live code { font-size: 11.5px; }
+    .dot { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px 4px;
+      margin-left: -4px; border-radius: 6px; cursor: pointer; color: var(--fg); font-weight: 600; font-size: 12.5px; }
+    .dot:hover { background: var(--hover); }
+    .dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fill);
+      box-shadow: 0 0 0 3px var(--accsoft); }
+    .dot.paused { color: var(--mut); }
+    .dot.paused::before { background: none; box-shadow: inset 0 0 0 1.5px var(--mut); }
 
     /* tracker switcher */
-    .tmenu { position: absolute; left: 8px; top: 42px; z-index: 3; display: flex; flex-direction: column;
-      width: min(320px, calc(100% - 16px)); max-height: calc(100% - 52px); overflow: auto; padding: 5px;
-      background: var(--bg); border-radius: 10px; box-shadow: var(--shadow); }
+    .tmenu { position: absolute; left: 8px; top: 46px; z-index: 3; display: flex; flex-direction: column;
+      width: min(320px, calc(100% - 16px)); max-height: calc(100% - 56px); overflow: auto; padding: 6px;
+      background: var(--bg); border-radius: 12px; box-shadow: var(--shadow); }
     .tmenu[hidden] { display: none; }
-    .tmenu hr { border: 0; border-top: 1px solid var(--line); margin: 5px -5px; }
+    .tmenu hr { border: 0; border-top: 1px solid var(--line); margin: 6px -6px; }
     .topt { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 1px 8px; align-items: center;
-      width: 100%; padding: 7px 10px 7px 8px; border: 0; border-radius: 7px; background: none; text-align: left; cursor: pointer; }
+      width: 100%; padding: 7px 10px 7px 8px; border: 0; border-radius: 8px; background: none; text-align: left; cursor: pointer; }
     .topt:hover, .topt:focus-visible { background: var(--soft); outline: none; }
     .topt .i { width: 14px; height: 14px; color: var(--acc); stroke-width: 2; }
     .topt .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .topt.cur .nm { color: var(--acc); }
-    .topt .sub { grid-column: 2 / 4; color: var(--mut); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis;
+    .topt .sub { grid-column: 2 / 4; color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis;
       white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .topt .here { font-size: 11px; font-weight: 600; color: var(--ok); }
-    .topt.new .nm { color: var(--acc); font-weight: 550; }
+    .topt .here { font-size: 12px; font-weight: 600; color: var(--ok); }
+    .topt.new .nm { color: var(--acc); font-weight: 600; }
 
-    /* ⋯ menu */
-    .menu { position: absolute; right: 10px; top: 42px; z-index: 3; display: flex; flex-direction: column; min-width: 184px;
-      background: var(--bg); border-radius: 10px; padding: 5px; box-shadow: var(--shadow); }
-    .menu[hidden] { display: none; }
-    .menu button { text-align: left; border: 0; background: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
-    .menu button:hover { background: var(--soft); }
-    .menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px -5px; }
-    .danger { color: var(--rose) !important; }
+    /* popovers: view, ⋯, on page */
+    .pop { position: absolute; right: 10px; top: 46px; z-index: 3; display: flex; flex-direction: column; min-width: 212px;
+      padding: 6px; background: var(--bg); border-radius: 12px; box-shadow: var(--shadow); }
+    .pop[hidden] { display: none; }
+    .pop .h { padding: 4px 10px 6px; font-size: 12px; font-weight: 650; color: var(--mut); }
+    .pop button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px;
+      background: none; text-align: left; cursor: pointer; }
+    .pop button:hover, .pop button:focus-visible { background: var(--soft); outline: none; }
+    .pop button .i { color: var(--mut); }
+    .pop button.cur { color: var(--acc); font-weight: 650; }
+    .pop button.cur .i { color: var(--acc); }
+    .pop small { margin-left: auto; color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .pop hr { border: 0; border-top: 1px solid var(--line); margin: 6px -6px; }
+    .danger, .danger .i { color: var(--rose) !important; }
 
-    /* status + toolbar */
-    .status { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 0 14px 10px; color: var(--mut); font-size: 12px; }
-    .status b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .status .new { color: var(--ok); font-weight: 600; }
-    .status .warn { color: var(--acc); font-weight: 600; }
-    .status .pmn { color: var(--acc); font-weight: 550; }
-    .bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 0 12px 10px; }
-    .search { position: relative; flex: 1 1 150px; min-width: 0; display: flex; align-items: center; }
-    .search .i { position: absolute; left: 9px; color: var(--mut); pointer-events: none; }
-    .search input { width: 100%; height: 30px; padding: 0 8px 0 30px; border: 1px solid transparent; border-radius: 8px;
+    /* toolbar */
+    .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 12px 10px; }
+    .search { position: relative; flex: 1 1 140px; min-width: 0; display: flex; align-items: center; }
+    .search .i { position: absolute; left: 10px; color: var(--mut); pointer-events: none; }
+    .search input { width: 100%; height: 34px; padding: 0 10px 0 32px; border: 1px solid transparent; border-radius: 9px;
       background: var(--soft); transition: background .12s, border-color .12s; }
     .search input:hover { background: var(--hover); }
-    .search input:focus { background: var(--bg); border-color: var(--acc); box-shadow: 0 0 0 3px var(--accsoft); }
+    .search input:focus { background: var(--bg); border-color: var(--acc); }
     .search input:not(:placeholder-shown):not(:focus) { background: var(--accsoft); }
     input::placeholder { color: var(--mut); opacity: 1; }
-
-    .seg { display: inline-flex; align-items: center; height: 30px; padding: 2px; border-radius: 8px; background: var(--soft);
-      font-size: 12px; flex: none; }
-    .seg .lbl { padding: 0 5px 0 7px; color: var(--mut); }
-    .seg label { position: relative; cursor: pointer; }
-    .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-    .seg label span { display: block; padding: 0 9px; line-height: 26px; border-radius: 6px; color: var(--mut);
+    .tb { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 0; border-radius: 9px;
+      background: var(--soft); cursor: pointer; font-weight: 600; font-size: 12.5px; white-space: nowrap; flex: none;
       transition: background .12s, color .12s; }
-    .seg label:hover span { color: var(--fg); }
-    .seg input:checked + span { background: var(--bg); color: var(--fg); font-weight: 600;
-      box-shadow: 0 0 0 1px rgba(20,22,28,.06), 0 1px 2px rgba(20,22,28,.14); }
-    .seg.on input:checked + span { color: var(--acc); }
-    .seg input:focus-visible + span { outline: 2px solid var(--acc); outline-offset: -1px; }
-
-    .sw { display: inline-flex; align-items: center; gap: 7px; color: var(--mut); font-size: 12px; cursor: pointer;
-      white-space: nowrap; flex: none; }
-    .sw input { appearance: none; -webkit-appearance: none; position: relative; width: 28px; height: 16px; margin: 0;
-      border-radius: 99px; background: var(--line); cursor: pointer; transition: background .15s; flex: none; }
-    .sw input::before { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
-      background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
-    .sw input:checked { background: var(--acc); }
-    .sw input:checked::before { transform: translateX(12px); }
-    .sw input:checked + span { color: var(--fg); }
+    .tb:hover { background: var(--hover); }
+    .tb .i { color: var(--mut); }
+    .tb .k { color: var(--mut); font-weight: 500; }
+    .tb[aria-pressed=true], .tb.on { background: var(--accsoft); color: var(--acc); }
+    .tb[aria-pressed=true] .i, .tb.on .i { color: var(--acc); }
+    .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--fill); color: var(--fillfg);
+      font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+    .badge[hidden] { display: none; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 12px 10px; }
+    .chips[hidden] { display: none; }
+    .chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 26px; padding: 0 3px 0 10px;
+      border-radius: 99px; background: var(--accsoft); font-size: 12px; font-weight: 550; }
+    .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chip b { color: var(--acc); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .chip.bad b { color: var(--rose); }
+    .chip button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+      background: none; color: var(--mut); cursor: pointer; flex: none; }
+    .chip button:hover { background: var(--bg); color: var(--fg); }
+    .chip button .i { width: 12px; height: 12px; stroke-width: 2; }
 
     /* table */
     .tw { flex: 1; overflow: auto; border-top: 1px solid var(--line); }
-    .tw table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .tw table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .tw thead { position: sticky; top: 0; z-index: 2; background: var(--bg); }
-    .tw th { text-align: left; font-weight: 550; padding: 9px 8px 5px; white-space: nowrap; user-select: none;
+    .tw th { text-align: left; font-weight: 600; padding: 9px 8px 8px; white-space: nowrap; user-select: none;
       color: var(--mut); font-size: 12px; }
-    .tw th:first-child, .tw td:first-child { padding-left: 14px; }
+    .tw tr.names th { box-shadow: inset 0 -1px var(--line); }
+    .tw th:first-child, .tw td:first-child { padding-left: 16px; }
     .tw th.num { text-align: right; }
     .tw th[data-sort] { cursor: pointer; transition: color .12s; }
     .tw th[data-sort]:hover, .tw th.sorted { color: var(--fg); }
     .tw th .arr { display: inline-block; vertical-align: -2px; margin-left: 3px; color: var(--acc); }
-    .tw th .arr .i { width: 12px; height: 12px; stroke-width: 1.75; }
-    .tw tr.flt th { padding: 0 3px 8px; font-weight: 400; box-shadow: inset 0 -1px var(--line); }
-    .tw tr.flt th:first-child { padding-left: 10px; }
-    .tw tr.flt input { width: 100%; min-width: 56px; height: 24px; padding: 0 7px; font-size: 11.5px;
-      border: 1px solid transparent; border-radius: 6px; background: var(--soft); transition: background .12s, border-color .12s; }
+    .tw th .arr .i { width: 13px; height: 13px; stroke-width: 2; }
+    .tw tr.hint th { padding: 7px 16px 2px; font-weight: 400; color: var(--mut); white-space: normal; cursor: default; }
+    .tw tr.hint code { color: var(--fg); }
+    .tw tr.flt th { padding: 4px 3px 8px; font-weight: 400; box-shadow: inset 0 -1px var(--line); }
+    .tw tr.flt th:first-child { padding-left: 12px; }
+    .tw tr.flt input { width: 100%; min-width: 50px; height: 28px; padding: 0 8px; font-size: 12px;
+      border: 1px solid transparent; border-radius: 7px; background: var(--soft); transition: background .12s, border-color .12s; }
     .tw tr.flt input:hover { background: var(--hover); }
     .tw tr.flt input:focus { background: var(--bg); border-color: var(--acc); }
-    .tw tr.flt input:not(:placeholder-shown):not(:focus) { background: var(--accsoft); color: var(--acc); font-weight: 600; }
+    .tw tr.flt input:not(:placeholder-shown):not(:focus) { background: var(--accsoft); color: var(--acc); font-weight: 650; }
     input.bad, .tw tr.flt input.bad, .search input.bad { border-color: var(--rose) !important; color: var(--rose) !important; }
-    .tw th.x, .tw td.x { width: 32px; padding: 0 8px 0 2px; }
-    .tw td { height: 38px; padding: 4px 8px; border-bottom: 1px solid var(--line); max-width: 220px; overflow: hidden;
+    .tw th.x, .tw td.x { width: 40px; padding: 0 8px 0 2px; }
+    .tw td { height: 52px; padding: 6px 8px; border-bottom: 1px solid var(--line); max-width: 220px; overflow: hidden;
       text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
     .tw td.num { text-align: right; font-variant-numeric: tabular-nums; }
     .tw tbody tr:last-child td { border-bottom: 0; }
     tr.row { cursor: pointer; }
-    tr.row:hover td { background: var(--soft); }
-    tr.here td:first-child { box-shadow: inset 2px 0 var(--acc); }
-    .tw td img { width: 22px; height: 31px; object-fit: cover; border-radius: 3px; display: block;
+    tr.row:hover td, tr.row:focus-visible td { background: var(--soft); }
+    tr.row:focus-visible { outline: none; }
+    tr.row:focus-visible td:first-child { box-shadow: inset 2px 0 var(--acc); }
+    tr.here td:first-child { box-shadow: inset 3px 0 var(--fill); }
+    .tw td img { width: 28px; height: 40px; object-fit: cover; border-radius: 4px; display: block;
       box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
-    .rm { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
+    .rm { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px;
       background: none; color: var(--mut); cursor: pointer; opacity: 0; }
     .rm .i { width: 14px; height: 14px; }
-    tr.row:hover .rm, .rm:focus-visible { opacity: 1; }
+    tr.row:hover .rm, tr.row:focus-within .rm, .rm:focus-visible { opacity: 1; }
     .rm:hover { color: var(--rose); background: var(--hover); }
 
     /* footer */
-    .ft { display: flex; gap: 4px 14px; align-items: center; flex-wrap: wrap; padding: 8px 14px; font-size: 12px;
-      color: var(--mut); border-top: 1px solid var(--line); }
-    .ft b { color: var(--fg); font-weight: 600; }
-    .ft .lg { display: inline-flex; align-items: center; gap: 6px; }
-    .ft .lg::before { content: ""; width: 2px; height: 12px; border-radius: 1px; background: var(--acc); }
+    .ft { display: flex; gap: 4px 6px; align-items: center; flex-wrap: wrap; padding: 10px 16px; font-size: 12.5px;
+      color: var(--mut); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    .ft b { color: var(--fg); font-weight: 650; }
+    .ft .lg { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+    .ft .lg::before { content: ""; width: 3px; height: 12px; border-radius: 2px; background: var(--fill); }
     .ft .err { color: var(--rose); flex-basis: 100%; }
-    .link { border: 0; background: none; color: var(--acc); cursor: pointer; padding: 0; font-size: 12px; font-weight: 550; }
+    .link { border: 0; background: none; color: var(--acc); cursor: pointer; padding: 0; font-size: 12.5px; font-weight: 600; }
     .link:hover { text-decoration: underline; text-underline-offset: 2px; }
 
     /* empty state */
@@ -318,6 +338,14 @@
 
   // Small stroked icons, so they look the same whatever fonts the site has.
   const ICONS = {
+    filter: '<path d="M2.5 4h11M4.5 8h7M6.5 12h3"/>',
+    eye: '<path d="M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8z"/><circle cx="8" cy="8" r="1.75"/>',
+    float: '<rect x="2" y="2.5" width="12" height="11" rx="2"/><rect x="7.5" y="5" width="4.5" height="4" rx="1"/>',
+    dock: '<rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M9.5 2.5v11"/>',
+    book: '<path d="M3 3.5h4a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 0 7 11.5H3zM13 3.5H9.5A1.5 1.5 0 0 0 8 5"/>',
+    edit: '<path d="M10.5 3l2.5 2.5L6 12.5H3.5V10z"/>',
+    out: '<path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10"/>',
+    trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9"/>',
     help: '<circle cx="8" cy="8" r="6.25"/><path d="M6.3 6.2a1.75 1.75 0 0 1 3.4.6c0 1.2-1.7 1.4-1.7 2.6M8 11.6v.05"/>',
     min: '<path d="M4 8h8"/>',
     close: '<path d="M4.5 4.5l7 7m0-7l-7 7"/>',
@@ -516,11 +544,16 @@
 
   // ---------- rendering ----------
 
-  function header(inner) {
-    return `<div class="hd" data-drag>${inner}<span class="sp"></span>
-      <button class="ib${S.view === 'help' ? ' on' : ''}" data-act="help" title="How to use" aria-label="How to use">${icon('help')}</button>
-      <button class="ib" data-act="collapse" title="Minimize" aria-label="Minimize">${icon('min')}</button>
-      <button class="ib" data-act="close" title="Close (Alt+Shift+T)" aria-label="Close">${icon('close')}</button></div>`;
+  // The View button (float / dock / minimise) and close, on the right of every header. `extra` goes between them.
+  function header(inner, extra = '') {
+    return `<div class="hd" data-drag>${inner}${inner.includes('class="who"') ? '' : '<span class="sp"></span>'}
+      <button class="ib" data-act="pop" data-v="view" aria-haspopup="menu" aria-expanded="${S.pop === 'view'}" title="View" aria-label="View">${icon('float')}</button>
+      ${extra}
+      <button class="ib" data-act="close" title="Close (Alt+Shift+T)" aria-label="Close">${icon('close')}</button></div>
+      <div class="pop" data-pop="view" role="menu" ${S.pop === 'view' ? '' : 'hidden'}>
+        <div class="h">View</div>
+        <button role="menuitem" data-act="collapse">${icon('min')}Minimise to badge</button>
+      </div>`;
   }
 
   function toast(msg) {
@@ -530,6 +563,18 @@
     panel.appendChild(t);
     setTimeout(() => t.remove(), 1800);
   }
+
+  // Open one popover (or none), keeping the rest of the panel as it is.
+  function setPop(name, focusBack) {
+    const was = S.pop;
+    S.pop = name;
+    for (const el of panel.querySelectorAll('.pop')) el.toggleAttribute('hidden', el.dataset.pop !== name);
+    for (const b of panel.querySelectorAll('[data-act=pop]')) b.setAttribute('aria-expanded', b.dataset.v === name);
+    if (name) panel.querySelector(`.pop[data-pop="${name}"] button`)?.focus();
+    else if (focusBack && was) panel.querySelector(`[data-act=pop][data-v="${was}"]`)?.focus();
+  }
+
+  const PAGE_LABEL = { off: 'Show all', dim: 'Dim', hide: 'Hide' };
 
   function render() {
     if (!S.built) return;
@@ -546,7 +591,7 @@
           <p>Click any item card on this page, then the parts of it you want to follow: title, rating, chapters,
           status. Every page you open on this site after that adds its items to a list here.</p>
           <div class="row2"><button class="btn primary" data-act="new">New tracker</button>
-          <button class="link" data-act="help">Read the guide</button></div>
+          <button class="link" data-act="guide">Read the guide</button></div>
         </div>`;
       renderPill();
       return;
@@ -554,50 +599,60 @@
     const r = current();
     const { kinds } = visibleRows();
     const cols = orderedCols(r);
-    const filterCells = cols
-      .map(f => {
-        const k = kinds[f.name];
-        if (k === 'image') return '<th aria-hidden="true"></th>';
-        return `<th><input data-role="cf" data-col="${esc(f.name)}" value="${esc(S.colFilters[f.name] || '')}"
-          placeholder="${esc(PLACEHOLDER[k])}" title="${esc(TIP[k])}" spellcheck="false" autocomplete="off"></th>`;
-      })
-      .join('');
+    const filterRows = !S.showFilters
+      ? ''
+      : `<tr class="hint"><th colspan="${cols.length + 1}">Numbers <code>&gt;4.5</code> <code>10..50</code> · dates <code>&lt;7d</code> ·
+          text <code>word</code> <code>!word</code> · <button class="link" data-act="guide">full guide</button></th></tr>
+        <tr class="flt">${cols
+          .map(f => {
+            const k = kinds[f.name];
+            if (k === 'image') return '<th aria-hidden="true"></th>';
+            return `<th><input data-role="cf" data-col="${esc(f.name)}" value="${esc(S.colFilters[f.name] || '')}"
+              aria-label="Filter ${esc(f.name)}" title="${esc(TIP[k])}" spellcheck="false" autocomplete="off"></th>`;
+          })
+          .join('')}<th class="x"></th></tr>`;
     panel.innerHTML =
-      header(`<button class="tsel" data-act="tmenu" aria-haspopup="listbox" aria-expanded="${S.tmenu}" title="Switch tracker">
-          <span>${esc(r.name)}</span>${icon('chev')}</button>
-        <button class="ib" data-act="menu" title="More" aria-label="More">${icon('more')}</button>`) +
+      header(
+        `<div class="who"><button class="tsel" data-act="tmenu" aria-haspopup="listbox" aria-expanded="${S.tmenu}" title="Switch tracker">
+          <span>${esc(r.name)}</span>${icon('chev')}</button><div class="live"></div></div>`,
+        `<button class="ib" data-act="pop" data-v="more" aria-haspopup="menu" aria-expanded="${S.pop === 'more'}" title="More" aria-label="More">${icon('more')}</button>`,
+      ) +
       `<div class="tmenu" role="listbox" aria-label="Trackers" ${S.tmenu ? '' : 'hidden'}>${trackerOptions()}</div>
-      <div class="menu" ${S.menu ? '' : 'hidden'}>
-        <button data-act="new">New tracker…</button>
-        <button data-act="edit">Edit this tracker…</button>
+      <div class="pop" data-pop="more" role="menu" ${S.pop === 'more' ? '' : 'hidden'}>
+        <button role="menuitem" data-act="guide">${icon('book')}Guide &amp; playground</button>
         <hr>
-        <button data-act="csv">Export CSV</button>
-        <button data-act="json">Export JSON</button>
+        <button role="menuitem" data-act="new">${icon('plus')}New tracker…</button>
+        <button role="menuitem" data-act="edit">${icon('edit')}Edit this tracker…</button>
         <hr>
-        <button data-act="clear">Clear list</button>
-        <button data-act="delete" class="danger">Delete tracker</button>
+        <button role="menuitem" data-act="csv">${icon('out')}Export CSV<small data-role="nrows"></small></button>
+        <button role="menuitem" data-act="json">${icon('out')}Export JSON</button>
+        <hr>
+        <button role="menuitem" data-act="clear">${icon('trash')}Clear list</button>
+        <button role="menuitem" data-act="delete" class="danger">${icon('trash')}Delete tracker…</button>
       </div>
-      <div class="status"></div>
+      <div class="pop" data-pop="page" role="menu" style="top:96px" ${S.pop === 'page' ? '' : 'hidden'}>
+        <div class="h">Cards on the page that don't match</div>
+        ${['off', 'dim', 'hide'].map(v => `<button role="menuitemradio" data-act="pagemode" data-v="${v}">${{ off: 'Leave them', dim: 'Dim them', hide: 'Hide them' }[v]}</button>`).join('')}
+      </div>
       <div class="bar">
-        <label class="search">${icon('search')}<input type="search" placeholder="Search all columns" data-role="filter"
+        <label class="search">${icon('search')}<input type="search" data-role="filter"
           value="${esc(S.filter)}" title="${esc(TIP.text)}" spellcheck="false" autocomplete="off" aria-label="Search all columns"></label>
-        <div class="seg" role="radiogroup" aria-label="Filter the page"
-          title="Apply your filters to the cards on the page itself.\nDim = fade cards that don't match, Hide = remove them from view.\nItems removed with × count as not matching. Close the panel or pick Off to restore the page.">
-          <span class="lbl">Page</span>
-          ${['off', 'dim', 'hide'].map(v => `<label><input type="radio" name="pagemode" data-role="pagemode" value="${v}"${S.pageMode === v ? ' checked' : ''}><span>${{ off: 'Off', dim: 'Dim', hide: 'Hide' }[v]}</span></label>`).join('')}
-        </div>
-        <label class="sw" title="Add items from pages you visit"><input type="checkbox" role="switch" data-role="collecting"${r.collecting ? ' checked' : ''}><span>Collecting</span></label>
+        <button class="tb" data-act="filters" aria-pressed="${S.showFilters}" title="Filter each column">${icon('filter')}Filter<span class="badge" hidden></span></button>
+        <button class="tb" data-act="pop" data-v="page" aria-haspopup="menu" aria-expanded="${S.pop === 'page'}"
+          title="Apply your filters to the cards on the page itself">${icon('eye')}<span class="k">On page</span><span data-role="pagelabel"></span></button>
       </div>
+      <div class="chips" hidden></div>
       <div class="tw"><table>
         <thead>
           <tr class="names">${cols.map(f => `<th data-sort="${esc(f.name)}" class="${kinds[f.name] === 'number' ? 'num' : ''}"></th>`).join('')}<th class="x"></th></tr>
-          <tr class="flt">${filterCells}<th class="x"></th></tr>
+          ${filterRows}
         </thead>
         <tbody></tbody></table></div>
       <div class="ft"></div>`;
     renderData();
   }
 
+  // Everything that changes as items are collected or filters typed, updated in place so inputs keep focus.
   function renderData() {
     if (!S.built || S.view !== 'list') return;
     const r = current();
@@ -606,24 +661,46 @@
     const { list, total, kinds } = visibleRows();
     applyToPage();
 
-    const status = panel.querySelector('.status');
+    // Header: collecting dot + what happened on this page.
     const stats = PS.app.pageStats[r.id];
-    const pr = S.pageResult;
-    const parts = [];
-    if (!PS.app.matches(r)) {
-      parts.push(`<span class="warn">Not collecting here.</span> This tracker covers <code>${esc(r.pathPattern)}</code>`);
-    } else if (!r.collecting) {
-      parts.push(`<span class="warn">Paused.</span> Turn on Collecting to add this page's items`);
-    } else if (stats && stats.cards === 0) {
-      parts.push(`<span class="warn">No cards found on this page.</span> If the layout differs here, use ⋯ → Edit to re-pick`);
-    } else {
-      parts.push(`<b>${stats ? stats.cards : 0}</b> cards on this page`);
-      if (stats && stats.added) parts.push(`<span class="new">+${stats.added} new</span>`);
+    const dot = `<button class="dot${r.collecting ? '' : ' paused'}" data-act="pause"
+      title="${r.collecting ? 'Collecting: click to pause' : 'Paused: click to collect from pages you visit'}">${r.collecting ? 'Collecting' : 'Paused'}</button>`;
+    let live;
+    if (!PS.app.matches(r)) live = `<span class="warn">Not on this page</span><span>· covers <code>${esc(r.pathPattern)}</code></span>`;
+    else if (!r.collecting) live = '<span>· not adding this page</span>';
+    else if (stats && stats.cards === 0) live = '<span class="warn">No cards found here</span><span>· ⋯ → Edit to re-pick</span>';
+    else live = `<span>· ${stats ? stats.cards : 0} here</span>` + (stats && stats.added ? `<span class="new">· +${stats.added} new</span>` : '');
+    panel.querySelector('.live').innerHTML = dot + live;
+
+    // Toolbar: search placeholder, filter count, page mode.
+    const n = activeFilterCount();
+    const search = panel.querySelector('input[data-role=filter]');
+    search.placeholder = `Search ${total} item${total === 1 ? '' : 's'}`;
+    search.classList.toggle('bad', !!S.errors['*']);
+    const badge = panel.querySelector('.tb .badge');
+    badge.textContent = n;
+    badge.hidden = !n;
+    panel.querySelector('[data-role=pagelabel]').textContent = PAGE_LABEL[S.pageMode];
+    panel.querySelector('[data-v=page]').classList.toggle('on', S.pageMode !== 'off' && n > 0);
+    for (const b of panel.querySelectorAll('[data-act=pagemode]')) {
+      b.classList.toggle('cur', b.dataset.v === S.pageMode);
+      b.setAttribute('aria-checked', b.dataset.v === S.pageMode);
     }
-    parts.push(`<b>${total}</b> saved`);
-    if (pr && pr.hidden) parts.push(`<span class="pmn">${S.pageMode === 'hide' ? 'Hiding' : 'Dimming'} ${pr.hidden} of ${pr.total} on the page</span>`);
-    status.innerHTML = parts.map(p => `<span>${p}</span>`).join('');
-    panel.querySelector('.seg')?.classList.toggle('on', S.pageMode !== 'off');
+    panel.querySelector('[data-role=nrows]').textContent = `${list.length} row${list.length === 1 ? '' : 's'}`;
+
+    // Active filters as chips (column filters in column order, then the search box).
+    const chips = orderedCols(r)
+      .filter(f => (S.colFilters[f.name] || '').trim())
+      .map(f => [f.name, f.name, S.colFilters[f.name].trim()]);
+    if (S.filter.trim()) chips.push(['*', 'Any', S.filter.trim()]);
+    const chipBox = panel.querySelector('.chips');
+    chipBox.hidden = !chips.length;
+    chipBox.innerHTML = chips.length
+      ? chips
+          .map(([col, name, expr]) => `<span class="chip${S.errors[col] ? ' bad' : ''}"><span>${esc(name)} <b>${esc(expr)}</b></span>
+            <button data-act="unchip" data-col="${esc(col)}" aria-label="Remove ${esc(name)} filter">${icon('close')}</button></span>`)
+          .join('') + '<button class="link" data-act="clearf">Clear</button>'
+      : '';
 
     // Header names + sort arrows (updated in place so the filter inputs keep focus).
     for (const th of panel.querySelectorAll('th[data-sort]')) {
@@ -639,16 +716,10 @@
     }
     for (const inp of panel.querySelectorAll('input[data-role=cf]')) {
       const k = kinds[inp.dataset.col];
-      if (k && inp.placeholder !== PLACEHOLDER[k]) {
-        inp.placeholder = PLACEHOLDER[k];
-        inp.title = TIP[k];
-      }
       const err = S.errors[inp.dataset.col];
       inp.classList.toggle('bad', !!err);
-      if (err) inp.title = err;
-      else if (k) inp.title = TIP[k];
+      inp.title = err || (k ? TIP[k] : '');
     }
-    panel.querySelector('input[data-role=filter]').classList.toggle('bad', !!S.errors['*']);
 
     const cols = orderedCols(r);
     const here = PS.app.pageKeys;
@@ -666,19 +737,20 @@
           })
           .join('');
         const cls = here.has(r.id + '|' + x.it.key) ? 'row here' : 'row';
-        return `<tr class="${cls}" data-key="${esc(x.it.key)}">${cells}<td class="x"><button class="rm" data-act="rm" title="Remove (won't be added again)" aria-label="Remove">${icon('close')}</button></td></tr>`;
+        return `<tr class="${cls}" tabindex="0" data-key="${esc(x.it.key)}">${cells}<td class="x"><button class="rm" data-act="rm" title="Remove (won't be added again)" aria-label="Remove">${icon('close')}</button></td></tr>`;
       })
       .join('');
 
-    const n = activeFilterCount();
+    // Footer: counts, sort order, what the page filter did.
     const { col, dir } = S.sort;
-    const order = { number: ['low to high', 'high to low'], date: ['oldest first', 'newest first'] }[kinds[col]] || ['A to Z', 'Z to A'];
+    const arrow = dir > 0 ? '↑' : '↓';
+    const pr = S.pageResult;
     const errs = Object.entries(S.errors).map(([c, m]) => `<span class="err">${c === '*' ? 'Search' : esc(c)}: ${esc(m)}</span>`);
     panel.querySelector('.ft').innerHTML =
-      `<span>${list.length === total ? `${total} items` : `<b>${list.length}</b> of ${total} items`}</span>` +
-      (col && dir ? `<span>Sorted by ${esc(col)}, ${order[dir > 0 ? 0 : 1]}</span>` : '') +
-      (n ? `<button class="link" data-act="clearf">Clear ${n} filter${n > 1 ? 's' : ''}</button>` : '') +
-      (here.size ? '<span class="lg">On this page</span>' : '') +
+      `<span>${list.length === total ? `<b>${total}</b> item${total === 1 ? '' : 's'}` : `<b>${list.length}</b> of ${total}`}</span>` +
+      (col && dir ? `<span>· ${esc(col)} ${arrow}</span>` : '') +
+      (pr && pr.hidden ? `<span>· ${pr.hidden} ${S.pageMode === 'hide' ? 'hidden' : 'dimmed'} on page</span>` : '') +
+      (here.size ? '<span class="lg">This page</span>' : '') +
       errs.join('');
   }
 
@@ -830,7 +902,7 @@
           open: new Set(),
         };
     S.view = 'wizard';
-    S.menu = false;
+    S.pop = null;
     S.tmenu = false;
     S.collapsed = false;
     PS.pageFilter.clear(); // every card visible while picking
@@ -1331,10 +1403,8 @@
   async function onClick(e) {
     const t = e.target.closest('[data-act], th[data-sort], tr.row');
     const act = t && t.dataset.act;
-    if (S.menu && act !== 'menu' && !e.target.closest('.menu')) {
-      S.menu = false;
-      panel.querySelector('.menu')?.setAttribute('hidden', '');
-    }
+    // Any click other than a popover's own button closes the open popover (an item inside it included).
+    if (S.pop && act !== 'pop') setPop(null, act === 'pagemode');
     if (S.tmenu && act !== 'tmenu' && act !== 'pick' && !e.target.closest('.tmenu')) setTrackerMenu(false);
     if (!t) return;
     const r = current();
@@ -1364,10 +1434,31 @@
         return setTrackerMenu(!S.tmenu);
       case 'pick':
         return switchTracker(t.dataset.id);
-      case 'menu':
-        S.menu = !S.menu;
-        panel.querySelector('.menu')?.toggleAttribute('hidden', !S.menu);
+      case 'pop':
+        if (S.tmenu) setTrackerMenu(false);
+        return setPop(S.pop === t.dataset.v ? null : t.dataset.v);
+      case 'filters': {
+        S.showFilters = !S.showFilters;
+        PS.store.setUI({ showFilters: S.showFilters });
+        render();
+        if (S.showFilters) panel.querySelector('input[data-role=cf]')?.focus();
+        else panel.querySelector('[data-act=filters]')?.focus();
         return;
+      }
+      case 'unchip':
+        if (t.dataset.col === '*') S.filter = '';
+        else delete S.colFilters[t.dataset.col];
+        saveFilters();
+        render();
+        return panel.querySelector('input[data-role=filter]')?.focus();
+      case 'pagemode':
+        S.pageMode = t.dataset.v;
+        savePageMode();
+        return renderData();
+      case 'pause':
+        if (r) await PS.store.saveRecipe({ ...r, collecting: !r.collecting });
+        return;
+      case 'guide': // The guide page comes later; until then the in-panel help.
       case 'help':
         if (S.view === 'help') {
           S.view = S.helpFrom;
@@ -1499,15 +1590,7 @@
 
   async function onChange(e) {
     const role = e.target.dataset.role;
-    if (role === 'collecting') {
-      const r = current();
-      if (!r) return;
-      await PS.store.saveRecipe({ ...r, collecting: e.target.checked });
-    } else if (role === 'pagemode') {
-      S.pageMode = e.target.value;
-      savePageMode();
-      renderData();
-    } else if (role === 'fname' && S.wiz && S.wiz.renaming) {
+    if (role === 'fname' && S.wiz && S.wiz.renaming) {
       const { i, from } = S.wiz.renaming;
       S.wiz.renaming = null;
       const to = S.wiz.fields[i] && S.wiz.fields[i].name;
@@ -1621,6 +1704,15 @@
     root.addEventListener('pointerdown', onDragStart);
     root.addEventListener('pointerdown', onGripDown);
     root.addEventListener('keydown', e => {
+      if (S.pop && e.key === 'Escape') {
+        e.preventDefault();
+        return setPop(null, true);
+      }
+      if (e.key === 'Enter' && e.target.matches && e.target.matches('tr.row')) {
+        const it = S.items[e.target.dataset.key];
+        if (it && it.url) window.open(it.url, '_blank', 'noopener');
+        return;
+      }
       if (S.tmenu) trackerMenuKey(e);
       else if (e.target.dataset && e.target.dataset.role === 'grip') gripKey(e);
     });
@@ -1649,6 +1741,7 @@
     const opening = !S.open;
     if (opening) {
       S.collapsed = !!ui.collapsed;
+      S.showFilters = !!ui.showFilters;
       if (ui.size) {
         panel.style.width = ui.size.w + 'px';
         panel.style.height = ui.size.h + 'px';
@@ -1673,7 +1766,7 @@
     if (S.view === 'wizard') endWizard();
     if (S.view === 'help') S.view = 'list';
     S.open = false;
-    S.menu = false;
+    S.pop = null;
     S.tmenu = false;
     PS.pageFilter.clear(); // closing the panel puts the site's page back as it was
     S.pageResult = null;
