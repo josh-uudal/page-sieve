@@ -213,31 +213,31 @@
     .empty .row2 { gap: 14px; }
 
     /* buttons */
-    .btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; border: 0; background: var(--soft);
-      padding: 0 12px; border-radius: 8px; cursor: pointer; font-weight: 550; box-shadow: inset 0 0 0 1px var(--line);
+    .btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; border: 0; background: var(--soft);
+      padding: 0 14px; border-radius: 9px; cursor: pointer; font-weight: 600; box-shadow: inset 0 0 0 1px var(--line);
       transition: background .12s, filter .12s; }
     .btn:hover { background: var(--hover); }
-    .btn.primary { background: var(--fill); color: var(--fillfg); box-shadow: 0 1px 2px rgba(20,22,28,.18); }
+    .btn.primary { background: var(--fill); color: var(--fillfg); box-shadow: 0 1px 2px rgba(76,30,79,.2); font-weight: 700; }
     .btn.primary:hover { filter: brightness(1.1); }
     .btn:disabled { opacity: .4; cursor: default; filter: none; }
     .btn.on { color: var(--acc); background: var(--accsoft); box-shadow: none; }
-    .btn.sm { height: 26px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+    .btn.sm { height: 30px; padding: 0 11px; font-size: 12.5px; border-radius: 8px; }
     .btn.ghost { background: none; box-shadow: none; color: var(--mut); padding: 0 8px 0 4px; margin-left: -6px; gap: 2px; }
     .btn.ghost:hover { background: var(--hover); color: var(--fg); }
 
     /* wizard */
     .wiz { flex: 1; overflow: auto; padding: 0 16px 8px; }
-    .step { position: relative; padding: 12px 0 16px 32px; }
+    .step { position: relative; padding: 14px 0 18px 34px; }
     .step + .step { border-top: 1px solid var(--line); }
     .step.off { opacity: .4; pointer-events: none; }
-    .step h3 { margin: 0 0 3px; font-size: 13px; font-weight: 650; }
-    .n { position: absolute; left: 0; top: 11px; display: grid; place-items: center; width: 20px; height: 20px;
-      border-radius: 50%; font-size: 11px; font-weight: 650; color: var(--mut); box-shadow: inset 0 0 0 1.5px var(--line);
+    .step h3 { margin: 0 0 4px; font: 600 14px/1.35 var(--display); letter-spacing: -.005em; }
+    .n { position: absolute; left: 0; top: 13px; display: grid; place-items: center; width: 22px; height: 22px;
+      border-radius: 50%; font-size: 12px; font-weight: 700; color: var(--mut); box-shadow: inset 0 0 0 1.5px var(--line);
       font-variant-numeric: tabular-nums; }
     .step.cur .n { background: var(--fill); color: var(--fillfg); box-shadow: none; }
     .step.done .n { background: var(--accsoft); color: var(--acc); box-shadow: none; }
     .step.done .n .i { width: 12px; height: 12px; stroke-width: 2.25; }
-    .hint { margin: 0 0 10px; color: var(--mut); font-size: 12px; max-width: 62ch; }
+    .hint { margin: 0 0 12px; color: var(--mut); font-size: 12.5px; max-width: 62ch; }
     .hint .i.inl { display: inline-block; width: 13px; height: 13px; vertical-align: -2px; }
     .row2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .ok { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-weight: 550; font-size: 12px; }
@@ -251,26 +251,26 @@
     .fitem { border-radius: 8px; }
     .fitem.moving { position: relative; z-index: 1; background: var(--bg); box-shadow: var(--shadow); }
     .fitem .fset { margin-left: 26px; }
-    .field { display: grid; grid-template-columns: 18px 112px 1fr 28px 28px; gap: 4px 8px; align-items: center; }
-    .grip { display: grid; place-items: center; width: 18px; height: 28px; padding: 0; border: 0; border-radius: 5px;
+    .field { display: grid; grid-template-columns: 18px 120px 1fr 32px 32px; gap: 4px 6px; align-items: center; }
+    .grip { display: grid; place-items: center; width: 18px; height: 32px; padding: 0; border: 0; border-radius: 5px;
       background: none; color: var(--mut); cursor: grab; touch-action: none; }
     .grip:hover { color: var(--fg); background: var(--hover); }
     .fitem.moving .grip { cursor: grabbing; color: var(--acc); }
-    .field input { width: 100%; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px;
+    .field input { width: 100%; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 8px;
       background: var(--soft); font-weight: 550; }
     .field input:hover, label.lb + input:hover { background: var(--hover); }
     .field input:focus, label.lb + input:focus, .fset input:focus, .fset select:focus { background: var(--bg);
       border-color: var(--acc); }
-    .samples { color: var(--mut); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .samples { color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fset { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin: 2px 0 6px;
-      padding: 10px 12px; background: var(--soft); border-radius: 8px; font-size: 12px; }
+      padding: 12px; background: var(--soft); border-radius: 10px; font-size: 12.5px; }
     .fset label { color: var(--mut); }
-    .fset select, .fset input { height: 26px; padding: 0 7px; border: 1px solid var(--line); border-radius: 6px;
+    .fset select, .fset input { height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px;
       background: var(--bg); width: 100%; }
     .fset input { font-family: var(--mono); font-size: 11.5px; }
-    .fset .note { grid-column: 2; color: var(--mut); font-size: 11.5px; }
+    .fset .note { grid-column: 2; color: var(--mut); font-size: 12px; }
     .fset .note.err { color: var(--rose); }
-    .dbox { margin: 2px 0 10px; padding: 8px; border-radius: 8px; background: var(--soft); font-size: 12px; }
+    .dbox { margin: 2px 0 10px; padding: 8px; border-radius: 10px; background: var(--soft); font-size: 12px; }
     .dbox .dh { padding: 2px 6px 6px; color: var(--mut); }
     .dbox .dh b { color: var(--fg); font-weight: 600; }
     .dlist { display: flex; flex-direction: column; max-height: 230px; overflow: auto; }
@@ -282,16 +282,16 @@
     .drow .dv { color: var(--mut); font-variant-numeric: tabular-nums; }
     .drow .i { width: 14px; height: 14px; color: var(--acc); }
     .field.data input[data-role=fname] { box-shadow: inset 2px 0 var(--acc); }
-    .chips { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; }
-    .chip { height: 22px; padding: 0 8px; border: 0; border-radius: 99px; background: var(--bg); cursor: pointer;
-      font-size: 11.5px; box-shadow: inset 0 0 0 1px var(--line); transition: color .12s, box-shadow .12s; }
-    .chip:hover { color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+    .refs { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; }
+    .ref { height: 26px; padding: 0 10px; border: 0; border-radius: 99px; background: var(--bg); cursor: pointer;
+      font-size: 12px; box-shadow: inset 0 0 0 1px var(--line); transition: color .12s, box-shadow .12s; }
+    .ref:hover { color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
     .field.calc .samples::before { content: "= "; }
-    label.lb { display: block; font-size: 12px; color: var(--mut); margin: 8px 0 4px; }
-    label.lb + input { width: 100%; height: 30px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px;
+    label.lb { display: block; font-size: 12.5px; color: var(--mut); margin: 10px 0 4px; }
+    label.lb + input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid transparent; border-radius: 9px;
       background: var(--soft); }
-    code { font: 11.5px var(--mono); background: var(--soft); padding: 1px 5px; border-radius: 4px; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
+    code { font: 12px var(--mono); background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
 
     /* help */
     .help { flex: 1; overflow: auto; padding: 0 18px 20px; font-size: 12.5px; line-height: 1.55; }
@@ -1303,7 +1303,10 @@
            <button class="btn sm${w.dataOpen ? ' on' : ''}" data-act="datatoggle"${cardDone ? '' : ' disabled'} aria-expanded="${w.dataOpen}" title="Details the site loaded for each card but doesn't show">${icon('data')}Page data</button>`;
 
     panel.innerHTML =
-      header(`<span class="ttl">${w.id ? 'Edit tracker' : 'New tracker'}</span>`) +
+      header(
+        `<span class="ttl">${w.id ? 'Edit tracker' : 'New tracker'}</span>`,
+        `<button class="ib" data-act="guide" title="Guide" aria-label="Guide">${icon('help')}</button>`,
+      ) +
       `<div class="wiz">
         <section class="step ${cardDone ? 'done' : 'cur'}">
           ${num(1)}<h3>Pick an item card</h3>
@@ -1341,7 +1344,7 @@
     const open = S.wiz.open.has(f);
     const s = samples(f);
     const chips = refNames(i)
-      .map(n => `<button class="chip" data-act="fref" data-i="${i}" data-name="${esc(n)}" title="Insert {${esc(n)}}">${esc(n)}</button>`)
+      .map(n => `<button class="ref" data-act="fref" data-i="${i}" data-name="${esc(n)}" title="Insert {${esc(n)}}">${esc(n)}</button>`)
       .join('');
     const err = formulaError(f, i);
     const set = open
@@ -1349,7 +1352,7 @@
           <label>Formula</label>
           <input data-role="fformula" data-i="${i}" value="${esc(f.formula)}" placeholder="{Views} / {Chapters}"
             spellcheck="false" autocomplete="off" class="${err ? 'bad' : ''}">
-          <span class="chips">${chips}</span>
+          <span class="refs">${chips}</span>
           ${fieldNote(f, i)}
         </div>`
       : '';
