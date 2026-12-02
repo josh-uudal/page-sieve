@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page Sieve — redesign mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Fraunces:opsz,wght@9..144,400..750&family=Instrument+Sans:wght@400..700&family=Onest:wght@400..750&display=swap">
+<style>
+  /* ---------- tokens (from the rolled palette 4C1E4F · B5A886 · FEE1C7 · FA7E61 · F44174) ---------- */
+  :root, .t-light {
+    --bg:#FFF8F1; --soft:#FBEBDC; --hover:#F6E0CC; --line:#EEDCCB; --fg:#4C1E4F; --mut:#7A5F6E;
+    --acc:#B8432A; --fill:#FA7E61; --fillfg:#2A1030; --accsoft:#FDE3D6; --rose:#C21F55; --sand:#B5A886; --ok:#366B40;
+    --shadow: 0 0 0 1px rgba(76,30,79,.08), 0 12px 32px -8px rgba(76,30,79,.22), 0 32px 64px -20px rgba(76,30,79,.18);
+    color-scheme: light;
+  }
+  .t-dark {
+    --bg:#1D0F20; --soft:#2A1730; --hover:#35203B; --line:#3A2440; --fg:#FEE1C7; --mut:#B5A886;
+    --acc:#FA7E61; --fill:#FA7E61; --fillfg:#2A1030; --accsoft:#3A1E2A; --rose:#F7688F; --sand:#B5A886; --ok:#9BCB8E;
+    --shadow: 0 0 0 1px rgba(254,225,199,.08), 0 12px 32px -8px rgba(0,0,0,.55), 0 32px 64px -20px rgba(0,0,0,.5);
+    color-scheme: dark;
+  }
+  /* ---------- font candidates ---------- */
+  :root { --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+  body[data-font=book] { --ui: "Instrument Sans", system-ui, sans-serif; --display: "Fraunces", Georgia, serif; }
+  body[data-font=bric] { --ui: "Bricolage Grotesque", system-ui, sans-serif; --display: "Bricolage Grotesque", system-ui, sans-serif; }
+  body[data-font=onest] { --ui: "Onest", system-ui, sans-serif; --display: "Onest", system-ui, sans-serif; }
+  body[data-font=inst] { --ui: "Instrument Sans", system-ui, sans-serif; --display: "Bricolage Grotesque", system-ui, sans-serif; }
+  .fontnote { margin: 10px 0 0; font-size: 13px; opacity: .8; max-width: 70ch; min-height: 1.5em; }
+  .modes .lbl { align-self: center; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin: 0 4px 0 14px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 var(--ui); background: #efe6dc;
+    color: #4C1E4F; -webkit-font-smoothing: antialiased; }
+  body.dark { background: #120914; color: #FEE1C7; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+  /* ---------- the board ---------- */
+  .board { max-width: 1320px; margin: 0 auto; padding: 40px 32px 80px; }
+  .top { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 12px; }
+  .top h1 { margin: 0; font: 700 28px/1.15 var(--display); letter-spacing: -.02em; }
+  .top p { margin: 6px 0 0; max-width: 62ch; opacity: .8; }
+  .swatches { display: flex; gap: 6px; margin-left: auto; }
+  .sw { width: 64px; border-radius: 10px; overflow: hidden; font: 11px/1.2 ui-monospace, Consolas, monospace;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.08); background: #fff; color: #4C1E4F; }
+  .sw i { display: block; height: 44px; }
+  .sw span { display: block; padding: 5px 6px; }
+  .modes { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 0; }
+  .modes button { border: 0; border-radius: 99px; padding: 6px 14px; background: rgba(76,30,79,.08); cursor: pointer; font-weight: 600; }
+  body.dark .modes button { background: rgba(254,225,199,.08); }
+  body .modes button[aria-pressed=true] { background: #FA7E61; color: #2A1030; }
+  section.s { margin-top: 56px; }
+  section.s > h2 { font: 700 20px/1.2 var(--display); margin: 0 0 4px; letter-spacing: -.01em; }
+  section.s > p { margin: 0 0 22px; max-width: 70ch; opacity: .8; }
+  .pair { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+  .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin-bottom: 10px; }
+  .before img { width: 411px; border-radius: 12px; display: block; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  .notes { flex: 1 1 260px; max-width: 360px; font-size: 13.5px; }
+  .notes ol { padding-left: 20px; margin: 0; }
+  .notes li { margin: 0 0 10px; }
+  .notes b { font-weight: 650; }
+
+  /* ---------- panel ---------- */
+  .panel { width: 420px; height: 520px; display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
+    color: var(--fg); border-radius: 14px; box-shadow: var(--shadow); font: 13px/1.45 var(--ui); position: relative; }
+  .panel.docked { width: 400px; height: 100%; border-radius: 0; box-shadow: -1px 0 0 var(--line); }
+  .i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
+
+  .hd { display: flex; align-items: flex-start; gap: 2px; padding: 12px 10px 10px 16px; }
+  .who { min-width: 0; flex: 1; }
+  .tsel { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-left: -6px; padding: 2px 6px;
+    border: 0; border-radius: 7px; background: none; cursor: pointer; font: 650 15px/1.3 var(--display); letter-spacing: -.01em; }
+  .tsel:hover { background: var(--hover); }
+  .tsel span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tsel .i { color: var(--mut); }
+  .live { display: flex; align-items: center; gap: 6px; margin-top: 2px; color: var(--mut); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .dot { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--fg); font-weight: 600; }
+  .dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fill); box-shadow: 0 0 0 3px var(--accsoft); }
+  .dot.paused::before { background: none; box-shadow: inset 0 0 0 1.5px var(--mut); }
+  .live .new { color: var(--ok); font-weight: 600; }
+  .ib { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none;
+    color: var(--mut); cursor: pointer; flex: none; }
+  .ib:hover { background: var(--hover); color: var(--fg); }
+  .ib.on { color: var(--acc); background: var(--accsoft); }
+
+  .bar { display: flex; gap: 6px; padding: 0 12px 10px; align-items: center; }
+  .search { position: relative; flex: 1; min-width: 0; }
+  .search .i { position: absolute; left: 10px; top: 9px; color: var(--mut); }
+  .search input { width: 100%; height: 34px; padding: 0 10px 0 32px; border: 1px solid transparent; border-radius: 9px; background: var(--soft); }
+  .search input::placeholder { color: var(--mut); opacity: 1; }
+  .search input:focus { outline: none; border-color: var(--acc); background: var(--bg); }
+  .tb { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 0; border-radius: 9px;
+    background: var(--soft); cursor: pointer; font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+  .tb:hover { background: var(--hover); }
+  .tb .i { color: var(--mut); }
+  .tb.on { background: var(--accsoft); color: var(--acc); }
+  .tb.on .i { color: var(--acc); }
+  .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--fill); color: var(--fillfg);
+    font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+  .tb .k { color: var(--mut); font-weight: 500; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 10px; border-radius: 99px;
+    background: var(--accsoft); color: var(--fg); font-size: 12px; font-weight: 550; }
+  .chip b { color: var(--acc); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chip button { display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 50%; background: none; color: var(--mut); cursor: pointer; padding: 0; }
+  .chip button:hover { background: var(--bg); color: var(--fg); }
+  .chip button .i { width: 12px; height: 12px; stroke-width: 2; }
+  .lnk { border: 0; background: none; color: var(--acc); font-weight: 600; font-size: 12px; cursor: pointer; padding: 0 4px; }
+  .lnk:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+  .tw { flex: 1; overflow: auto; border-top: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--sand) transparent; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  thead { position: sticky; top: 0; background: var(--bg); z-index: 1; }
+  th { text-align: left; font-weight: 600; font-size: 12px; color: var(--mut); padding: 9px 8px 8px; white-space: nowrap; cursor: pointer;
+    box-shadow: inset 0 -1px var(--line); }
+  th:first-child, td:first-child { padding-left: 16px; }
+  th.num, td.num { text-align: right; }
+  th.sorted { color: var(--fg); }
+  th .arr { display: inline-block; vertical-align: -3px; color: var(--acc); }
+  th .arr .i { width: 13px; height: 13px; stroke-width: 2; }
+  tr.fr th { padding: 6px 4px 8px; cursor: default; font-weight: 400; }
+  tr.fr th:first-child { padding-left: 12px; }
+  tr.fr input { width: 100%; min-width: 50px; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: var(--soft); font-size: 12px; }
+  tr.fr input.set { background: var(--accsoft); color: var(--acc); font-weight: 650; }
+  .hintrow th { font-weight: 400; font-size: 11.5px; padding: 6px 16px 0; cursor: default; box-shadow: none; color: var(--mut); }
+  .hintrow code { font: 11.5px ui-monospace, Consolas, monospace; color: var(--fg); background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  td { padding: 6px 8px; height: 52px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  td.num { font-variant-numeric: tabular-nums; }
+  td .cv { width: 28px; height: 40px; border-radius: 4px; display: block; }
+  td.t { font-weight: 550; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: var(--soft); }
+  tr.here td:first-child { box-shadow: inset 3px 0 var(--fill); }
+  td.x { width: 40px; padding: 0 8px 0 0; }
+  .rm { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; color: var(--mut); opacity: 0; cursor: pointer; }
+  tr.row:hover .rm, tr.row:focus-within .rm { opacity: 1; }
+  .rm:hover { color: var(--rose); background: var(--hover); }
+  .mut { color: var(--mut); }
+
+  .ft { display: flex; white-space: nowrap; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--mut); font-variant-numeric: tabular-nums; }
+  .ft b { color: var(--fg); font-weight: 650; }
+  .ft .here { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+  .ft .here::before { content: ""; width: 3px; height: 12px; border-radius: 2px; background: var(--fill); }
+
+  .pop { position: absolute; z-index: 5; min-width: 208px; padding: 6px; background: var(--bg); border-radius: 12px; box-shadow: var(--shadow); }
+  .pop .h { padding: 4px 10px 6px; font-size: 11.5px; font-weight: 700; color: var(--mut); letter-spacing: .04em; text-transform: uppercase; }
+  .pop button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: left; cursor: pointer; }
+  .pop button:hover { background: var(--soft); }
+  .pop button .i { color: var(--mut); }
+  .pop button.cur { color: var(--acc); font-weight: 650; }
+  .pop button.cur .i { color: var(--acc); }
+  .pop small { margin-left: auto; color: var(--mut); font-size: 11.5px; }
+  .pop hr { border: 0; border-top: 1px solid var(--line); margin: 6px -6px; }
+
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px 0 12px; border: 0; border-radius: 99px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fill); box-shadow: 0 0 0 3px var(--accsoft); }
+
+  /* ---------- fake browser + site ---------- */
+  .browser { border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px -10px rgba(40,10,40,.35); background: #fff; }
+  .chrome { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; background: #e9e3de; border-bottom: 1px solid #d9d0c8; color: #555; font-size: 12.5px; }
+  body.dark .chrome { background: #2b2430; border-color: #3a3140; color: #bbb; }
+  .chrome i { width: 11px; height: 11px; border-radius: 50%; background: #cfc6be; display: inline-block; }
+  body.dark .chrome i { background: #4a4150; }
+  .url { flex: 1; height: 26px; border-radius: 7px; background: #f7f3ef; display: flex; align-items: center; padding: 0 12px; }
+  body.dark .url { background: #1f1a24; }
+  .vp { display: flex; height: 640px; }
+  .site { flex: 1; min-width: 0; overflow: hidden; background: #fbfbfa; color: #222; font: 13px/1.4 Arial, sans-serif; padding: 20px 24px; }
+  .site h3 { margin: 0 0 14px; font: 700 18px Arial, sans-serif; color: #1a4f8a; }
+  .site .filters { display: flex; gap: 10px; margin-bottom: 14px; color: #666; font-size: 12px; }
+  .site .filters span { padding: 3px 8px; border: 1px solid #ddd; border-radius: 3px; background: #fff; }
+  .card { display: flex; gap: 12px; padding: 12px; margin-bottom: 10px; background: #fff; border: 1px solid #e5e5e5; border-radius: 4px; transition: opacity .2s; }
+  .card .cv { width: 54px; height: 76px; border-radius: 3px; flex: none; }
+  .card b { color: #1a4f8a; font-size: 14px; }
+  .card .meta { color: #666; font-size: 12px; margin: 4px 0; }
+  .card .tags span { display: inline-block; font-size: 11px; background: #3d5a80; color: #fff; padding: 1px 6px; border-radius: 2px; margin-right: 3px; }
+  .card.dim { opacity: .28; }
+  .dock-wrap { position: relative; display: flex; }
+  .dock-wrap .grab { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+  .dock-wrap .grab::after { content: ""; position: absolute; left: 2px; top: 50%; width: 2px; height: 36px; margin-top: -18px; border-radius: 2px; background: var(--sand); }
+  .floating { position: absolute; right: 24px; top: 24px; }
+
+  /* ---------- guide page ---------- */
+  .guide { display: grid; grid-template-columns: 200px minmax(0, 1fr) 600px; grid-template-rows: minmax(0, 1fr); height: 760px; background: var(--bg); color: var(--fg); font: 14px/1.6 var(--ui); }
+  .gnav { padding: 24px 12px 24px 20px; border-right: 1px solid var(--line); font-size: 13px; }
+  .gnav .brand { display: flex; align-items: center; gap: 8px; font-weight: 750; font-size: 15px; margin-bottom: 22px; }
+  .gnav .brand::before { content: ""; width: 18px; height: 18px; border-radius: 5px; background: conic-gradient(from 45deg, #4C1E4F, #F44174, #FA7E61, #FEE1C7, #B5A886, #4C1E4F); }
+  .gnav a { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; color: var(--mut); text-decoration: none; }
+  .gnav a:hover { background: var(--soft); color: var(--fg); }
+  .gnav a.cur { background: var(--accsoft); color: var(--fg); font-weight: 650; }
+  .gnav a .ck { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); display: grid; place-items: center; flex: none; }
+  .gnav a.done .ck { background: var(--fill); box-shadow: none; color: var(--fillfg); }
+  .gnav a.done .ck .i { width: 10px; height: 10px; stroke-width: 2.5; }
+  .gnav .prog { margin: 20px 10px 0; font-size: 12px; color: var(--mut); }
+  .gnav .meter { height: 4px; border-radius: 2px; background: var(--soft); margin-top: 6px; overflow: hidden; }
+  .gnav .meter i { display: block; height: 100%; width: 40%; background: var(--fill); }
+  .gread { overflow: auto; padding: 28px 40px 40px; }
+  .gread .kick { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--acc); }
+  .gread h2 { font: 700 24px/1.2 var(--display); letter-spacing: -.015em; margin: 4px 0 10px; }
+  .gread h3 { font-size: 15px; margin: 26px 0 6px; }
+  .gread p { max-width: 60ch; margin: 0 0 12px; }
+  .ex { justify-self: start; font: 12.5px ui-monospace, Consolas, monospace; background: var(--accsoft); color: var(--acc); padding: 2px 7px; border-radius: 6px; border: 0; cursor: pointer; font-weight: 650; }
+  .ex:hover { box-shadow: 0 0 0 1.5px var(--acc); }
+  .extable { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; align-items: center; margin: 8px 0 14px; max-width: 60ch; }
+  .tryit { display: flex; gap: 14px; align-items: center; margin: 18px 0; padding: 14px 16px; border-radius: 12px; background: var(--soft); max-width: 60ch; }
+  .tryit .num { width: 26px; height: 26px; border-radius: 50%; background: var(--fill); color: var(--fillfg); font-weight: 750; display: grid; place-items: center; flex: none; font-size: 13px; }
+  .tryit div { flex: 1; font-size: 13.5px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--fill); color: var(--fillfg); font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn.sec { background: var(--bg); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+  .gplay { min-height: 0; overflow: hidden; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--soft); min-width: 0; }
+  .gplay .ph { display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 12.5px; color: var(--mut); }
+  .gplay .ph b { color: var(--fg); }
+  .gplay .ph .sp { flex: 1; }
+  .gplay .stage { flex: 1; display: flex; min-height: 0; margin: 0 12px 12px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+  .gplay .site { overflow: auto; padding: 14px; font-size: 12px; }
+  .gplay .site h3 { font-size: 14px; margin-bottom: 10px; }
+  .gplay .card { padding: 8px; gap: 8px; margin-bottom: 6px; }
+  .gplay .card .cv { width: 34px; height: 48px; }
+  .gplay .card b { font-size: 12.5px; }
+  .gplay .panel.docked { width: 320px; }
+  .gplay .bar { flex-wrap: wrap; }
+  .gplay .search { flex-basis: 100%; }
+  .gplay thead tr:first-child th:first-child { width: 40px !important; }
+  .gplay thead tr:first-child th:nth-child(3) { width: 46px !important; }
+  .gplay thead tr:first-child th:nth-child(4) { width: 66px !important; }
+  .gplay thead tr:first-child th.x { width: 30px !important; }
+  .gplay .hintrow th { display: table-cell !important; }
+  .gplay .panel td { height: 44px; }
+  .gplay .panel td .cv { width: 22px; height: 31px; }
+  .toastx { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+</style>
+</head>
+<body data-font="book">
+<div class="board">
+  <div class="top">
+    <div>
+      <h1>Page Sieve — redesign</h1>
+      <p>Minimal at rest, everything one click away. Three bands instead of six, filters on demand, a docked
+        layout, and a guide you can try while you read. Palette rolled on coolors.co.</p>
+    </div>
+    <div class="swatches" aria-label="Rolled palette">
+      <div class="sw"><i style="background:#4C1E4F"></i><span>4C1E4F<br>plum</span></div>
+      <div class="sw"><i style="background:#B5A886"></i><span>B5A886<br>sand</span></div>
+      <div class="sw"><i style="background:#FEE1C7"></i><span>FEE1C7<br>cream</span></div>
+      <div class="sw"><i style="background:#FA7E61"></i><span>FA7E61<br>coral</span></div>
+      <div class="sw"><i style="background:#F44174"></i><span>F44174<br>rose</span></div>
+    </div>
+  </div>
+  <div class="modes">
+    <span class="lbl" style="margin-left:0">Theme</span>
+    <button data-theme="light" aria-pressed="true">Light</button>
+    <button data-theme="dark" aria-pressed="false">Dark</button>
+    <span class="lbl">Font</span>
+    <button data-font="book" aria-pressed="true">A · Fraunces + Instrument Sans</button>
+    <button data-font="inst" aria-pressed="false">B · Bricolage + Instrument Sans</button>
+    <button data-font="bric" aria-pressed="false">C · Bricolage Grotesque</button>
+    <button data-font="onest" aria-pressed="false">D · Onest</button>
+    <button data-font="sys" aria-pressed="false">Current (Segoe UI)</button>
+  </div>
+  <p class="fontnote" id="fontnote"></p>
+
+  <section class="s">
+    <h2>1 · The list, floating</h2>
+    <p>Same features, less noise. Click <b>Filter</b>, <b>On page</b>, the view icon and the chips — they work in the mockup.</p>
+    <div class="pair">
+      <div class="before"><div class="cap">Before</div><img src="../images/panel-list.png" alt="Current panel"></div>
+      <div><div class="cap">After</div><div id="float-slot"></div></div>
+      <div class="notes"><div class="cap">What changed</div>
+        <ol>
+          <li><b>Status folds into the header.</b> A coral dot means collecting (click it to pause); "25 here · +25 new" sits under the name.</li>
+          <li><b>Column filters on demand.</b> The filter row hides behind <b>Filter</b>; what's active shows as chips you can remove one by one.</li>
+          <li><b>On page</b> becomes one button (Show / Dim / Hide) instead of a 3-way switch that's always there.</li>
+          <li><b>Header: 3 icons, not 5.</b> The view button holds Float / Dock / Minimise; the guide moves into ⋯.</li>
+          <li><b>Room for the data.</b> 52px rows, bigger covers, totals and sort order in one footer line.</li>
+          <li><b>Accessible by default.</b> All text ≥ 4.5:1, 32px targets, visible focus ring, × visible on keyboard focus.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="s">
+    <h2>2 · Docked panel</h2>
+    <p>Full window height on the right, resizable from its left edge. The page is pushed over instead of covered.
+      Switch any time with the view button; the choice is remembered.</p>
+    <div class="browser">
+      <div class="chrome"><i></i><i></i><i></i><div class="url">novelsite.example/series-finder?genre=fantasy&amp;page=2</div></div>
+      <div class="vp"><div class="site" id="dock-site"></div><div class="dock-wrap"><span class="grab" title="Drag to resize"></span><div id="dock-slot" style="height:100%"></div></div></div>
+    </div>
+  </section>
+
+  <section class="s">
+    <h2>3 · Guide &amp; playground</h2>
+    <p>A page of its own (opened from ⋯ → Guide). Read on the left, try on the right: a sample catalog with the real
+      panel docked beside it, on its own storage so your trackers are never touched. Click any coral example.</p>
+    <div class="browser">
+      <div class="chrome"><i></i><i></i><i></i><div class="url">Page Sieve · Guide</div></div>
+      <div class="guide">
+        <nav class="gnav">
+          <div class="brand">Page Sieve</div>
+          <a class="done"><span class="ck"><svg class="i" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>Quick start</a>
+          <a class="done"><span class="ck"><svg class="i" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>Pick a card</a>
+          <a class="cur"><span class="ck"></span>Filter the list</a>
+          <a><span class="ck"></span>Filter the page</a>
+          <a><span class="ck"></span>Derived columns</a>
+          <a><span class="ck"></span>Page data</a>
+          <a><span class="ck"></span>Which pages</a>
+          <a><span class="ck"></span>Regex in 60s</a>
+          <a><span class="ck"></span>Troubleshooting</a>
+          <div class="prog">2 of 5 tried<div class="meter"><i></i></div></div>
+        </nav>
+        <article class="gread">
+          <div class="kick">Step 3</div>
+          <h2>Filter the list</h2>
+          <p>Every column reads what you type the way its values work: numbers compare, dates count back from today,
+            text matches words. Click an example to put it in the playground's matching column.</p>
+          <h3>Numbers</h3>
+          <div class="extable">
+            <button class="ex" data-ex="Rating" data-v=">4">&gt;4</button><span>greater than (also &lt; &gt;= &lt;=)</span>
+            <button class="ex" data-ex="Readers" data-v="100..500">100..500</button><span>between, inclusive</span>
+            <button class="ex" data-ex="Readers" data-v=">=1K">&gt;=1K</button><span>K, M, B suffixes work</span>
+          </div>
+          <h3>Text</h3>
+          <div class="extable">
+            <button class="ex" data-ex="*" data-v="dragon">dragon</button><span>contains (any case)</span>
+            <button class="ex" data-ex="*" data-v="!regressor">!regressor</button><span>doesn't contain</span>
+            <button class="ex" data-ex="*" data-v="Ongoing | Hiatus">Ongoing | Hiatus</button><span>either one</span>
+          </div>
+          <div class="tryit"><span class="num">3</span><div><b>Try it:</b> show only titles rated above 3.5 with more than 200 readers.</div><button class="btn" id="tryit">Fill it in</button></div>
+          <p class="mut" style="font-size:13px">Filters are saved per tracker. The red outline means a regex isn't finished yet — it hides nothing until it is.</p>
+        </article>
+        <aside class="gplay">
+          <div class="ph"><b>Playground</b><span>· sample catalog</span><span class="sp"></span><button class="btn sec" style="height:28px;font-size:12px" id="reset">Reset</button></div>
+          <div class="stage"><div class="site" id="play-site"></div><div id="play-slot" style="height:100%"></div></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const ICON = {
+  chev: '<path d="M4.5 6.5L8 10l3.5-3.5"/>',
+  more: '<path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/>',
+  close: '<path d="M4.5 4.5l7 7m0-7l-7 7"/>',
+  search: '<circle cx="7" cy="7" r="4.25"/><path d="M10.25 10.25L13.5 13.5"/>',
+  filter: '<path d="M2.5 4h11M4.5 8h7M6.5 12h3"/>',
+  eye: '<path d="M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8z"/><circle cx="8" cy="8" r="1.75"/>',
+  float: '<rect x="2" y="2.5" width="12" height="11" rx="2"/><rect x="7.5" y="5" width="4.5" height="4" rx="1"/>',
+  dock: '<rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M9.5 2.5v11"/>',
+  min: '<path d="M4 11.5h8"/>',
+  down: '<path d="M8 3v9.5M4 8.5l4 4 4-4"/>',
+  book: '<path d="M3 3.5h4a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 0 7 11.5H3zM13 3.5H9.5A1.5 1.5 0 0 0 8 5"/>',
+  plus: '<path d="M8 3.5v9M3.5 8h9"/>',
+  edit: '<path d="M10.5 3l2.5 2.5L6 12.5H3.5V10z"/>',
+  out: '<path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10"/>',
+  trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9"/>',
+};
+const ic = n => `<svg class="i" viewBox="0 0 16 16" aria-hidden="true">${ICON[n]}</svg>`;
+
+const COVERS = ['#4C1E4F','#FA7E61','#B5A886','#F44174','#7a4a7d','#e0a37f','#3b2b40','#c9b99a','#d9586f','#8b6f86','#f2b49a','#5d3a61'];
+const DATA = [
+  ['A Broadcast Was Forcibly Started', 'KR', 3.5, 202, 'Ongoing'],
+  ['The Dragon of the Quiet Valley', 'KR', 3.8, 113, 'Ongoing'],
+  ['A Gamer Reborn in the Iron Tower', 'KR', 3.3, 478, 'Completed'],
+  ['The Office Worker Who Became a Sage', 'KR', 3.9, 616, 'Ongoing'],
+  ['A Man With a Thousand Skills', 'JP', 3.4, 134, 'Hiatus'],
+  ['The Regressor\'s Guide to Hunting', 'KR', 4.3, 142, 'Ongoing'],
+  ['The Villainess Keeps Her Tower', 'KR', 3.8, 7143, 'Completed'],
+  ['Innkeeper of the Heavenly Road', 'CN', 3.5, 26, 'Ongoing'],
+  ['The Little Temple Master', 'CN', 3.5, 61, 'Ongoing'],
+  ['Dragon Chef of the Northern Pass', 'CN', 4.6, 957, 'Completed'],
+  ['Twelve Seasons in a Small Town', 'JP', 4.1, 312, 'Ongoing'],
+  ['The Archivist Who Read Too Much', 'KR', 4.4, 1204, 'Ongoing'],
+];
+const HERE = new Set([0, 1, 3, 5, 6]);
+const fmt = n => n.toLocaleString('en-US');
+
+// One state object per panel instance.
+function makeState(o) {
+  return Object.assign({ filters: { Rating: '>3.1', Readers: '>57' }, global: '', showRow: false, page: 'dim', pop: null,
+    collecting: true, layout: 'float', sort: 'Readers' }, o);
+}
+
+function passes(row, st) {
+  const [title, origin, rating, readers, status] = row;
+  const num = (expr, v) => {
+    if (!expr) return true;
+    return expr.trim().split(/\s+/).every(e => {
+      let m;
+      const val = x => { x = x.trim().toUpperCase(); const mul = x.endsWith('K') ? 1e3 : x.endsWith('M') ? 1e6 : 1; return parseFloat(x) * mul; };
+      if ((m = e.match(/^(>=|<=|>|<)(.+)$/))) { const n = val(m[2]); return { '>': v > n, '<': v < n, '>=': v >= n, '<=': v <= n }[m[1]]; }
+      if ((m = e.match(/^(.*)\.\.(.*)$/))) return (m[1] === '' || v >= val(m[1])) && (m[2] === '' || v <= val(m[2]));
+      return v === val(e);
+    });
+  };
+  const text = (expr, s) => {
+    if (!expr) return true;
+    return expr.split(' | ').some(alt => alt.trim().split(/\s+/).every(w => w.startsWith('!') ? !s.toLowerCase().includes(w.slice(1).toLowerCase()) : s.toLowerCase().includes(w.toLowerCase())));
+  };
+  return num(st.filters.Rating, rating) && num(st.filters.Readers, readers) && text(st.global, `${title} ${origin} ${status}`);
+}
+
+function panelHTML(st) {
+  const shown = DATA.map((r, i) => ({ r, i })).filter(x => passes(x.r, st)).sort((a, b) => b.r[3] - a.r[3]);
+  const nf = Object.values(st.filters).filter(Boolean).length + (st.global ? 1 : 0);
+  const docked = st.layout === 'dock';
+  const chips = Object.entries(st.filters).filter(([, v]) => v)
+    .map(([k, v]) => `<span class="chip">${k} <b>${v.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</b><button data-a="unchip" data-k="${k}" aria-label="Remove ${k} filter">${ic('close')}</button></span>`)
+    .concat(st.global ? [`<span class="chip">Any <b>${st.global}</b><button data-a="unchip" data-k="*" aria-label="Remove search">${ic('close')}</button></span>`] : [])
+    .join('');
+  const pageLabel = { off: 'Show all', dim: 'Dim', hide: 'Hide' }[st.page];
+  const pop = st.pop === 'view' ? `<div class="pop" style="right:48px;top:46px"><div class="h">View</div>
+      <button data-a="layout" data-v="float" class="${!docked ? 'cur' : ''}">${ic('float')}Floating</button>
+      <button data-a="layout" data-v="dock" class="${docked ? 'cur' : ''}">${ic('dock')}Docked right</button>
+      <button data-a="noop">${ic('min')}Minimise to badge</button></div>`
+    : st.pop === 'more' ? `<div class="pop" style="right:12px;top:46px">
+      <button data-a="noop">${ic('book')}Guide &amp; playground</button><hr>
+      <button data-a="noop">${ic('plus')}New tracker</button>
+      <button data-a="noop">${ic('edit')}Edit this tracker</button><hr>
+      <button data-a="noop">${ic('out')}Export CSV<small>${shown.length} rows</small></button>
+      <button data-a="noop">${ic('out')}Export JSON</button><hr>
+      <button data-a="noop" style="color:var(--rose)">${ic('trash')}Delete tracker…</button></div>`
+    : st.pop === 'page' ? `<div class="pop" style="right:12px;top:${nf ? 136 : 100}px"><div class="h">Cards on the page that don't match</div>
+      ${['off', 'dim', 'hide'].map(v => `<button data-a="page" data-v="${v}" class="${st.page === v ? 'cur' : ''}">${{ off: 'Leave them', dim: 'Dim them', hide: 'Hide them' }[v]}</button>`).join('')}</div>`
+    : '';
+  const hidden = DATA.length - shown.length;
+  return `<div class="panel${docked ? ' docked' : ''}" data-panel>
+    <div class="hd">
+      <div class="who">
+        <button class="tsel"><span>Character Growth</span>${ic('chev')}</button>
+        <div class="live"><button class="dot${st.collecting ? '' : ' paused'}" data-a="collect" title="Click to ${st.collecting ? 'pause' : 'resume'} collecting">${st.collecting ? 'Collecting' : 'Paused'}</button>
+          <span>· 25 here</span>${st.collecting ? '<span class="new">· +25 new</span>' : ''}</div>
+      </div>
+      <button class="ib${st.pop === 'view' ? ' on' : ''}" data-a="pop" data-v="view" aria-label="View: floating or docked" title="View">${ic(docked ? 'dock' : 'float')}</button>
+      <button class="ib${st.pop === 'more' ? ' on' : ''}" data-a="pop" data-v="more" aria-label="More">${ic('more')}</button>
+      <button class="ib" aria-label="Close">${ic('close')}</button>
+    </div>
+    <div class="bar">
+      <label class="search">${ic('search')}<input data-a="global" placeholder="Search ${DATA.length} items" value="${st.global}" aria-label="Search all columns"></label>
+      <button class="tb${st.showRow ? ' on' : ''}" data-a="row" aria-pressed="${st.showRow}">${ic('filter')}Filter${nf ? `<span class="badge">${nf}</span>` : ''}</button>
+      <button class="tb${st.page !== 'off' && nf ? ' on' : ''}" data-a="pop" data-v="page" title="Apply filters to the cards on the page">${ic('eye')}<span class="k">On page</span>${pageLabel}</button>
+    </div>
+    ${nf ? `<div class="chips">${chips}<button class="lnk" data-a="clear">Clear</button></div>` : ''}
+    <div class="tw"><table>
+      <thead>
+        <tr><th style="width:48px"></th><th>Title</th><th class="num" style="width:58px">Rating</th><th class="num sorted" style="width:76px">Readers<span class="arr">${ic('down')}</span></th><th class="x" style="width:40px"></th></tr>
+        ${st.showRow ? `<tr class="hintrow"><th colspan="5">Numbers <code>&gt;4.5</code> <code>10..50</code> · text <code>word</code> <code>!word</code> · <a class="lnk" style="padding:0">full guide</a></th></tr>
+        <tr class="fr"><th></th><th><input placeholder="Title" aria-label="Filter Title"></th>          <th><input data-a="cf" data-k="Rating" class="${st.filters.Rating ? 'set' : ''}" value="${st.filters.Rating}" aria-label="Filter Rating"></th>
+          <th><input data-a="cf" data-k="Readers" class="${st.filters.Readers ? 'set' : ''}" value="${st.filters.Readers}" aria-label="Filter Readers"></th><th></th></tr>` : ''}
+      </thead>
+      <tbody>${shown.map(({ r, i }) => `<tr class="row${HERE.has(i) ? ' here' : ''}" tabindex="0">
+        <td><i class="cv" style="background:linear-gradient(160deg,${COVERS[i]},${COVERS[(i + 5) % 12]})"></i></td>
+        <td class="t" title="${r[0]}">${r[0]}</td><td class="num">${r[2].toFixed(1)}</td><td class="num">${fmt(r[3])}</td>
+        <td class="x"><button class="rm" aria-label="Remove">${ic('close')}</button></td></tr>`).join('')}</tbody>
+    </table></div>
+    <div class="ft"><span><b>${shown.length}</b> of ${DATA.length}</span><span>· Readers ↓</span>${st.page !== 'off' && hidden ? `<span>· ${hidden} ${st.page === 'hide' ? 'hidden' : 'dimmed'} on page</span>` : ''}<span class="here">This page</span></div>
+    ${pop}
+  </div>`;
+}
+
+function siteHTML(st, title) {
+  return `<h3>${title}</h3><div class="filters"><span>Genre: Fantasy ▾</span><span>Sort: Latest ▾</span><span>Status: All ▾</span></div>` +
+    DATA.slice(0, 8).map((r, i) => {
+      const ok = passes(r, st);
+      if (!ok && st.page === 'hide') return '';
+      return `<div class="card${!ok && st.page === 'dim' ? ' dim' : ''}"><i class="cv" style="background:linear-gradient(160deg,${COVERS[i]},${COVERS[(i + 5) % 12]})"></i>
+        <div><b>${r[0]}</b><div class="meta">${r[1]} · ★ ${r[2]} · ${fmt(r[3])} Readers · ${r[4]}</div>
+        <div class="tags"><span>Fantasy</span><span>Action</span><span>Drama</span></div></div></div>`;
+    }).join('');
+}
+
+// Mount a panel into a slot (with optional site that reacts to its filters).
+function mount(slot, st, site, siteTitle) {
+  const draw = () => {
+    slot.innerHTML = panelHTML(st);
+    if (site) site.innerHTML = siteHTML(st, siteTitle);
+  };
+  slot.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]');
+    if (!b || b.tagName === 'INPUT') return;
+    const a = b.dataset.a, v = b.dataset.v;
+    if (a === 'pop') st.pop = st.pop === v ? null : v;
+    else { st.pop = null;
+      if (a === 'row') st.showRow = !st.showRow;
+      if (a === 'page') st.page = v;
+      if (a === 'collect') st.collecting = !st.collecting;
+      if (a === 'unchip') { if (b.dataset.k === '*') st.global = ''; else st.filters[b.dataset.k] = ''; }
+      if (a === 'clear') { st.filters = { Rating: '', Readers: '' }; st.global = ''; }
+      if (a === 'layout' && st.onLayout) st.onLayout(v);
+    }
+    draw();
+  });
+  slot.addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.a === 'cf') st.filters[t.dataset.k] = t.value.trim();
+    if (t.dataset.a === 'global') st.global = t.value.trim();
+    draw();
+  });
+  draw();
+  return draw;
+}
+
+const floatSt = makeState({});
+mount(document.getElementById('float-slot'), floatSt);
+// The view menu jumps between the two mockups instead of switching in place.
+floatSt.onLayout = v => v === 'dock' && document.getElementById('dock-slot').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+const dockSt = makeState({ layout: 'dock' });
+mount(document.getElementById('dock-slot'), dockSt, document.getElementById('dock-site'), 'Series Finder — Fantasy');
+dockSt.onLayout = v => v === 'float' && document.getElementById('float-slot').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+let playSt = makeState({ layout: 'dock', filters: { Rating: '', Readers: '' }, page: 'dim' });
+const playDraw = () => mount(document.getElementById('play-slot'), playSt, document.getElementById('play-site'), 'Sample catalog');
+playDraw();
+document.querySelectorAll('.ex').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.ex === '*') playSt.global = b.dataset.v; else playSt.filters[b.dataset.ex] = b.dataset.v;
+  playDraw();
+}));
+document.getElementById('tryit').addEventListener('click', () => { playSt.filters = { Rating: '>3.5', Readers: '>200' }; playDraw(); });
+document.getElementById('reset').addEventListener('click', () => { playSt = makeState({ layout: 'dock', filters: { Rating: '', Readers: '' }, page: 'dim' }); playDraw(); });
+
+// Theme
+const FONT_NOTES = {
+  book: "A · Bookish. A soft serif (Fraunces) for tracker names and headings, a crisp sans (Instrument Sans) for the table. Leans into the novels-and-catalogs feel and the cream/plum palette.",
+  inst: "B · Warm grotesk. Bricolage Grotesque gives headings some quirk; Instrument Sans keeps the table calm and compact.",
+  bric: "C · One family. Bricolage Grotesque everywhere: the most personality, a bit wider at small sizes.",
+  onest: "D · Friendly and plain. Onest everywhere: soft, very readable, the least opinionated of the four.",
+  sys: "Current. Segoe UI on Windows, San Francisco on Mac. Nothing to bundle, but it looks like every other tool.",
+};
+const setFont = f => {
+  document.body.dataset.font = f;
+  document.querySelectorAll('[data-font]').forEach(x => x.tagName === 'BUTTON' && x.setAttribute('aria-pressed', x.dataset.font === f));
+  document.getElementById('fontnote').textContent = FONT_NOTES[f];
+};
+document.querySelectorAll('button[data-font]').forEach(b => b.addEventListener('click', () => setFont(b.dataset.font)));
+setFont('book');
+document.querySelectorAll('button[data-theme]').forEach(b => b.addEventListener('click', () => {
+  const dark = b.dataset.theme === 'dark';
+  document.body.classList.toggle('dark', dark);
+  document.querySelectorAll('button[data-theme]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('#float-slot, #dock-slot, #play-slot, .guide').forEach(el => { el.classList.toggle('t-dark', dark); el.classList.toggle('t-light', !dark); });
+}));
+document.querySelectorAll('#float-slot, #dock-slot, #play-slot, .guide').forEach(el => el.classList.add('t-light'));
+</script>
+</body>
+</html>
