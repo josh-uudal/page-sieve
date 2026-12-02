@@ -18,6 +18,11 @@
     pageResult: null, // { hidden, total } from the last time cards were hidden/dimmed
     removedKeys: new Set(), // items removed with × — hidden on the page too when pageMode is on
     pop: null, // open popover: 'view' | 'more' | 'page'
+    layout: 'float', // 'float' | 'dock'
+    dockWidth: 400,
+    dockPush: true, // docked: shrink the page instead of covering it (per site)
+    pos: null, // floating spot { x, y }
+    floatSize: null, // floating size { w, h }
     showFilters: false, // the per-column filter row is shown
     tmenu: false, // the tracker switcher is open
     counts: {}, // { [recipe id]: item count } for the tracker switcher
@@ -334,6 +339,22 @@
     }
     :host(.collapsed) .panel { display: none; }
     :host(.collapsed) .pill { display: inline-flex; }
+
+    /* docked: full height on the right, resized from the left edge */
+    :host(.docked) .panel { height: 100%; max-height: none; max-width: none; border-radius: 0; resize: none;
+      box-shadow: -1px 0 0 var(--line), -12px 0 32px -16px rgba(42,16,48,.25); }
+    :host(.docked) .hd { cursor: default; }
+    .dgrip { display: none; }
+    :host(.docked) .dgrip { display: block; position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; z-index: 5;
+      cursor: ew-resize; touch-action: none; }
+    :host(.docked) .dgrip::after { content: ""; position: absolute; left: 3px; top: 50%; width: 2px; height: 40px;
+      margin-top: -20px; border-radius: 2px; background: var(--sand); opacity: .7; }
+    .dgrip:hover::after, .dgrip:focus-visible::after { opacity: 1; background: var(--acc); }
+    .dgrip:focus-visible { outline: none; }
+    .pop .chk { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 4px; flex: none;
+      box-shadow: inset 0 0 0 1.5px var(--mut); }
+    .pop [aria-checked=true] .chk { background: var(--fill); box-shadow: none; color: var(--fillfg); }
+    .pop .chk .i { width: 12px; height: 12px; stroke-width: 2.25; }
   `;
 
   // Small stroked icons, so they look the same whatever fonts the site has.
@@ -546,13 +567,18 @@
 
   // The View button (float / dock / minimise) and close, on the right of every header. `extra` goes between them.
   function header(inner, extra = '') {
+    const docked = S.layout === 'dock';
     return `<div class="hd" data-drag>${inner}${inner.includes('class="who"') ? '' : '<span class="sp"></span>'}
-      <button class="ib" data-act="pop" data-v="view" aria-haspopup="menu" aria-expanded="${S.pop === 'view'}" title="View" aria-label="View">${icon('float')}</button>
+      <button class="ib" data-act="pop" data-v="view" aria-haspopup="menu" aria-expanded="${S.pop === 'view'}" title="View" aria-label="View">${icon(docked ? 'dock' : 'float')}</button>
       ${extra}
       <button class="ib" data-act="close" title="Close (Alt+Shift+T)" aria-label="Close">${icon('close')}</button></div>
       <div class="pop" data-pop="view" role="menu" ${S.pop === 'view' ? '' : 'hidden'}>
         <div class="h">View</div>
+        <button role="menuitemradio" aria-checked="${!docked}" data-act="layout" data-v="float" class="${docked ? '' : 'cur'}">${icon('float')}Floating</button>
+        <button role="menuitemradio" aria-checked="${docked}" data-act="layout" data-v="dock" class="${docked ? 'cur' : ''}">${icon('dock')}Docked right</button>
         <button role="menuitem" data-act="collapse">${icon('min')}Minimise to badge</button>
+        ${docked ? `<hr><button role="menuitemcheckbox" aria-checked="${S.dockPush}" data-act="push"
+          title="Shrink the page so the panel doesn't cover it. Turn off if this site's layout breaks."><span class="chk">${S.dockPush ? icon('check') : ''}</span>Push page aside</button>` : ''}
       </div>`;
   }
 
@@ -1432,7 +1458,17 @@
         S.collapsed = true;
         PS.store.setUI({ collapsed: true });
         render();
-        return reclamp();
+        return applyLayout();
+      case 'layout':
+        return setLayout(t.dataset.v);
+      case 'push': {
+        S.dockPush = !S.dockPush;
+        const ui = await PS.store.getUI();
+        PS.store.setUI({ dockPush: { ...(ui.dockPush || {}), [location.host]: S.dockPush } });
+        applyLayout();
+        render();
+        return;
+      }
       case 'tmenu':
         return setTrackerMenu(!S.tmenu);
       case 'pick':
@@ -1608,7 +1644,7 @@
   // Dragging by the header; position is remembered.
   function onDragStart(e) {
     const hd = e.target.closest('[data-drag]');
-    if (!hd || e.button !== 0 || e.target.closest('button, select, input')) return;
+    if (!hd || S.layout === 'dock' || e.button !== 0 || e.target.closest('button, select, input')) return;
     e.preventDefault();
     const rect = host.getBoundingClientRect();
     const dx = e.clientX - rect.left;
@@ -1618,10 +1654,90 @@
       window.removeEventListener('pointermove', move, true);
       window.removeEventListener('pointerup', up, true);
       const r = host.getBoundingClientRect();
-      PS.store.setUI({ pos: { x: r.left, y: r.top } });
+      S.pos = { x: r.left, y: r.top };
+      PS.store.setUI({ pos: S.pos });
     };
     window.addEventListener('pointermove', move, true);
     window.addEventListener('pointerup', up, true);
+  }
+
+  // ---------- docked layout ----------
+
+  // While docked, <html> gets a right margin the width of the panel so the page isn't covered.
+  // The page's own inline margin-right (if any) is remembered and put back exactly.
+  let pushed = null; // { value, priority } of <html>'s inline margin-right before we changed it
+  function setPush(px) {
+    const el = document.documentElement;
+    if (px) {
+      if (!pushed) pushed = { value: el.style.getPropertyValue('margin-right'), priority: el.style.getPropertyPriority('margin-right') };
+      el.style.setProperty('margin-right', px + 'px', 'important');
+    } else if (pushed) {
+      if (pushed.value) el.style.setProperty('margin-right', pushed.value, pushed.priority);
+      else el.style.removeProperty('margin-right');
+      pushed = null;
+    }
+  }
+
+  // Puts the panel where S.layout says: docked on the right, or floating at its saved spot.
+  let wasDocked = false;
+  function applyLayout() {
+    if (!S.built) return;
+    const docked = S.open && S.layout === 'dock' && !S.collapsed;
+    host.classList.toggle('docked', docked);
+    if (docked) {
+      // Clamped for this window only: S.dockWidth keeps the width the person chose for wider windows.
+      const w = PS.layout.clampDock(S.dockWidth, innerWidth);
+      Object.assign(host.style, { left: 'auto', top: '0', right: '0', bottom: '0', visibility: 'visible' });
+      panel.style.width = w + 'px';
+      panel.style.height = '';
+      const grip = root.querySelector('.dgrip');
+      grip.setAttribute('aria-valuenow', w);
+      grip.setAttribute('aria-valuemax', PS.layout.clampDock(Infinity, innerWidth));
+      setPush(S.dockPush ? w : 0);
+    } else {
+      setPush(0);
+      if (wasDocked) {
+        Object.assign(host.style, { right: '', bottom: '' });
+        panel.style.width = S.floatSize ? S.floatSize.w + 'px' : '';
+        panel.style.height = S.floatSize ? S.floatSize.h + 'px' : '';
+        placeInitial(S.pos);
+      }
+    }
+    wasDocked = docked;
+  }
+
+  async function setLayout(layout) {
+    S.layout = layout === 'dock' ? 'dock' : 'float';
+    S.collapsed = false;
+    PS.store.setUI({ layout: S.layout, collapsed: false });
+    render();
+    applyLayout();
+  }
+
+  // Dragging the left edge of the docked panel (or ←/→ on it) sets its width.
+  function resizeDock(width) {
+    S.dockWidth = PS.layout.clampDock(width, innerWidth);
+    applyLayout();
+  }
+  function onDockGripDown(e) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const move = ev => resizeDock(innerWidth - ev.clientX);
+    const up = () => {
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+      PS.store.setUI({ dockWidth: S.dockWidth });
+    };
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', up, true);
+  }
+  function onDockGripKey(e) {
+    const step = e.shiftKey ? 64 : 16;
+    if (e.key === 'ArrowLeft') resizeDock(S.dockWidth + step);
+    else if (e.key === 'ArrowRight') resizeDock(S.dockWidth - step);
+    else return;
+    e.preventDefault();
+    PS.store.setUI({ dockWidth: S.dockWidth });
   }
 
   // Visible area, not counting the page's scrollbars (innerWidth includes them).
@@ -1664,9 +1780,13 @@
     host.setAttribute('style', 'all:initial;position:fixed;z-index:2147483647;top:80px;left:0;display:block;visibility:hidden;');
     root = host.attachShadow({ mode: 'open' });
     PS.fonts.load(path => chrome.runtime.getURL(path));
-    root.innerHTML = `<style>${STYLE}</style><div class="panel"></div><button class="pill" data-act="expand"></button>`;
+    root.innerHTML = `<style>${STYLE}</style><div class="panel"></div><button class="pill" data-act="expand"></button>
+      <div class="dgrip" role="separator" aria-orientation="vertical" aria-label="Panel width" tabindex="0"
+        aria-valuemin="${PS.layout.MIN_DOCK}" title="Drag to resize (or ← →)"></div>`;
     panel = root.querySelector('.panel');
     pill = root.querySelector('.pill');
+    root.querySelector('.dgrip').addEventListener('pointerdown', onDockGripDown);
+    root.querySelector('.dgrip').addEventListener('keydown', onDockGripKey);
     // The minimized badge: drag to move it, click to expand. A drag doesn't count as a click.
     let pillDraggedAt = 0;
     pill.addEventListener('pointerdown', e => {
@@ -1688,7 +1808,8 @@
         if (!dragging) return;
         pillDraggedAt = Date.now();
         const r = host.getBoundingClientRect();
-        PS.store.setUI({ pos: { x: r.left, y: r.top } });
+        S.pos = { x: r.left, y: r.top };
+        PS.store.setUI({ pos: S.pos });
       };
       window.addEventListener('pointermove', move, true);
       window.addEventListener('pointerup', up, true);
@@ -1699,7 +1820,8 @@
       S.collapsed = false;
       PS.store.setUI({ collapsed: false });
       render();
-      reclamp();
+      applyLayout();
+      if (S.layout !== 'dock') reclamp();
     });
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
@@ -1728,10 +1850,17 @@
     let sizeTimer;
     new ResizeObserver(() => {
       clearTimeout(sizeTimer);
-      if (!panel.offsetWidth) return;
-      sizeTimer = setTimeout(() => PS.store.setUI({ size: { w: panel.offsetWidth, h: panel.offsetHeight } }), 400);
+      if (!panel.offsetWidth || host.classList.contains('docked')) return; // the dock's width is saved by its grip
+      sizeTimer = setTimeout(() => {
+        if (host.classList.contains('docked')) return;
+        S.floatSize = { w: panel.offsetWidth, h: panel.offsetHeight };
+        PS.store.setUI({ size: S.floatSize });
+      }, 400);
     }).observe(panel);
-    window.addEventListener('resize', () => S.open && reclamp());
+    window.addEventListener('resize', () => S.open && (host.classList.contains('docked') ? applyLayout() : reclamp()));
+    // Leaving the page: give <html> its margin back; coming back from the back/forward cache: dock again.
+    window.addEventListener('pagehide', () => setPush(0));
+    window.addEventListener('pageshow', e => e.persisted && S.open && applyLayout());
     // A tab opened in the background may only get its real size once it's shown.
     document.addEventListener('visibilitychange', () => S.open && pendingPos !== undefined && reclamp());
     S.built = true;
@@ -1745,7 +1874,12 @@
     if (opening) {
       S.collapsed = !!ui.collapsed;
       S.showFilters = !!ui.showFilters;
-      if (ui.size) {
+      S.layout = ui.layout === 'dock' ? 'dock' : 'float';
+      S.dockWidth = ui.dockWidth || PS.layout.DEFAULT_DOCK;
+      S.dockPush = (ui.dockPush || {})[location.host] !== false;
+      S.pos = ui.pos || null;
+      S.floatSize = ui.size || null;
+      if (ui.size && S.layout !== 'dock') {
         panel.style.width = ui.size.w + 'px';
         panel.style.height = ui.size.h + 'px';
       }
@@ -1760,7 +1894,8 @@
     render();
     if (opening) {
       // Placed after rendering so the panel's real size is known.
-      placeInitial(ui.pos);
+      if (S.layout === 'dock' && !S.collapsed) applyLayout();
+      else placeInitial(ui.pos);
     }
     if (!(ui.open || {})[location.host]) await PS.store.setUI({ open: { ...(ui.open || {}), [location.host]: true } });
   }
@@ -1773,6 +1908,7 @@
     S.tmenu = false;
     PS.pageFilter.clear(); // closing the panel puts the site's page back as it was
     S.pageResult = null;
+    setPush(0);
     if (host) host.style.display = 'none';
     const ui = await PS.store.getUI();
     await PS.store.setUI({ open: { ...(ui.open || {}), [location.host]: false } });
@@ -1782,6 +1918,8 @@
   PS.panel = {
     show,
     hide,
+    // Dock (true) or float (false), as if picked in the View menu.
+    dock: on => setLayout(on ? 'dock' : 'float'),
     toggle: () => (S.open ? hide() : show()),
     isOpen: () => S.open,
     // Coalesced refresh after collection or storage changes.
