@@ -1,12 +1,11 @@
 // The floating panel: tracker list (sortable, filterable table), the new/edit tracker wizard,
-// and the built-in help. Lives in a shadow root so the site's CSS can't reach it.
+// and the editor. The guide is its own page (guide.html). Lives in a shadow root so the site's CSS can't reach it.
 (function (PS) {
   const S = {
     built: false,
     open: false,
     collapsed: false,
-    view: 'list', // 'list' | 'wizard' | 'help'
-    helpFrom: 'list',
+    view: 'list', // 'list' | 'wizard'
     recipeId: null,
     items: {},
     sort: { col: null, dir: 0 },
@@ -298,30 +297,6 @@
     code { font: 12px var(--mono); background: var(--soft); padding: 1px 5px; border-radius: 4px; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
 
-    /* help */
-    .help { flex: 1; overflow: auto; padding: 0 18px 20px; font-size: 12.5px; line-height: 1.55; }
-    .help h2 { font-size: 14px; font-weight: 650; margin: 24px 0 6px; letter-spacing: -.005em; }
-    .help h3 { font-size: 12.5px; font-weight: 650; margin: 16px 0 4px; }
-    .help p, .help ol { margin: 6px 0; max-width: 64ch; }
-    .help ol { padding-left: 18px; }
-    .help li { margin: 4px 0; padding-left: 2px; }
-    .help .lead { margin-top: 2px; color: var(--mut); }
-    .help .lead b { color: var(--fg); font-weight: 550; }
-    .help .mut { color: var(--mut); }
-    .help .toc { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 4px; }
-    .help .toc a { color: var(--fg); cursor: pointer; font-size: 12px; padding: 3px 9px; border-radius: 99px;
-      background: var(--soft); }
-    .help .toc a:hover { background: var(--hover); }
-    .help a[data-act=goto] { color: var(--acc); cursor: pointer; }
-    .help .toc a[data-act=goto] { color: var(--fg); }
-    .help table.ht { width: 100%; border-collapse: collapse; margin: 4px 0 10px; }
-    .help table.ht td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-    .help table.ht tr:last-child td { border-bottom: 0; }
-    .help table.ht td:first-child { white-space: nowrap; width: 1%; padding-right: 14px; }
-    .help code.ex, .help .exdemo { background: var(--accsoft); color: var(--acc); cursor: pointer; border-radius: 4px; }
-    .help code.ex:hover { box-shadow: 0 0 0 1px var(--acc); }
-    .help .exdemo { padding: 0 4px; }
-
     /* minimized badge */
     .pill { display: none; align-items: center; gap: 7px; border: 0; background: var(--bg); color: var(--fg);
       border-radius: 999px; height: 34px; padding: 0 14px 0 11px; cursor: grab; box-shadow: var(--shadow); touch-action: none;
@@ -606,7 +581,6 @@
     if (!S.built) return;
     host.classList.toggle('collapsed', S.collapsed);
     if (S.view === 'wizard') return renderWizard();
-    if (S.view === 'help') return renderHelp();
     pickRecipe();
     const list = recipes();
     if (!list.length) {
@@ -860,42 +834,23 @@
     pill.title = `${r ? r.name + ' — ' : ''}click to expand, drag to move`;
   }
 
-  function renderHelp() {
-    panel.innerHTML =
-      header(`<button class="btn sm ghost" data-act="helpback">${icon('back')}Back</button><span class="ttl">How to use</span>`) +
-      PS.help.html();
+  // Filter one column (or the search box, col "*") from outside the panel: the guide's examples.
+  function applyFilter(col, expr) {
+    const r = current();
+    if (!r || (col !== '*' && !r.fields.some(f => f.name === col))) return false;
+    if (S.view === 'wizard') endWizard();
+    if (col === '*') S.filter = expr;
+    else S.colFilters[col] = expr;
+    S.view = 'list';
+    saveFilters();
+    render();
+    return true;
   }
 
-  // Put a clicked help example into a filter box of the matching column type.
-  async function applyExample(expr, kind) {
-    const r = current();
-    if (r) {
-      await loadItems();
-      const { kinds } = visibleRows();
-      const col = r.fields.find(f => kinds[f.name] === kind);
-      if (col) S.colFilters[col.name] = expr;
-      else if (kind === 'text') S.filter = expr;
-      else {
-        try {
-          await navigator.clipboard.writeText(expr);
-        } catch {}
-        toast(`No ${kind} column in this tracker — copied "${expr}"`);
-        return;
-      }
-      S.view = 'list';
-      saveFilters();
-      render();
-      const target = col
-        ? [...panel.querySelectorAll('input[data-role=cf]')].find(i => i.dataset.col === col.name)
-        : panel.querySelector('input[data-role=filter]');
-      if (target) target.focus();
-      toast(col ? `Filtering ${col.name}: ${expr}` : `Searching: ${expr}`);
-    } else {
-      try {
-        await navigator.clipboard.writeText(expr);
-      } catch {}
-      toast(`Copied "${expr}" — make a tracker first`);
-    }
+  // The guide page, in its own tab (the background reuses an open one).
+  function openGuide() {
+    if (chrome.runtime.sendMessage) chrome.runtime.sendMessage({ type: 'ps:guide' });
+    else window.open(chrome.runtime.getURL('guide.html'), '_blank'); // test pages have no background
   }
 
   // ---------- wizard ----------
@@ -1497,31 +1452,8 @@
       case 'pause':
         if (r) await PS.store.saveRecipe({ ...r, collecting: !r.collecting });
         return;
-      case 'guide': // The guide page comes later; until then the in-panel help.
-      case 'help':
-        if (S.view === 'help') {
-          S.view = S.helpFrom;
-          return render();
-        }
-        if (S.wiz && S.wiz.picking) {
-          PS.picker.stop();
-          S.wiz.picking = null;
-        }
-        S.helpFrom = S.view;
-        S.view = 'help';
-        return render();
-      case 'helpback':
-        S.view = S.helpFrom === 'wizard' && S.wiz ? 'wizard' : 'list';
-        return render();
-      case 'goto': {
-        // Scroll only the help pane (scrollIntoView would also scroll the site's page).
-        const box = panel.querySelector('.help');
-        const target = panel.querySelector('#' + t.dataset.to);
-        if (box && target) box.scrollTop = target.offsetTop - box.offsetTop - 6;
-        return;
-      }
-      case 'ex':
-        return applyExample(t.dataset.ex, t.dataset.kind);
+      case 'guide':
+        return openGuide();
       case 'clearf':
         S.colFilters = {};
         S.filter = '';
@@ -1902,7 +1834,6 @@
 
   async function hide() {
     if (S.view === 'wizard') endWizard();
-    if (S.view === 'help') S.view = 'list';
     S.open = false;
     S.pop = null;
     S.tmenu = false;
@@ -1920,6 +1851,11 @@
     hide,
     // Dock (true) or float (false), as if picked in the View menu.
     dock: on => setLayout(on ? 'dock' : 'float'),
+    applyFilter,
+    newTracker: () => startWizard(null),
+    editTracker: () => current() && startWizard(current()),
+    // What the guide's "Try it" steps check.
+    state: () => ({ open: S.open, view: S.view, recipeId: S.recipeId, colFilters: { ...S.colFilters }, filter: S.filter, pageMode: S.pageMode }),
     toggle: () => (S.open ? hide() : show()),
     isOpen: () => S.open,
     // Coalesced refresh after collection or storage changes.

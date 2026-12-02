@@ -12,7 +12,6 @@ const FILES = [
   'content/pagefilter.js',
   'content/store.js',
   'content/picker.js',
-  'content/help.js',
   'content/theme.js',
   'content/fonts.js',
   'content/layout.js',
@@ -39,4 +38,32 @@ async function toggle(tab) {
 chrome.action.onClicked.addListener(toggle);
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === 'toggle-panel') toggle(tab);
+});
+
+// The guide & playground page: switch to it if it's already open, otherwise open it next to the current tab.
+async function openGuide(from) {
+  const url = chrome.runtime.getURL('guide.html');
+  try {
+    const [open] = await chrome.runtime.getContexts({ contextTypes: ['TAB'], documentUrls: [url] });
+    if (open && open.tabId >= 0) {
+      const tab = await chrome.tabs.update(open.tabId, { active: true });
+      await chrome.windows.update(tab.windowId, { focused: true });
+      return;
+    }
+  } catch {
+    // getContexts needs Chrome 116+; older versions just open a new tab.
+  }
+  chrome.tabs.create({ url, ...(from && from.index != null ? { index: from.index + 1, windowId: from.windowId } : {}) });
+}
+
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg && msg.type === 'ps:guide') openGuide(sender.tab);
+});
+
+// Right-click on the toolbar icon → Guide & playground.
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({ id: 'ps-guide', title: 'Guide & playground', contexts: ['action'] });
+});
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'ps-guide') openGuide(tab);
 });

@@ -5,11 +5,12 @@
 //                     "3 days ago" is measured from then)
 //                     removed items stay as { key, removed: true }; "Clear list" wipes those too
 //   ps:ui             { open: {host: bool}, active: {host: id}, pos, size, collapsed }
+//   Keys start with "ps:" — or with window.__PS_STORE_PREFIX when a page sets it before this script
+//   (the guide's playground uses "ps-guide:", so it never touches the real trackers).
 (function (PS) {
   const area = chrome.storage.local;
-  const RECIPES = 'ps:recipes';
-  const UI = 'ps:ui';
-  const itemsKey = id => 'ps:items:' + id;
+  const withPrefix = p => ({ RECIPES: p + 'recipes', UI: p + 'ui', itemsKey: id => p + 'items:' + id });
+  const { RECIPES, UI, itemsKey } = withPrefix(window.__PS_STORE_PREFIX || 'ps:');
 
   // Read-modify-write calls from this tab run one at a time.
   let queue = Promise.resolve();
@@ -26,6 +27,8 @@
   PS.store = {
     itemsKey,
     RECIPES,
+    UI,
+    withPrefix,
 
     getRecipes: () => get(RECIPES, {}),
 

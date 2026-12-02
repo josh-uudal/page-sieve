@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page Sieve · Guide &amp; playground</title>
+  <link rel="icon" href="icons/icon48.png">
+  <link rel="stylesheet" href="guide/guide.css">
+</head>
+<body>
+  <nav class="gnav" aria-label="Guide sections">
+    <div class="brand"><img src="icons/icon48.png" alt="">Page Sieve</div>
+    <div id="nav-list"></div>
+    <div class="prog" id="progress"></div>
+  </nav>
+
+  <main class="gread" id="read"></main>
+
+  <section class="gplay" aria-label="Playground">
+    <div class="ph">
+      <b>Playground</b><span>sample catalog</span><span class="sp"></span>
+      <button class="btn sec" data-act="showpanel">Show panel</button>
+      <button class="btn sec" data-act="reset">Reset</button>
+    </div>
+    <div class="catalog" id="catalog"></div>
+  </section>
+
+  <div class="gtoast" id="toast" role="status" hidden></div>
+
+  <!-- Before the content scripts: the playground's storage prefix (and the chrome.* stand-in off the extension). -->
+  <script src="guide/boot.js"></script>
+  <script src="content/ns.js"></script>
+  <script src="content/values.js"></script>
+  <script src="content/formula.js"></script>
+  <script src="content/selectors.js"></script>
+  <script src="content/extract.js"></script>
+  <script src="content/pagedata.js"></script>
+  <script src="content/filters.js"></script>
+  <script src="content/pagefilter.js"></script>
+  <script src="content/store.js"></script>
+  <script src="content/picker.js"></script>
+  <script src="content/theme.js"></script>
+  <script src="content/fonts.js"></script>
+  <script src="content/layout.js"></script>
+  <script src="content/panel.js"></script>
+  <script src="content/main.js"></script>
+  <script src="guide/catalog.js"></script>
+  <script src="guide/content.js"></script>
+  <script src="guide/guide.js"></script>
+</body>
+</html>

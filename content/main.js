@@ -101,7 +101,7 @@
       refresh().then(() => PS.panel.reload());
       return;
     }
-    if (Object.keys(changes).some(k => k.startsWith('ps:items:'))) PS.panel.update();
+    if (Object.keys(changes).some(k => k.startsWith(PS.store.itemsKey('')))) PS.panel.update();
   });
 
   chrome.runtime.onMessage.addListener(msg => {
