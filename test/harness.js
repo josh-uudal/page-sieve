@@ -3,6 +3,7 @@
 // window.psToggle() simulates clicking the toolbar icon.
 (function () {
   const PFX = 'psshim:';
+  const HARNESS_SRC = document.currentScript.src;
   const changeListeners = [];
   const msgListeners = [];
 
@@ -51,7 +52,11 @@
 
   const shim = {
     storage: { local, onChanged: { addListener: fn => changeListeners.push(fn) } },
-    runtime: { onMessage: { addListener: fn => msgListeners.push(fn) } },
+    runtime: {
+      onMessage: { addListener: fn => msgListeners.push(fn) },
+      // Extension files are served from the project root, one level above test/.
+      getURL: path => new URL('../' + path, HARNESS_SRC).href,
+    },
   };
   try {
     window.chrome = shim;

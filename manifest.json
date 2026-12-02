@@ -16,6 +16,9 @@
       "description": "Show or hide the tracker panel"
     }
   },
+  "web_accessible_resources": [
+    { "resources": ["fonts/*.woff2"], "matches": ["http://*/*", "https://*/*"] }
+  ],
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
@@ -31,6 +34,8 @@
         "content/store.js",
         "content/picker.js",
         "content/help.js",
+        "content/theme.js",
+        "content/fonts.js",
         "content/panel.js",
         "content/main.js"
       ],

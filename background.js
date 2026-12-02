@@ -13,6 +13,8 @@ const FILES = [
   'content/store.js',
   'content/picker.js',
   'content/help.js',
+  'content/theme.js',
+  'content/fonts.js',
   'content/panel.js',
   'content/main.js',
 ];

@@ -31,23 +31,17 @@
   const trunc = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
   const STYLE = `
-    :host { --bg:#fcfcfb; --fg:#1b1c1f; --mut:#6c6f75; --faint:#9a9ca1; --line:#e7e7e4; --soft:#f3f3f1; --hover:#ececea;
-      --raised:#fff; --thumb:#cfd0cc; --acc:#2c4bd1; --accfg:#fff; --accsoft:#eef1fc; --danger:#c3352d; --ok:#1d7a4b; --warn:#9a5a06; --exbg:#eef1fc; --sel:#c3cefa;
-      --shadow: 0 0 0 1px rgba(20,22,28,.07), 0 2px 4px rgba(20,22,28,.04), 0 12px 32px -6px rgba(20,22,28,.16),
-        0 32px 64px -16px rgba(20,22,28,.14);
-      --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-      --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-      --mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Consolas, monospace;
-      --scheme: light; }
+    ${PS.theme.css(':host')}
+    :host { --sel: var(--accsoft); --mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Consolas, monospace;
+      --ui: "PS Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --display: "PS Display", Georgia, "Times New Roman", serif;
+      --shadow: 0 0 0 1px rgba(76,30,79,.08), 0 12px 32px -8px rgba(76,30,79,.22), 0 32px 64px -20px rgba(76,30,79,.18); }
     @media (prefers-color-scheme: dark) {
-      :host { --bg:#18191c; --fg:#e9e9e6; --mut:#9a9da3; --faint:#6d7076; --line:#2a2c30; --soft:#202125; --hover:#2a2b30;
-        --raised:#303137; --thumb:#44464c; --acc:#8ea6ff; --accfg:#0f1733; --accsoft:#1f2645; --danger:#f2867e; --ok:#5fcf95; --warn:#e6b45c; --exbg:#1f2645; --sel:#3d4f9e;
-        --shadow: 0 0 0 1px rgba(255,255,255,.08), 0 12px 32px -6px rgba(0,0,0,.5), 0 32px 64px -16px rgba(0,0,0,.45);
-        --scheme: dark; }
+      :host { --shadow: 0 0 0 1px rgba(254,225,199,.08), 0 12px 32px -8px rgba(0,0,0,.55), 0 32px 64px -20px rgba(0,0,0,.5); }
     }
     /* color-scheme set below, not on :host: the host's inline all:initial would override it there. */
     .panel, .pill { color-scheme: var(--scheme); }
-    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--sand) transparent; }
     button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
     :focus { outline: none; }
     /* Selected text: the browser default is a faint grey in the dark theme (and when the window isn't focused). */
@@ -105,23 +99,23 @@
     .menu button { text-align: left; border: 0; background: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
     .menu button:hover { background: var(--soft); }
     .menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px -5px; }
-    .danger { color: var(--danger) !important; }
+    .danger { color: var(--rose) !important; }
 
     /* status + toolbar */
     .status { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 0 14px 10px; color: var(--mut); font-size: 12px; }
     .status b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
     .status .new { color: var(--ok); font-weight: 600; }
-    .status .warn { color: var(--warn); font-weight: 600; }
+    .status .warn { color: var(--acc); font-weight: 600; }
     .status .pmn { color: var(--acc); font-weight: 550; }
     .bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 0 12px 10px; }
     .search { position: relative; flex: 1 1 150px; min-width: 0; display: flex; align-items: center; }
-    .search .i { position: absolute; left: 9px; color: var(--faint); pointer-events: none; }
+    .search .i { position: absolute; left: 9px; color: var(--mut); pointer-events: none; }
     .search input { width: 100%; height: 30px; padding: 0 8px 0 30px; border: 1px solid transparent; border-radius: 8px;
       background: var(--soft); transition: background .12s, border-color .12s; }
     .search input:hover { background: var(--hover); }
     .search input:focus { background: var(--bg); border-color: var(--acc); box-shadow: 0 0 0 3px var(--accsoft); }
     .search input:not(:placeholder-shown):not(:focus) { background: var(--accsoft); }
-    input::placeholder { color: var(--faint); opacity: 1; }
+    input::placeholder { color: var(--mut); opacity: 1; }
 
     .seg { display: inline-flex; align-items: center; height: 30px; padding: 2px; border-radius: 8px; background: var(--soft);
       font-size: 12px; flex: none; }
@@ -131,7 +125,7 @@
     .seg label span { display: block; padding: 0 9px; line-height: 26px; border-radius: 6px; color: var(--mut);
       transition: background .12s, color .12s; }
     .seg label:hover span { color: var(--fg); }
-    .seg input:checked + span { background: var(--raised); color: var(--fg); font-weight: 600;
+    .seg input:checked + span { background: var(--bg); color: var(--fg); font-weight: 600;
       box-shadow: 0 0 0 1px rgba(20,22,28,.06), 0 1px 2px rgba(20,22,28,.14); }
     .seg.on input:checked + span { color: var(--acc); }
     .seg input:focus-visible + span { outline: 2px solid var(--acc); outline-offset: -1px; }
@@ -165,7 +159,7 @@
     .tw tr.flt input:hover { background: var(--hover); }
     .tw tr.flt input:focus { background: var(--bg); border-color: var(--acc); }
     .tw tr.flt input:not(:placeholder-shown):not(:focus) { background: var(--accsoft); color: var(--acc); font-weight: 600; }
-    input.bad, .tw tr.flt input.bad, .search input.bad { border-color: var(--danger) !important; color: var(--danger) !important; }
+    input.bad, .tw tr.flt input.bad, .search input.bad { border-color: var(--rose) !important; color: var(--rose) !important; }
     .tw th.x, .tw td.x { width: 32px; padding: 0 8px 0 2px; }
     .tw td { height: 38px; padding: 4px 8px; border-bottom: 1px solid var(--line); max-width: 220px; overflow: hidden;
       text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
@@ -177,10 +171,10 @@
     .tw td img { width: 22px; height: 31px; object-fit: cover; border-radius: 3px; display: block;
       box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
     .rm { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
-      background: none; color: var(--faint); cursor: pointer; opacity: 0; }
+      background: none; color: var(--mut); cursor: pointer; opacity: 0; }
     .rm .i { width: 14px; height: 14px; }
     tr.row:hover .rm, .rm:focus-visible { opacity: 1; }
-    .rm:hover { color: var(--danger); background: var(--hover); }
+    .rm:hover { color: var(--rose); background: var(--hover); }
 
     /* footer */
     .ft { display: flex; gap: 4px 14px; align-items: center; flex-wrap: wrap; padding: 8px 14px; font-size: 12px;
@@ -188,7 +182,7 @@
     .ft b { color: var(--fg); font-weight: 600; }
     .ft .lg { display: inline-flex; align-items: center; gap: 6px; }
     .ft .lg::before { content: ""; width: 2px; height: 12px; border-radius: 1px; background: var(--acc); }
-    .ft .err { color: var(--danger); flex-basis: 100%; }
+    .ft .err { color: var(--rose); flex-basis: 100%; }
     .link { border: 0; background: none; color: var(--acc); cursor: pointer; padding: 0; font-size: 12px; font-weight: 550; }
     .link:hover { text-decoration: underline; text-underline-offset: 2px; }
 
@@ -203,7 +197,7 @@
       padding: 0 12px; border-radius: 8px; cursor: pointer; font-weight: 550; box-shadow: inset 0 0 0 1px var(--line);
       transition: background .12s, filter .12s; }
     .btn:hover { background: var(--hover); }
-    .btn.primary { background: var(--acc); color: var(--accfg); box-shadow: 0 1px 2px rgba(20,22,28,.18); }
+    .btn.primary { background: var(--fill); color: var(--fillfg); box-shadow: 0 1px 2px rgba(20,22,28,.18); }
     .btn.primary:hover { filter: brightness(1.1); }
     .btn:disabled { opacity: .4; cursor: default; filter: none; }
     .btn.on { color: var(--acc); background: var(--accsoft); box-shadow: none; }
@@ -220,7 +214,7 @@
     .n { position: absolute; left: 0; top: 11px; display: grid; place-items: center; width: 20px; height: 20px;
       border-radius: 50%; font-size: 11px; font-weight: 650; color: var(--mut); box-shadow: inset 0 0 0 1.5px var(--line);
       font-variant-numeric: tabular-nums; }
-    .step.cur .n { background: var(--acc); color: var(--accfg); box-shadow: none; }
+    .step.cur .n { background: var(--fill); color: var(--fillfg); box-shadow: none; }
     .step.done .n { background: var(--accsoft); color: var(--acc); box-shadow: none; }
     .step.done .n .i { width: 12px; height: 12px; stroke-width: 2.25; }
     .hint { margin: 0 0 10px; color: var(--mut); font-size: 12px; max-width: 62ch; }
@@ -230,7 +224,7 @@
     .ok.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
       animation: ps-pulse 1.4s ease-in-out infinite; }
     @keyframes ps-pulse { 50% { opacity: .25; } }
-    .warn { color: var(--warn); font-size: 12px; }
+    .warn { color: var(--acc); font-size: 12px; }
     .fields { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 10px; }
     .fields:empty { display: none; }
     .fields { position: relative; }
@@ -239,7 +233,7 @@
     .fitem .fset { margin-left: 26px; }
     .field { display: grid; grid-template-columns: 18px 112px 1fr 28px 28px; gap: 4px 8px; align-items: center; }
     .grip { display: grid; place-items: center; width: 18px; height: 28px; padding: 0; border: 0; border-radius: 5px;
-      background: none; color: var(--faint); cursor: grab; touch-action: none; }
+      background: none; color: var(--mut); cursor: grab; touch-action: none; }
     .grip:hover { color: var(--fg); background: var(--hover); }
     .fitem.moving .grip { cursor: grabbing; color: var(--acc); }
     .field input { width: 100%; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px;
@@ -255,7 +249,7 @@
       background: var(--bg); width: 100%; }
     .fset input { font-family: var(--mono); font-size: 11.5px; }
     .fset .note { grid-column: 2; color: var(--mut); font-size: 11.5px; }
-    .fset .note.err { color: var(--danger); }
+    .fset .note.err { color: var(--rose); }
     .dbox { margin: 2px 0 10px; padding: 8px; border-radius: 8px; background: var(--soft); font-size: 12px; }
     .dbox .dh { padding: 2px 6px 6px; color: var(--mut); }
     .dbox .dh b { color: var(--fg); font-weight: 600; }
@@ -299,7 +293,7 @@
     .help table.ht td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
     .help table.ht tr:last-child td { border-bottom: 0; }
     .help table.ht td:first-child { white-space: nowrap; width: 1%; padding-right: 14px; }
-    .help code.ex, .help .exdemo { background: var(--exbg); color: var(--acc); cursor: pointer; border-radius: 4px; }
+    .help code.ex, .help .exdemo { background: var(--accsoft); color: var(--acc); cursor: pointer; border-radius: 4px; }
     .help code.ex:hover { box-shadow: 0 0 0 1px var(--acc); }
     .help .exdemo { padding: 0 4px; }
 
@@ -1583,6 +1577,7 @@
     // Invisible until placeInitial() puts it in its spot: laid out (so it can be measured) but not shown.
     host.setAttribute('style', 'all:initial;position:fixed;z-index:2147483647;top:80px;left:0;display:block;visibility:hidden;');
     root = host.attachShadow({ mode: 'open' });
+    PS.fonts.load(path => chrome.runtime.getURL(path));
     root.innerHTML = `<style>${STYLE}</style><div class="panel"></div><button class="pill" data-act="expand"></button>`;
     panel = root.querySelector('.panel');
     pill = root.querySelector('.pill');
