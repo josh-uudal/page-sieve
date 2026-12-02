@@ -180,7 +180,7 @@
       border: 1px solid transparent; border-radius: 7px; background: var(--soft); transition: background .12s, border-color .12s; }
     .tw tr.flt input:hover { background: var(--hover); }
     .tw tr.flt input:focus { background: var(--bg); border-color: var(--acc); }
-    .tw tr.flt input:not(:placeholder-shown):not(:focus) { background: var(--accsoft); color: var(--acc); font-weight: 650; }
+    .tw tr.flt input.set:not(:focus) { background: var(--accsoft); color: var(--acc); font-weight: 650; }
     input.bad, .tw tr.flt input.bad, .search input.bad { border-color: var(--rose) !important; color: var(--rose) !important; }
     .tw th.x, .tw td.x { width: 40px; padding: 0 8px 0 2px; }
     .tw td { height: 52px; padding: 6px 8px; border-bottom: 1px solid var(--line); max-width: 220px; overflow: hidden;
@@ -718,6 +718,7 @@
       const k = kinds[inp.dataset.col];
       const err = S.errors[inp.dataset.col];
       inp.classList.toggle('bad', !!err);
+      inp.classList.toggle('set', !!inp.value.trim()); // filled boxes are tinted (there are no placeholders)
       inp.title = err || (k ? TIP[k] : '');
     }
 
@@ -1112,8 +1113,8 @@
       const inp = panel.querySelector(`input[data-role=fformula][data-i="${j}"]`);
       if (inp && inp.value !== f.formula) inp.value = f.formula;
     });
-    for (const chip of panel.querySelectorAll('.chip')) {
-      if (chip.dataset.name === from) chip.dataset.name = chip.textContent = to;
+    for (const ref of panel.querySelectorAll('.ref')) {
+      if (ref.dataset.name === from) ref.dataset.name = ref.textContent = to;
     }
     S.wiz.fields.forEach((f, j) => PS.extract.isCalc(f) && updateFieldPreview(j));
   }
@@ -1839,7 +1840,9 @@
     S.tmenu = false;
     PS.pageFilter.clear(); // closing the panel puts the site's page back as it was
     S.pageResult = null;
-    setPush(0);
+    // Undock while closed (margin back, floating styles restored): another tab may switch the layout
+    // before this one opens again.
+    applyLayout();
     if (host) host.style.display = 'none';
     const ui = await PS.store.getUI();
     await PS.store.setUI({ open: { ...(ui.open || {}), [location.host]: false } });

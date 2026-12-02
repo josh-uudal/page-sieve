@@ -38,8 +38,8 @@ Tokens are derived from it and checked for WCAG AA (ratios against the main back
 | `--bg` | `#FFF8F1` (cream, lifted) | `#1D0F20` (plum, deepened) | panel background |
 | `--soft` | `#FBEBDC` | `#2A1730` | inputs, chips, hover |
 | `--fg` | `#4C1E4F` plum — 12.4:1 | `#FEE1C7` cream — 14.7:1 | text |
-| `--mut` | `#7A5F6E` — 5.4:1 | `#B5A886` sand — 7.8:1 | secondary text, placeholders |
-| `--acc` | `#B8432A` deep coral — 5.2:1 | `#FA7E61` coral — 7.2:1 | links, focus ring, sort arrow, active state |
+| `--mut` | `#745968` — 5.9:1 | `#B5A886` sand — 7.8:1 | secondary text, placeholders |
+| `--acc` | `#B03F27` deep coral — 5.6:1 | `#FA7E61` coral — 7.2:1 | links, focus ring, sort arrow, active state |
 | `--fill` | `#FA7E61` coral | `#FA7E61` coral | primary button / badges, with `#2A1030` text (6.8:1) |
 | `--rose` | `#C21F55` — 5.5:1 | `#F7688F` — 6.4:1 | danger, invalid filter |
 | `--sand` | `#B5A886` | `#B5A886` | decoration only: scrollbars, dividers, picker outline on the page |

@@ -61,6 +61,10 @@
     const T = PS.theme;
     test('theme: light text pairs >= 4.5', () => eq(['fg', 'mut', 'acc', 'rose', 'ok'].every(k => T.contrast(T.light[k], T.light.bg) >= 4.5 && T.contrast(T.light[k], T.light.soft) >= 4.5), true));
     test('theme: dark text pairs >= 4.5', () => eq(['fg', 'mut', 'acc', 'rose', 'ok'].every(k => T.contrast(T.dark[k], T.dark.bg) >= 4.5 && T.contrast(T.dark[k], T.dark.soft) >= 4.5), true));
+    // Text also sits on hover and accent-tint surfaces (pressed buttons, filter chips, examples).
+    const onTints = t => ['acc', 'mut', 'fg'].every(k => T.contrast(t[k], t.accsoft) >= 4.5 && T.contrast(t[k], t.hover) >= 4.5);
+    test('theme: light text on hover / accsoft >= 4.5', () => eq(onTints(T.light), true));
+    test('theme: dark text on hover / accsoft >= 4.5', () => eq(onTints(T.dark), true));
     test('theme: button text on coral >= 4.5', () => eq(T.contrast(T.light.fillfg, T.light.fill) >= 4.5, true));
     test('theme: css() has both schemes', () => eq(/--bg:#FFF8F1/.test(T.css()) && /prefers-color-scheme: dark[^]*--bg:#1D0F20/.test(T.css()), true));
     test('fonts: load() with a missing file returns a promise', () => {
@@ -78,6 +82,10 @@
     // ---- store keys ----
     test('store: default prefix', () => eq([PS.store.RECIPES, PS.store.itemsKey('a')], ['ps:recipes', 'ps:items:a']));
     test('store: guide prefix', () => eq(PS.store.withPrefix('ps-guide:').itemsKey('a'), 'ps-guide:items:a'));
+    // A page can put an element named __PS_STORE_PREFIX on window (named access); only a real "ps-…:" string counts.
+    test('store: prefix ignores a page element', () => eq(PS.store.prefixFrom(document.createElement('a')), 'ps:'));
+    test('store: prefix ignores odd strings', () => eq([PS.store.prefixFrom('x:'), PS.store.prefixFrom(undefined)], ['ps:', 'ps:']));
+    test('store: prefix accepts ps-guide:', () => eq(PS.store.prefixFrom('ps-guide:'), 'ps-guide:'));
     test('store: guide prefix recipes + ui', () => eq([PS.store.withPrefix('ps-guide:').RECIPES, PS.store.withPrefix('ps-guide:').UI], ['ps-guide:recipes', 'ps-guide:ui']));
 
     // ---- values ----
