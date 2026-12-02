@@ -10,7 +10,10 @@
 (function (PS) {
   const area = chrome.storage.local;
   const withPrefix = p => ({ RECIPES: p + 'recipes', UI: p + 'ui', itemsKey: id => p + 'items:' + id });
-  const { RECIPES, UI, itemsKey } = withPrefix(window.__PS_STORE_PREFIX || 'ps:');
+  // Only a "ps-…:" string counts: a website can't set our variables, but an element with that id
+  // shows up as window.__PS_STORE_PREFIX (named access) and must not move the user's trackers.
+  const prefixFrom = v => (typeof v === 'string' && /^ps-[a-z]+:$/.test(v) ? v : 'ps:');
+  const { RECIPES, UI, itemsKey } = withPrefix(prefixFrom(window.__PS_STORE_PREFIX));
 
   // Read-modify-write calls from this tab run one at a time.
   let queue = Promise.resolve();
@@ -29,6 +32,7 @@
     RECIPES,
     UI,
     withPrefix,
+    prefixFrom,
 
     getRecipes: () => get(RECIPES, {}),
 

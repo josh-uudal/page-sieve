@@ -2,8 +2,8 @@
 // Coral (fill) and sand are for fills and lines only: they're too light to carry text on the light theme.
 (function (PS) {
   const light = {
-    bg: '#FFF8F1', soft: '#FBEBDC', hover: '#F6E0CC', line: '#EEDCCB', fg: '#4C1E4F', mut: '#7A5F6E',
-    acc: '#B8432A', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#FDE3D6', rose: '#C21F55', sand: '#B5A886', ok: '#366B40',
+    bg: '#FFF8F1', soft: '#FBEBDC', hover: '#F6E0CC', line: '#EEDCCB', fg: '#4C1E4F', mut: '#745968',
+    acc: '#B03F27', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#FDE3D6', rose: '#C21F55', sand: '#B5A886', ok: '#366B40',
   };
   const dark = {
     bg: '#1D0F20', soft: '#2A1730', hover: '#35203B', line: '#3A2440', fg: '#FEE1C7', mut: '#B5A886',
