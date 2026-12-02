@@ -6,8 +6,8 @@ Created this extension because I wanted to search novels in a more granular way 
 
 <table>
   <tr>
-    <td><a href="docs/images/filters-on-page.png"><img src="docs/images/filters-on-page.png" alt="Filters applied to a novel catalog: rating above 3.1 and readers above 57, with non-matching cards dimmed on the page" width="520"></a></td>
-    <td><a href="docs/images/panel-list.png"><img src="docs/images/panel-list.png" alt="The Page Sieve panel listing collected novels with cover, title, rating and readers columns" width="260"></a></td>
+    <td><a href="docs/images/filters-on-page.png"><img src="docs/images/filters-on-page.png" alt="A filter for rating above 4 applied to a catalog: the panel lists the 4 matching titles and the other cards on the page are dimmed" width="520"></a></td>
+    <td><a href="docs/images/panel-list.png"><img src="docs/images/panel-list.png" alt="The Page Sieve panel: tracker name with a Collecting dot, search, Filter and On page buttons, an active filter chip, and the list of titles" width="260"></a></td>
   </tr>
 </table>
 
@@ -47,7 +47,8 @@ Tabs that were already open before installing still work: clicking the icon inje
 
 ## Quick start
 
-1. On a catalog / search / browse page, click the icon → **New tracker**.
+1. On a catalog / search / browse page, click the icon → **New tracker**. (New to it? Right-click the icon →
+   **Guide & playground** to try everything on a sample catalog first.)
 2. **Pick the card.** Hover anything in the list. The highlight snaps to the whole card it belongs to
    and outlines the similar cards. Use `↑`/`↓` to make the box bigger or smaller, then click.
 3. **Pick fields.** Click the parts of any outlined card you want as columns: title first (its link
@@ -63,19 +64,31 @@ Tabs that were already open before installing still work: clicking the icon inje
 
 In the list: click a column header to sort (numbers/dates high→low first, then low→high, then
 off; blank values always last), click the tracker name to switch trackers (each shows its item count
-and whether it collects on this page), click a row to open it, `×` to remove (it won't come back). `⋯` has
-Edit, Export CSV/JSON (exports what the filters show), Clear list and Delete tracker. `–`
-minimizes it to a small badge you can drag anywhere (click it to expand). The panel can be dragged
-by its header and resized from the corner.
+and whether it collects on this page), click a row to open it, `×` to remove (it won't come back). The
+coral **Collecting** dot under the name pauses and resumes collecting. `⋯` has the guide, New / Edit
+tracker, Export CSV/JSON (exports what the filters show), Clear list and Delete tracker.
 
-**The `?` button in the panel opens the full built-in guide**, with clickable examples.
+**Floating or docked.** The View button in the header switches between:
+
+- **Floating**: a window over the page. Drag it by its header, resize it from the corner.
+- **Docked right**: full window height on the right, resized by dragging its left edge (or `←`/`→`
+  on the edge). The page is pushed over so nothing is covered; turn off **Push page aside** in the same
+  menu on a site whose layout doesn't like that.
+- **Minimise to badge**: a small counter you can drag anywhere; click it to expand.
+
+<a href="docs/images/panel-docked.png"><img src="docs/images/panel-docked.png" alt="The panel docked on the right at full height, with the catalog page pushed to the left" width="560"></a>
+
+**⋯ → Guide & playground opens the full guide** in its own tab. You read on the left and try on the right:
+a sample catalog with the real panel docked beside it, where every example is clickable. It keeps its own
+data, so nothing there touches your trackers.
 
 Values are read by meaning, not as plain text: `★ 4.6`, `Ch. 213`, `1.2M views` and
 `Updated 3 days ago` all sort as numbers or dates.
 
 ## Filters
 
-Every column has a filter box under its header; the box at the top searches all columns. Filters
+**Filter** shows a filter box under each column; the search box at the top searches all columns. Active
+filters stay visible as chips even with the boxes hidden, and `×` on a chip removes that filter. Filters
 are saved per tracker.
 
 | Column type | Examples |
@@ -87,10 +100,10 @@ are saved per tracker.
 
 Space = AND, ` | ` = OR (`Ongoing | Hiatus`). An incomplete regex turns the box red and hides nothing.
 
-**Filter the page itself:** the **Page** switch next to the search box (Off / Dim / Hide) applies the
-same filters to the site's own cards: Dim fades the ones that don't match, Hide removes them from
-view. Items removed with × count as not matching. Works on infinite-scroll pages and while
-Collecting is paused. Clear the filters, set Page to Off, or close the panel to restore the page.
+**Filter the page itself:** **On page** (Show all / Dim / Hide) applies the same filters to the site's
+own cards: Dim fades the ones that don't match, Hide removes them from view. Items removed with ×
+count as not matching. Works on infinite-scroll pages and while collecting is paused. Clear the
+filters, pick Show all, or close the panel to restore the page.
 
 ## Derived columns
 
@@ -169,11 +182,15 @@ on the page. Use Export CSV/JSON to keep a copy.
 - `content/pagedata.js`: keeps those records and matches each card to its record (page data fields)
 - `content/filters.js`: the column filter syntax
 - `content/pagefilter.js`: hides/dims the site's cards that don't match
-- `content/help.js`: the built-in guide (`?` button)
-- `content/store.js`: `chrome.storage.local` wrapper
-- `content/panel.js`: the floating panel (shadow DOM)
+- `content/store.js`: `chrome.storage.local` wrapper (keys start with `ps:`, or `ps-guide:` on the guide page)
+- `content/theme.js`: the colour tokens (palette `4C1E4F` `B5A886` `FEE1C7` `FA7E61` `F44174`), light and dark
+- `content/fonts.js`: loads the bundled fonts into the page under their own names
+- `content/layout.js`: docked panel sizes
+- `content/panel.js`: the panel (shadow DOM), floating or docked
 - `content/main.js`: collects on page load / DOM changes / client-side navigation
-- `background.js`: toolbar icon + shortcut
+- `background.js`: toolbar icon, shortcut, and opening the guide
+- `guide.html`, `guide/`: the guide & playground page (`content.js` is the text, `catalog.js` the sample catalog)
+- `fonts/`: Fraunces (headings) and Instrument Sans (everything else), latin subsets, SIL Open Font License
 - `icons/`: `icon.svg` (48/128 px) and `icon-small.svg` (16 px) are the logo sources;
   `python icons/render.py` regenerates the PNGs
 
@@ -181,7 +198,9 @@ on the page. Use Export CSV/JSON to keep a copy.
 
 Run `python test/serve.py` (serves this folder on port 8766 with caching off) and open:
 
-- `http://localhost:8766/test/unit.html`: unit tests for parsing, selectors, filters and derived-column formulas
+- `http://localhost:8766/test/unit.html`: unit tests for parsing, selectors, filters, derived-column formulas,
+  colour contrast, dock sizes and storage keys
+- `http://localhost:8766/guide.html`: the guide page, running on the same `chrome.*` shim
 - `http://localhost:8766/test/fixtures/catalog.html`: fake paged catalog that loads the real content
   scripts through a `chrome.*` shim (`test/harness.js`). Use the "Toggle panel" button in the top bar.
 - `http://localhost:8766/test/fixtures/infinite.html`: infinite-scroll version
