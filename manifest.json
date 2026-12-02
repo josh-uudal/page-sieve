@@ -3,7 +3,7 @@
   "name": "Page Sieve",
   "version": "0.1.0",
   "description": "Hover-pick the fields you care about on catalog pages and collect them into a sortable list as you browse.",
-  "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting"],
+  "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting", "contextMenus"],
   "background": { "service_worker": "background.js" },
   "action": {
     "default_title": "Page Sieve (Alt+Shift+T)",
@@ -33,7 +33,6 @@
         "content/pagefilter.js",
         "content/store.js",
         "content/picker.js",
-        "content/help.js",
         "content/theme.js",
         "content/fonts.js",
         "content/layout.js",

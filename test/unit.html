@@ -21,6 +21,7 @@
   <script src="../content/theme.js"></script>
   <script src="../content/fonts.js"></script>
   <script src="../content/layout.js"></script>
+  <script src="../content/store.js"></script>
 </head>
 <body>
   <h1>Page Sieve unit tests</h1>
@@ -73,6 +74,11 @@
     test('dock: max 720', () => eq(PS.layout.clampDock(900, 2000), 720));
     test('dock: leaves 200px of page', () => eq(PS.layout.clampDock(700, 800), 600));
     test('dock: never under 320', () => eq(PS.layout.clampDock(100, 400), 320));
+
+    // ---- store keys ----
+    test('store: default prefix', () => eq([PS.store.RECIPES, PS.store.itemsKey('a')], ['ps:recipes', 'ps:items:a']));
+    test('store: guide prefix', () => eq(PS.store.withPrefix('ps-guide:').itemsKey('a'), 'ps-guide:items:a'));
+    test('store: guide prefix recipes + ui', () => eq([PS.store.withPrefix('ps-guide:').RECIPES, PS.store.withPrefix('ps-guide:').UI], ['ps-guide:recipes', 'ps-guide:ui']));
 
     // ---- values ----
     const NOW = Date.parse('2026-10-13T12:00:00Z');
