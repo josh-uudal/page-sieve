@@ -20,6 +20,7 @@
   <script src="../content/pagefilter.js"></script>
   <script src="../content/theme.js"></script>
   <script src="../content/fonts.js"></script>
+  <script src="../content/layout.js"></script>
 </head>
 <body>
   <h1>Page Sieve unit tests</h1>
@@ -66,6 +67,12 @@
       p.catch(() => (window.FONT_REJECTED = true));
       return eq(p instanceof Promise, true);
     });
+
+    // ---- dock ----
+    test('dock: default kept', () => eq(PS.layout.clampDock(400, 1400), 400));
+    test('dock: max 720', () => eq(PS.layout.clampDock(900, 2000), 720));
+    test('dock: leaves 200px of page', () => eq(PS.layout.clampDock(700, 800), 600));
+    test('dock: never under 320', () => eq(PS.layout.clampDock(100, 400), 320));
 
     // ---- values ----
     const NOW = Date.parse('2026-10-13T12:00:00Z');
