@@ -4,7 +4,9 @@
 // A page load only continues a run that expects it (the address it was sent to, or the same search);
 // any other load ends it as "left". An address change within the page (a pager or an endless list
 // updating it) keeps a running run going while it stays on the same search.
-// Where each search stopped is remembered in <prefix>runs (store.js).
+// Some sites' Next address differs in more than the page number (?after=<cursor>, ?pageIndex=2): the run
+// goes on there because it is the address the run followed (st.here = that page's search), while where the
+// search stopped is still remembered under the search it started on (st.searchKey), in <prefix>runs (store.js).
 (function (PS) {
   const P = PS.paging;
   const MAX = 50;
@@ -24,6 +26,9 @@
     return Number.isFinite(v) ? Math.min(MAX, Math.max(1, v)) : 10;
   };
   const noHash = url => String(url).split('#')[0];
+  // The search the run is on now: the one it started on, or the one the address it last followed belongs to.
+  const hereKey = st => st.here || st.searchKey;
+  const onSearch = (st, href) => [st.searchKey, st.here].includes(P.searchKey(href));
 
   // ---------- waiting (every wait ends at once when the run stops) ----------
 
@@ -168,12 +173,14 @@
     const st = state;
     active = g;
     const ok = () => g === gen && state === st && !st.ended;
-    const elsewhere = () => P.searchKey(location.href) !== st.searchKey;
+    const elsewhere = () => P.searchKey(location.href) !== hereKey(st);
     for (;;) {
       const r = recipe();
       if (!r || elsewhere()) return end('left');
       const href = location.href;
-      herePage = st.mode === 'scroll' ? st.pageNo + 1 : P.pageOf(href) ?? (st.skip > 0 ? st.pageNo : st.pageNo + 1);
+      // Catch-up reads from page 1 on, and only page 1 can be an address without a page number.
+      const pg = P.pageOf(href) ?? (st.catchUp ? 1 : null);
+      herePage = st.mode === 'scroll' ? st.pageNo + 1 : pg ?? (st.skip > 0 ? st.pageNo : st.pageNo + 1);
 
       await until(() => collected(r), st.wait, g);
       if (!ok()) return;
@@ -207,7 +214,8 @@
       changed();
 
       if (st.catchUp && P.catchUpDone(st.catchUp.added, st.catchUp.lastPage)) {
-        const url = P.withPage(href, st.catchUp.lastPage + 1);
+        // Built from the address remembered last time: the page catch-up read may have no page number.
+        const url = P.withPage(st.catchUp.url || href, st.catchUp.lastPage + 1);
         st.catchUp = null;
         return url ? go(url, g, st) : end('nonext');
       }
@@ -281,7 +289,8 @@
       const pace = Array.isArray(opts.pace) && opts.pace.length === 2 && opts.pace.every(Number.isFinite) ? [...opts.pace] : null;
       const s = {
         tracker: trackerId,
-        searchKey: P.searchKey(href),
+        searchKey: P.searchKey(href), // the search where it started: where it stopped is remembered under this
+        here: null, // the search of the address it last followed, when that differs (see the top)
         total,
         done: 0,
         added: 0,
@@ -300,13 +309,14 @@
 
       const m = opts.from === 'continue' ? await memory(trackerId) : null;
       if (g !== gen) return;
-      if (m && P.pageOf(href) !== null) {
+      if (m && P.pageOf(m.lastUrl) !== null) {
         // Catch-up: read from page 1 while pages still bring new items, then jump past the last page.
-        s.catchUp = { lastPage: m.lastPage, added: [] };
+        // The search has page numbers (the remembered address has one); an address without one is page 1.
+        s.catchUp = { lastPage: m.lastPage, added: [], url: m.lastUrl };
         s.pageNo = m.lastPage;
-        if (P.pageOf(href) !== 1) {
+        if ((P.pageOf(href) ?? 1) !== 1) {
           state = s;
-          return go(P.withPage(href, 1), g, s);
+          return go(P.withPage(m.lastUrl, 1), g, s);
         }
       } else if (m) {
         s.pageNo = m.lastPage;
@@ -366,7 +376,7 @@
   async function onPage() {
     // The address changed under a loop running in this page: same search → it carries on by itself.
     if (active === gen && state && !state.ended) {
-      if (P.searchKey(location.href) === state.searchKey && recipe()) return;
+      if (P.searchKey(location.href) === hereKey(state) && recipe()) return;
       return end('left');
     }
     const g = ++gen;
@@ -379,7 +389,7 @@
       const href = location.href;
       if (s.ended) {
         // The note about how the last run ended stays on its search only.
-        if (P.searchKey(href) !== s.searchKey) {
+        if (!onSearch(s, href)) {
           state = null;
           await save(null);
         }
@@ -387,8 +397,11 @@
         return;
       }
       herePage = s.pageNo;
-      const expected = s.expect && (href === s.expect || P.searchKey(href) === s.searchKey);
+      const expected = s.expect && (href === s.expect || onSearch(s, href));
       if (!expected || !recipe()) return end('left');
+      // The address it followed may count as another search (a cursor in it): the run goes on from there.
+      const key = P.searchKey(href);
+      s.here = key === s.searchKey ? null : key;
       s.expect = null;
       await save(s);
       if (g !== gen || state !== s) return;

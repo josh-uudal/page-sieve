@@ -14,7 +14,8 @@
        ?kind=blocked&p=2 a "Retry later" page
        ?kind=script      a Next button that redraws the list in place (no address change), disabled after page 3
        ?kind=script&push the same, but each click also puts the page in the address (history.pushState)
-       ?kind=script&label=Onward  the same, with the button reading "Onward" and no "next" class, so no Next link is found -->
+       ?kind=script&label=Onward  the same, with the button reading "Onward" and no "next" class, so no Next link is found
+       ?kind=cursor      three pages whose Next links carry a cursor instead of a page number (?kind=cursor&after=<token>) -->
   <div class="testbar">TEST PAGE (pagers) ·
     <button onclick="psToggle()">Toggle panel (toolbar icon)</button>
     <button onclick="psReset()">Reset tracker data</button>
@@ -36,7 +37,8 @@
       const PER = 12;
       const q = new URLSearchParams(location.search);
       const kind = q.get('kind') || 'empty';
-      let p = Math.max(1, +q.get('p') || 1);
+      const CURSORS = ['', 'x7f2', 'm3q9']; // kind=cursor: the token in ?after= for pages 2 and 3
+      let p = kind === 'cursor' ? Math.max(1, CURSORS.indexOf(q.get('after') || '') + 1) : Math.max(1, +q.get('p') || 1);
       const grid = document.getElementById('grid');
       const h = document.getElementById('h');
       const pager = document.getElementById('pager');
@@ -57,6 +59,9 @@
           if (q.has('push')) history.pushState(null, '', `?kind=script&push&p=${p}`);
           btn.disabled = p >= 3;
         };
+      } else if (kind === 'cursor') {
+        draw();
+        if (p < CURSORS.length) pager.innerHTML = `<a href="?kind=cursor&after=${CURSORS[p]}">Next ›</a>`;
       } else if (p === 1) {
         draw();
         pager.innerHTML = `<a href="?kind=${kind}&p=2">Next ›</a>`;
