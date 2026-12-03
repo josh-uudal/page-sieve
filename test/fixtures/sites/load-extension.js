@@ -7,7 +7,7 @@
     'test/harness.js',
     'content/ns.js', 'content/values.js', 'content/formula.js', 'content/selectors.js', 'content/extract.js',
     'content/pagedata.js', 'content/filters.js', 'content/pagefilter.js', 'content/paging.js', 'content/store.js', 'content/picker.js',
-    'content/theme.js', 'content/fonts.js', 'content/layout.js', 'content/panel.js', 'content/main.js',
+    'content/theme.js', 'content/fonts.js', 'content/layout.js', 'content/panel.js', 'content/autopage.js', 'content/main.js',
   ];
   for (const f of FILES) document.write(`<script src="${ROOT}${f}"><\/script>`);
   document.write(`<div class="testbar">TEST FIXTURE · <button onclick="psToggle()">Toggle panel</button>

@@ -6,16 +6,17 @@
 //                     (insertion order = discovery order; seenAt = when these values were captured, so
 //                     "3 days ago" is measured from then)
 //                     removed items stay as { key, removed: true }; "Clear list" wipes those too
-//   ps:ui             { open: {host: bool}, active: {host: id}, pos, size, collapsed }
+//   ps:ui             { open: {host: bool}, active: {host: id}, pos, size, collapsed, turnPages }
+//   ps:run:<tabId>    in chrome.storage.session: that tab's turning-pages run (content/autopage.js)
 //   Keys start with "ps:" — or with window.__PS_STORE_PREFIX when a page sets it before this script
 //   (the guide's playground uses "ps-guide:", so it never touches the real trackers).
 (function (PS) {
   const area = chrome.storage.local;
-  const withPrefix = p => ({ RECIPES: p + 'recipes', UI: p + 'ui', RUNS: p + 'runs', itemsKey: id => p + 'items:' + id });
+  const withPrefix = p => ({ RECIPES: p + 'recipes', UI: p + 'ui', RUNS: p + 'runs', itemsKey: id => p + 'items:' + id, runKey: tabId => p + 'run:' + tabId });
   // Only a "ps-…:" string counts: a website can't set our variables, but an element with that id
   // shows up as window.__PS_STORE_PREFIX (named access) and must not move the user's trackers.
   const prefixFrom = v => (typeof v === 'string' && /^ps-[a-z]+:$/.test(v) ? v : 'ps:');
-  const { RECIPES, UI, RUNS, itemsKey } = withPrefix(prefixFrom(window.__PS_STORE_PREFIX));
+  const { RECIPES, UI, RUNS, itemsKey, runKey } = withPrefix(prefixFrom(window.__PS_STORE_PREFIX));
 
   // Read-modify-write calls from this tab run one at a time.
   let queue = Promise.resolve();
@@ -39,6 +40,7 @@
 
   PS.store = {
     itemsKey,
+    runKey, // chrome.storage.session key for a tab's turning-pages run (content/autopage.js)
     RECIPES,
     UI,
     RUNS,

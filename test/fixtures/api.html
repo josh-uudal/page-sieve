@@ -41,7 +41,7 @@
     document.getElementById('next').onclick = () => load(2);
     // The extension's other scripts start after the page's first data has loaded (document_idle).
     load(1).then(async () => {
-      for (const f of ['ns', 'values', 'formula', 'selectors', 'extract', 'pagedata', 'filters', 'pagefilter', 'paging', 'store', 'picker', 'theme', 'fonts', 'layout', 'panel', 'main']) {
+      for (const f of ['ns', 'values', 'formula', 'selectors', 'extract', 'pagedata', 'filters', 'pagefilter', 'paging', 'store', 'picker', 'theme', 'fonts', 'layout', 'panel', 'autopage', 'main']) {
         await new Promise(r => { const s = document.createElement('script'); s.src = `../../content/${f}.js`; s.onload = r; document.body.appendChild(s); });
       }
     });

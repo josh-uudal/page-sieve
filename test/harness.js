@@ -1,5 +1,6 @@
 // Test-only stand-in for the chrome.* APIs, so the real content scripts run inside a normal page.
 // storage.local is backed by localStorage (shared across the fixture pages on the same origin).
+// storage.session is backed by sessionStorage (per tab, survives page loads, as in Chrome).
 // window.psToggle() simulates clicking the toolbar icon.
 (function () {
   const PFX = 'psshim:';
@@ -7,55 +8,65 @@
   const changeListeners = [];
   const msgListeners = [];
 
-  const read = k => {
-    const v = localStorage.getItem(PFX + k);
-    return v == null ? undefined : JSON.parse(v);
-  };
-  const fire = changes => setTimeout(() => changeListeners.forEach(fn => fn(changes, 'local')));
+  const fire = (changes, areaName) => setTimeout(() => changeListeners.forEach(fn => fn(changes, areaName)));
 
-  const local = {
-    async get(keys) {
-      const list =
-        keys == null
-          ? Object.keys(localStorage).filter(k => k.startsWith(PFX)).map(k => k.slice(PFX.length))
-          : [].concat(keys);
-      const out = {};
-      for (const k of list) {
-        const v = read(k);
-        if (v !== undefined) out[k] = v;
-      }
-      return out;
-    },
-    async set(obj) {
-      const changes = {};
-      for (const [k, v] of Object.entries(obj)) {
-        changes[k] = { oldValue: read(k), newValue: v };
-        localStorage.setItem(PFX + k, JSON.stringify(v));
-      }
-      fire(changes);
-    },
-    async remove(keys) {
-      const changes = {};
-      for (const k of [].concat(keys)) {
-        changes[k] = { oldValue: read(k) };
-        localStorage.removeItem(PFX + k);
-      }
-      fire(changes);
-    },
-  };
+  function area(backing, pfx, areaName) {
+    const read = k => {
+      const v = backing.getItem(pfx + k);
+      return v == null ? undefined : JSON.parse(v);
+    };
+    return {
+      async get(keys) {
+        const list =
+          keys == null
+            ? Object.keys(backing).filter(k => k.startsWith(pfx)).map(k => k.slice(pfx.length))
+            : [].concat(keys);
+        const out = {};
+        for (const k of list) {
+          const v = read(k);
+          if (v !== undefined) out[k] = v;
+        }
+        return out;
+      },
+      async set(obj) {
+        const changes = {};
+        for (const [k, v] of Object.entries(obj)) {
+          changes[k] = { oldValue: read(k), newValue: v };
+          backing.setItem(pfx + k, JSON.stringify(v));
+        }
+        fire(changes, areaName);
+      },
+      async remove(keys) {
+        const changes = {};
+        for (const k of [].concat(keys)) {
+          changes[k] = { oldValue: read(k) };
+          backing.removeItem(pfx + k);
+        }
+        fire(changes, areaName);
+      },
+    };
+  }
+
+  const local = area(localStorage, PFX, 'local');
+  const session = area(sessionStorage, 'psshim-session:', 'session');
 
   window.addEventListener('storage', e => {
-    if (!e.key || !e.key.startsWith(PFX)) return;
+    if (e.storageArea !== localStorage || !e.key || !e.key.startsWith(PFX)) return;
     const k = e.key.slice(PFX.length);
     changeListeners.forEach(fn => fn({ [k]: { newValue: e.newValue && JSON.parse(e.newValue) } }, 'local'));
   });
 
   const shim = {
-    storage: { local, onChanged: { addListener: fn => changeListeners.push(fn) } },
+    storage: { local, session, onChanged: { addListener: fn => changeListeners.push(fn) } },
     runtime: {
       onMessage: { addListener: fn => msgListeners.push(fn) },
       // Extension files are served from the project root, one level above test/.
       getURL: path => new URL('../' + path, HARNESS_SRC).href,
+      // What background.js answers: this tab's id (every test page is "tab 1"), or opens the guide.
+      async sendMessage(msg) {
+        if (msg && msg.type === 'ps:tab') return 1;
+        if (msg && msg.type === 'ps:guide') window.open(shim.runtime.getURL('guide.html'), '_blank');
+      },
     },
   };
   try {

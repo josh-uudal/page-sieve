@@ -17,6 +17,7 @@ const FILES = [
   'content/fonts.js',
   'content/layout.js',
   'content/panel.js',
+  'content/autopage.js',
   'content/main.js',
 ];
 
@@ -57,9 +58,14 @@ async function openGuide(from) {
   chrome.tabs.create({ url, ...(from && from.index != null ? { index: from.index + 1, windowId: from.windowId } : {}) });
 }
 
-chrome.runtime.onMessage.addListener((msg, sender) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.type === 'ps:guide') openGuide(sender.tab);
+  // A page asks which tab it is in, to keep its turning-pages run for that tab.
+  if (msg && msg.type === 'ps:tab') sendResponse(sender.tab ? sender.tab.id : null);
 });
+
+// Content scripts keep a turning-pages run in session storage, which is closed to them by default.
+chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' }).catch(() => {});
 
 // Right-click on the toolbar icon → Guide & playground.
 chrome.runtime.onInstalled.addListener(() => {

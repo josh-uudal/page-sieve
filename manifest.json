@@ -38,6 +38,7 @@
         "content/fonts.js",
         "content/layout.js",
         "content/panel.js",
+        "content/autopage.js",
         "content/main.js"
       ],
       "run_at": "document_idle"
