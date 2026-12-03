@@ -117,6 +117,13 @@ fs.writeFileSync(path.join(out, 'ao3.html'), page(
   `    <h2 class="heading">1 - 8 of 8 Works in Original and Other Fandoms</h2>
     <ol class="work index group">
 ${ao3}
+    </ol>
+    <ol class="pagination actions" role="navigation">
+      <li class="previous"><span class="disabled">← Previous</span></li>
+      <li><span class="current">1</span></li>
+      <li><a href="/works?page=2">2</a></li>
+      <li><a href="/works?page=3">3</a></li>
+      <li class="next" title="next"><a rel="next" href="/works?page=2">Next →</a></li>
     </ol>`,
 ));
 
@@ -156,7 +163,13 @@ fs.writeFileSync(path.join(out, 'novelupdates.html'), page(
     .search_title a { font-weight: bold; color: #2a6db0; font-size: 16px; }
     .ss_desk { margin-right: 12px; font-size: 12px; color: #555; }
     .gennew { display: inline-block; background: #3d5a80; color: #fff; font-size: 11px; padding: 1px 6px; margin: 4px 3px 0 0; text-decoration: none; }`,
-  nu,
+  `${nu}
+    <div class="digg_pagination">
+      <em class="current">1</em>
+      <a href="./?sf=1&amp;pg=2">2</a>
+      <a href="./?sf=1&amp;pg=3">3</a>
+      <a class="next_page" href="./?sf=1&amp;pg=2">›</a>
+    </div>`,
 ));
 
 // ---------------------------------------------------------------- Royal Road fiction list
@@ -192,7 +205,14 @@ fs.writeFileSync(path.join(out, 'royalroad.html'), page(
     .fiction-tag { font: 11px system-ui; background: #2b3a55; color: #fff; padding: 1px 5px; margin-right: 3px; text-decoration: none; }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 20px; font: 12px system-ui; text-transform: uppercase; color: #2b3a55; }
     .star { display: inline-block; width: 70px; height: 12px; background: linear-gradient(90deg, #e6a817 85%, #ddd 0); vertical-align: middle; }`,
-  rr,
+  `${rr}
+    <ul class="pagination">
+      <li class="active"><a href="?page=1">1</a></li>
+      <li><a href="?page=2">2</a></li>
+      <li><a href="?page=3">3</a></li>
+      <li><a href="?page=2">Next ›</a></li>
+      <li><a href="?page=10">Last »</a></li>
+    </ul>`,
 ));
 
 // ---------------------------------------------------------------- Scribble Hub series finder
@@ -225,6 +245,12 @@ fs.writeFileSync(path.join(out, 'scribblehub.html'), page(
     .search_title a { font-weight: bold; color: #4a2f6b; font-size: 16px; }
     .nl_stat { margin-right: 12px; font: 12px system-ui; color: #555; }
     .fic_genre { font: 11px system-ui; background: #eee; padding: 1px 6px; margin-right: 4px; }`,
-  sh,
+  `${sh}
+    <ul class="simple-pagination">
+      <li class="active"><span class="current">1</span></li>
+      <li><a href="#page-2" class="page-link">2</a></li>
+      <li><a href="#page-3" class="page-link">3</a></li>
+      <li><a href="#page-2" class="page-link next">Next</a></li>
+    </ul>`,
 ));
 console.log('wrote', fs.readdirSync(out).join(', '));

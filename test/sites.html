@@ -17,6 +17,7 @@
   <script src="../content/extract.js"></script>
   <script src="../content/pagedata.js"></script>
   <script src="../content/filters.js"></script>
+  <script src="../content/paging.js"></script>
 </head>
 <body>
   <h1>Page Sieve site tests</h1>
@@ -52,6 +53,11 @@
     }
     const $ = (sel, root = document.getElementById('sandbox')) => root.querySelector(sel);
     const $$ = (sel, root = document.getElementById('sandbox')) => [...root.querySelectorAll(sel)];
+    // What turning the page would do on the loaded site.
+    const nextOf = () => {
+      const r = PS.paging.findNext(document.getElementById('sandbox'));
+      return r && (r.how === 'click' ? { how: r.how, el: r.el.tagName + '.' + r.el.className.replace(/ /g, '.') } : r);
+    };
 
     // What the editor does: snap to the card, build the card selector, then a field selector per picked element.
     function track(cardPart, picks) {
@@ -130,6 +136,10 @@
         // Clicking the icon's link (the square's help link) instead of the icon itself
         const viaLink = track(works[0], [['Title', works[0].querySelector('h4.heading a')], ['Warnings', works[0].querySelectorAll('ul.required-tags a')[1]]]);
         test('picking the link around an icon reads the same values', () => eq(viaLink.raw('Warnings'), t.raw('Warnings')));
+        test('next page: the rel=next link', () => eq(nextOf(), { how: 'go', url: location.origin + '/works?page=2' }));
+        const pager = $('ol.pagination');
+        pager.querySelector('li.next').innerHTML = '<span class="disabled">Next →</span>';
+        test('next page: none on the last page', () => eq(nextOf(), null));
       }],
 
       ['NovelUpdates series finder', 'novelupdates.html', () => {
@@ -160,6 +170,7 @@
         test('filter: Rating >=4', () => eq(t.count({ Rating: '>=4' }), 3));
         test('filter: Genres Action', () => eq(t.count({ Genres: 'Action' }), 3));
         test('filter: search Wuxia | Xianxia', () => eq(t.count({}, 'Wuxia | Xianxia'), 2));
+        test('next page: the arrow link without rel', () => eq(nextOf(), { how: 'go', url: new URL('./?sf=1&pg=2', location.href).href }));
       }],
 
       ['Royal Road fiction list', 'royalroad.html', () => {
@@ -182,6 +193,7 @@
         test('filter: Rating >=4.5', () => eq(t.count({ Rating: '>=4.5' }), 3));
         test('filter: Followers >1K', () => eq(t.count({ Followers: '>1K' }), 3));
         test('filter: Updated <1w', () => eq(t.count({ Updated: '<1w' }), 3));
+        test('next page: Next, not Last', () => eq(nextOf(), { how: 'go', url: new URL('?page=2', location.href).href }));
       }],
 
       ['Scribble Hub series finder', 'scribblehub.html', () => {
@@ -203,6 +215,7 @@
         test('readers with a k suffix', () => eq(t.num('Readers'), [2100, 980, 55, 6400]));
         test('filter: Rating empty (not rated yet)', () => eq(t.count({ Rating: 'empty' }), 1));
         test('filter: Views >=1M', () => eq(t.count({ Views: '>=1M' }), 2));
+        test('next page: a click (the link only changes the hash)', () => eq(nextOf(), { how: 'click', el: 'A.page-link.next' }));
       }],
     ];
 
