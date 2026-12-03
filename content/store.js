@@ -2,7 +2,7 @@
 //   ps:recipes        { [id]: { id, host, pathPattern, name, card, fields: [{ name, sel, attr } | { name, formula } | { name, data }], join, collecting, next?: { sel, text } } }
 //                     (next = the "next page" button the user picked, for turning pages)
 //   ps:runs           { [trackerId]: { [searchKey]: { lastUrl, lastPage, at } } }  (where each search stopped)
-//   ps:items:<id>    { [key]: { key, url, values: { [field]: { text } | { src } }, sourcePage, firstSeen, seenAt } }
+//   ps:items:<id>     { [key]: { key, url, values: { [field]: { text } | { src } }, sourcePage, firstSeen, seenAt } }
 //                     (insertion order = discovery order; seenAt = when these values were captured, so
 //                     "3 days ago" is measured from then)
 //                     removed items stay as { key, removed: true }; "Clear list" wipes those too
@@ -36,7 +36,7 @@
     await set(RUNS, runs);
   }
 
-  const same =(a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
+  const same = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
 
   PS.store = {
     itemsKey,
