@@ -12,7 +12,8 @@
   <!-- Pagers that end a run early, for test/autopage.html:
        ?kind=empty&p=2   no cards on page 2
        ?kind=blocked&p=2 a "Retry later" page
-       ?kind=script      a Next button that redraws the list in place (no address change), disabled after page 3 -->
+       ?kind=script      a Next button that redraws the list in place (no address change), disabled after page 3
+       ?kind=script&push the same, but each click also puts the page in the address (history.pushState) -->
   <div class="testbar">TEST PAGE (pagers) ·
     <button onclick="psToggle()">Toggle panel (toolbar icon)</button>
     <button onclick="psReset()">Reset tracker data</button>
@@ -51,6 +52,7 @@
         btn.onclick = () => {
           p++;
           draw();
+          if (q.has('push')) history.pushState(null, '', `?kind=script&push&p=${p}`);
           btn.disabled = p >= 3;
         };
       } else if (p === 1) {

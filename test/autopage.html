@@ -224,7 +224,7 @@
         await open('fixtures/paging.html?kind=blocked&p=1');
         await AP().start('t1', 5, FAST);
         await until(ended);
-        check('Retry later page: blocked', same(pick(status(), ['reason', 'pages', 'page']), { reason: 'blocked', pages: 1, page: 2 }), status());
+        check('Retry later page: blocked', same(pick(status(), ['reason', 'pages', 'page']), { reason: 'blocked', pages: 1, page: 2 }), [status(), W().location.search, PSF().app.pageStats]);
         setup();
         await open('fixtures/paging.html?kind=script');
         loads.length = 0;
@@ -244,27 +244,109 @@
       });
 
       await scenario('no session storage or tab id', async () => {
+        let threw = null;
+        const attempt = async () => {
+          try {
+            await AP().start('t1', 2, FAST);
+            await AP().onPage();
+          } catch (e) { threw = threw || String(e); }
+        };
         setup();
         await open('fixtures/catalog.html?pg=1');
         loads.length = 0;
         const shim = W().chrome;
         const session = shim.storage.session;
         delete shim.storage.session;
-        let threw = null;
-        try {
-          await AP().start('t1', 2, FAST);
-          await AP().onPage();
-        } catch (e) { threw = String(e); }
+        await attempt();
         shim.storage.session = session;
-        const send = shim.runtime.sendMessage;
-        shim.runtime.sendMessage = async () => null;
-        try {
-          await AP().start('t1', 2, FAST);
-          await AP().onPage();
-        } catch (e) { threw = threw || String(e); }
-        shim.runtime.sendMessage = send;
         await sleep(800);
-        check('No session/tab: start and onPage end quietly', threw === null && loads.length === 0 && !(status() && status().running), [threw, loads, status()]);
+        check('No session storage: start and onPage end quietly', threw === null && loads.length === 0 && status() === null, [threw, loads, status()]);
+        setup();
+        sessionStorage.setItem('psshim-tab', 'none'); // the page never learns its tab id
+        await open('fixtures/catalog.html?pg=1');
+        loads.length = 0;
+        await attempt();
+        await sleep(800);
+        sessionStorage.removeItem('psshim-tab');
+        check('No tab id: start and onPage end quietly', threw === null && loads.length === 0 && status() === null, [threw, loads, status()]);
+      });
+
+      // A Stop, or a new start, that lands while the run is saving after the pause must not turn the page.
+      await scenario('catalog: Stop while saving', async () => {
+        for (const how of ['stop', 'start']) {
+          setup();
+          await open('fixtures/catalog.html?pg=1');
+          loads.length = 0;
+          const store = PSF().store;
+          const saveRun = store.saveRun;
+          let calls = 0;
+          store.saveRun = async (...a) => {
+            calls++;
+            await sleep(400);
+            return saveRun(...a);
+          };
+          await AP().start('t1', 3, FAST);
+          await until(() => calls > 0, 3000);
+          if (how === 'stop') await AP().stop();
+          else await AP().start('t1', 1, FAST);
+          await until(ended, 3000);
+          await sleep(1500);
+          const want = how === 'stop' ? { reason: 'stop' } : { reason: 'done', pages: 1 };
+          check(`${how === 'stop' ? 'Stop' : 'A new start'} during the save: no page turned`, loads.length === 0 && same(pick(status(), Object.keys(want)), want), [loads, status()]);
+        }
+      });
+
+      await scenario('catalog: back/forward cache', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        loads.length = 0;
+        await AP().start('t1', 3, { pace: [800, 800], wait: 1500 });
+        await sleep(200);
+        const PTE = W().PageTransitionEvent;
+        W().dispatchEvent(new PTE('pagehide', { persisted: true }));
+        await sleep(1200);
+        check('bfcache: a page put away mid-run turns nothing', loads.length === 0, loads);
+        W().dispatchEvent(new PTE('pageshow', { persisted: true }));
+        await until(ended, 2000);
+        await sleep(1000);
+        check('bfcache: coming back, the run has ended as left', loads.length === 0 && same(pick(status(), ['running', 'reason']), { running: false, reason: 'left' }), [loads, status()]);
+      });
+
+      await scenario('address changes within the page', async () => {
+        setup();
+        await open('fixtures/infinite.html?poll&addr');
+        await AP().start('t1', 3, FAST);
+        await until(ended, 8000);
+        const cards = W().document.querySelectorAll('#grid > article.series-card').length;
+        check('Scroll that updates ?page=: carries on', /page=3/.test(W().location.search) && cards === 24 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 3, added: 24 }), [W().location.search, cards, status()]);
+        setup();
+        await open('fixtures/paging.html?kind=script&push');
+        loads.length = 0;
+        await AP().start('t1', 5, FAST);
+        await until(ended, 8000);
+        check('Next button that pushes ?p=: carries on', /p=3/.test(W().location.search) && loads.length === 0 && same(pick(status(), ['reason', 'pages', 'added', 'page']), { reason: 'nonext', pages: 3, added: 36, page: 3 }), [W().location.search, loads, status()]);
+      });
+
+      await scenario('infinite: Continue', async () => {
+        setup();
+        await open('fixtures/infinite.html?poll');
+        await AP().start('t1', 2, FAST);
+        await until(ended);
+        check('Continue scroll: first run reached load 2', lastRun() && lastRun().lastPage === 2, lastRun());
+        await open('fixtures/infinite.html?poll');
+        loads.length = 0;
+        await AP().start('t1', 2, { ...FAST, from: 'continue' });
+        await until(ended, 8000);
+        const cards = W().document.querySelectorAll('#grid > article.series-card').length;
+        check('Continue scroll: scrolls past 1 load, then 2 more', cards === 32 && loads.length === 0 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 2, added: 16 }) && lastRun().lastPage === 4, [cards, loads, status(), lastRun()]);
+        // At most 50 loads are scrolled past, however far the search got.
+        const runs = readLocal('ps:runs');
+        Object.values(runs.t1)[0].lastPage = 80;
+        writeLocal('ps:runs', runs);
+        await AP().start('t1', 2, { ...FAST, from: 'continue' });
+        const kept = JSON.parse(sessionStorage.getItem(SESSION + 'ps:run:1') || 'null');
+        await AP().stop();
+        check('Continue scroll: skips at most 50 loads', kept && kept.skip === 51 && kept.skipLoads === true, kept);
       });
 
       const out = document.getElementById('out');

@@ -2,17 +2,22 @@
 // The run is kept for this tab in chrome.storage.session (<prefix>run:<tabId>), so it carries on across
 // full page loads; main.js calls onPage() after each load and each client-side address change.
 // A page load only continues a run that expects it (the address it was sent to, or the same search);
-// any other load ends it as "left". Where each search stopped is remembered in <prefix>runs (store.js).
+// any other load ends it as "left". An address change within the page (a pager or an endless list
+// updating it) keeps a running run going while it stays on the same search.
+// Where each search stopped is remembered in <prefix>runs (store.js).
 (function (PS) {
   const P = PS.paging;
   const MAX = 50;
   const WAIT = 10000; // for cards on a page, and for a click, scroll or "Load more" to bring new ones
   const TICK = 250;
+  const SKIP_MAX = 50; // Continue on a page without pages: at most this many loads are scrolled past
 
   let tabKey = null; // this tab's session key, once the background has said which tab this is
   let state = null; // this tab's run, as last loaded or saved
   let gen = 0; // bumped by stop/end and by each new loop, so an older loop and its waits give up
   let herePage = 0; // the page number to report if the run stops on this page
+  let active = -1; // the generation of the loop running in this document
+  let counted = 0; // PS.app.docAdded[tracker] when a page in this document was last counted
 
   const clamp = n => {
     const v = Math.round(Number(n));
@@ -60,9 +65,11 @@
     const got = await chrome.storage.session.get(k);
     return got[k] || null;
   }
-  async function save() {
+  // Saves this run (by default the current one); does nothing if another run (or none) took its place meanwhile.
+  async function save(st = state) {
     const k = await sessionKey();
-    if (state) await chrome.storage.session.set({ [k]: state });
+    if (st !== state) return;
+    if (st) await chrome.storage.session.set({ [k]: st });
     else await chrome.storage.session.remove(k);
   }
 
@@ -89,6 +96,8 @@
     return r && PS.app.matches(r) ? r : null;
   };
   const stats = r => PS.app.pageStats[r.id] || { cards: 0, added: 0 };
+  // Items added while this document has been open: unlike pageStats, not reset when the address changes.
+  const docAdded = r => (PS.app.docAdded && PS.app.docAdded[r.id]) || 0;
   const cardsOf = r => PS.sel.findCards(r.card);
   const keyOf = (card, r) => {
     const it = card && PS.pageFilter.read(() => PS.extract.item(card, r));
@@ -121,6 +130,12 @@
     return until(() => cardsOf(r).length > cards.length, state.wait, g);
   }
 
+  const between = ([lo, hi]) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  // After collecting a page: 4-8 s (tests may set a shorter pace).
+  const pauseOf = st => (st.pace ? between(st.pace) : P.pause());
+  // Between loads scrolled past on Continue: 1-2 s (the test pace shortens this too).
+  const gapOf = st => (st.pace ? between(st.pace) : between([1000, 2000]));
+
   // ---------- the run ----------
 
   async function end(reason, page) {
@@ -137,87 +152,103 @@
     }
   }
 
-  async function go(url) {
-    state.expect = url;
-    state.turned++;
-    await save();
+  // Follows an address, unless the run stopped or was replaced while its state was being saved.
+  async function go(url, g, st) {
+    st.expect = url;
+    st.turned++;
+    await save(st);
+    if (g !== gen || state !== st || st.ended) return;
     changed();
     location.assign(url);
   }
 
   // Works through the pages in this document, from step 2 of the brief: wait for cards, count, decide.
+  // st is this loop's run: after every wait it checks that it is still the current, unfinished run.
   async function loop(g) {
-    const live = () => g === gen && state && !state.ended;
-    let base = 0; // pageStats.added at the previous step in this document
+    const st = state;
+    active = g;
+    const ok = () => g === gen && state === st && !st.ended;
+    const elsewhere = () => P.searchKey(location.href) !== st.searchKey;
     for (;;) {
       const r = recipe();
-      if (!r) return end('left');
+      if (!r || elsewhere()) return end('left');
       const href = location.href;
-      herePage = P.pageOf(href) ?? (state.skip > 0 ? state.pageNo : state.pageNo + 1);
+      herePage = st.mode === 'scroll' ? st.pageNo + 1 : P.pageOf(href) ?? (st.skip > 0 ? st.pageNo : st.pageNo + 1);
 
-      await until(() => collected(r), state.wait, g);
-      if (!live()) return;
+      await until(() => collected(r), st.wait, g);
+      if (!ok()) return;
       const verdict = P.pageVerdict(stats(r).cards, document.title + ' ' + (document.body ? document.body.innerText : '').slice(0, 2000));
       if (verdict) return end(verdict);
 
-      if (state.skip > 0) {
-        // Continue: a page already counted last time.
-        state.skip--;
-        base = stats(r).added;
+      if (st.skip > 0) {
+        // Continue: a page or load already counted last time. Not counted again, but not rushed either.
+        await sleep(st.skipLoads ? gapOf(st) : pauseOf(st));
+        if (!ok()) return;
+        st.skip--;
+        counted = docAdded(r);
       } else {
-        const [lo, hi] = state.pace || [];
-        await sleep(state.pace ? lo + Math.floor(Math.random() * (hi - lo + 1)) : P.pause());
-        if (!live()) return;
-        const now = stats(r).added;
-        const fresh = now - base;
-        base = now;
-        state.added += fresh;
-        if (state.catchUp) state.catchUp.added.push(fresh);
+        await sleep(pauseOf(st));
+        if (!ok()) return;
+        const now = docAdded(r);
+        const fresh = now - counted;
+        counted = now;
+        st.added += fresh;
+        if (st.catchUp) st.catchUp.added.push(fresh);
         else {
-          state.done++;
-          state.pageNo = P.pageOf(href) ?? state.pageNo + 1;
-          herePage = state.pageNo;
-          await PS.store.saveRun(state.tracker, state.searchKey, { lastUrl: href, lastPage: state.pageNo });
+          st.done++;
+          st.pageNo = st.mode === 'scroll' ? st.pageNo + 1 : P.pageOf(href) ?? st.pageNo + 1;
+          herePage = st.pageNo;
+          await PS.store.saveRun(st.tracker, st.searchKey, { lastUrl: href, lastPage: st.pageNo });
+          if (!ok()) return;
         }
       }
-      await save();
+      await save(st);
+      if (!ok()) return;
       changed();
 
-      if (state.catchUp && P.catchUpDone(state.catchUp.added, state.catchUp.lastPage)) {
-        const url = P.withPage(href, state.catchUp.lastPage + 1);
-        state.catchUp = null;
-        return url ? go(url) : end('nonext');
+      if (st.catchUp && P.catchUpDone(st.catchUp.added, st.catchUp.lastPage)) {
+        const url = P.withPage(href, st.catchUp.lastPage + 1);
+        st.catchUp = null;
+        return url ? go(url, g, st) : end('nonext');
       }
-      if (state.done >= state.total) return end('done');
+      if (st.done >= st.total) return end('done');
+      if (elsewhere()) return end('left');
 
-      const next = state.mode === 'scroll' ? null : P.findNext(document, r.next, href);
-      if (state.mode === 'scroll' || (!next && state.mode === 'pages' && state.turned === 0)) {
+      const next = st.mode === 'scroll' ? null : P.findNext(document, r.next, href);
+      if (st.mode === 'scroll' || (!next && st.mode === 'pages' && st.turned === 0)) {
+        st.expect = href; // in case scrolling makes the site load another address
+        await save(st);
+        if (!ok()) return;
         const grew = await scrollMore(r, g);
-        if (!live()) return;
-        if (!grew) return end(state.mode === 'scroll' ? 'end' : 'nonext');
-        state.mode = 'scroll';
-        state.turned++;
-        await save();
+        if (!ok()) return;
+        st.expect = null;
+        if (!grew) return end(st.mode === 'scroll' ? 'end' : 'nonext');
+        st.mode = 'scroll';
+        st.turned++;
+        await save(st);
+        if (!ok()) return;
         continue;
       }
       if (!next) return end('nonext');
-      if (next.how === 'go') return go(next.url);
+      if (next.how === 'go') return go(next.url, g, st);
 
       // A button, or a link without an address: click it and watch the cards change in place.
       const before = cardsOf(r);
       const first = keyOf(before[0], r);
-      state.expect = href; // a click may change the address, as client-side pagers do
-      state.turned++;
-      await save();
+      st.expect = href; // in case the click loads another page
+      st.turned++;
+      await save(st);
+      if (!ok()) return;
       next.el.click();
       const moved = await until(
         () => location.href !== href || (next.how === 'more' ? cardsOf(r).length > before.length : keyOf(cardsOf(r)[0], r) !== first),
-        state.wait,
+        st.wait,
         g,
       );
-      if (!live() || location.href !== href) return; // the address changed: main.js calls onPage()
-      state.expect = null;
-      await save();
+      if (!ok()) return;
+      st.expect = null;
+      await save(st);
+      if (!ok()) return;
       if (!moved) return end(next.how === 'more' ? 'end' : 'nonext');
     }
   }
@@ -232,7 +263,7 @@
 
   async function start(trackerId, n, opts = {}) {
     try {
-      gen++;
+      const g = ++gen;
       wakeAll();
       const total = clamp(n);
       const find = () => (PS.app.recipes || []).find(x => x.id === trackerId);
@@ -257,6 +288,7 @@
         pageNo: (P.pageOf(href) ?? 1) - 1,
         catchUp: null,
         skip: 0,
+        skipLoads: false, // the skipped pages are scrolls or "Load more" clicks (short gaps between them)
         mode: 'pages',
         expect: null,
         turned: 0, // pages turned so far (loads, clicks or scrolls); 0 = still on the run's first page
@@ -267,28 +299,35 @@
       };
 
       const m = opts.from === 'continue' ? await memory(trackerId) : null;
+      if (g !== gen) return;
       if (m && P.pageOf(href) !== null) {
         // Catch-up: read from page 1 while pages still bring new items, then jump past the last page.
         s.catchUp = { lastPage: m.lastPage, added: [] };
         s.pageNo = m.lastPage;
         if (P.pageOf(href) !== 1) {
           state = s;
-          return go(P.withPage(href, 1));
+          return go(P.withPage(href, 1), g, s);
         }
       } else if (m) {
         s.pageNo = m.lastPage;
         if (noHash(m.lastUrl) !== noHash(href)) {
           s.skip = 1; // the page it stopped on was counted last time
           state = s;
-          return go(m.lastUrl);
+          return go(m.lastUrl, g, s);
         }
-        // Here already: one page if it has pages, otherwise all the loads counted last time.
+        // Here already: one page if it has pages, otherwise the first view and the loads counted last time.
         const nx = P.findNext(document, r.next, href);
-        s.skip = nx && nx.how !== 'more' ? 1 : m.lastPage;
+        if (nx && nx.how !== 'more') s.skip = 1;
+        else {
+          s.skip = 1 + Math.min(Math.max(0, m.lastPage - 1), SKIP_MAX);
+          s.skipLoads = true;
+          s.pageNo = s.skip;
+        }
       }
 
       state = s;
-      await save();
+      await save(s);
+      if (g !== gen || state !== s) return;
       changed();
       run();
     } catch {
@@ -325,6 +364,11 @@
   }
 
   async function onPage() {
+    // The address changed under a loop running in this page: same search → it carries on by itself.
+    if (active === gen && state && !state.ended) {
+      if (P.searchKey(location.href) === state.searchKey && recipe()) return;
+      return end('left');
+    }
     const g = ++gen;
     wakeAll();
     try {
@@ -337,7 +381,7 @@
         // The note about how the last run ended stays on its search only.
         if (P.searchKey(href) !== s.searchKey) {
           state = null;
-          await save();
+          await save(null);
         }
         changed();
         return;
@@ -346,13 +390,24 @@
       const expected = s.expect && (href === s.expect || P.searchKey(href) === s.searchKey);
       if (!expected || !recipe()) return end('left');
       s.expect = null;
-      await save();
+      await save(s);
+      if (g !== gen || state !== s) return;
       changed();
       run();
     } catch {
       quit();
     }
   }
+
+  // Back/forward cache: a page put away mid-run must not carry on when it comes back. On return it
+  // reads the run again (it has ended, or ends now as "left": nothing expected this page).
+  addEventListener('pagehide', () => {
+    gen++;
+    wakeAll();
+  });
+  addEventListener('pageshow', e => {
+    if (e.persisted) onPage();
+  });
 
   PS.autopage = { start, stop, status, dismiss, memory, onPage };
 })(window.__PS);
