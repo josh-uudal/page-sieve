@@ -66,11 +66,14 @@
       }
 
       // Loads a page in the frame and waits until its cards have been collected (or, collecting: false, until it booted).
+      // A page that doesn't get there in time is a failure of its own, so a later check doesn't fail for no clear reason.
       async function open(url, collected = true) {
         const n = loads.length;
         f.src = url;
         await until(() => loads.length > n);
-        return until(() => PSF().booted && (!collected || (PSF().app.pageStats.t1 && PSF().app.pageStats.t1.cards > 0)), 4000);
+        const ok = await until(() => PSF().booted && (!collected || (PSF().app.pageStats.t1 && PSF().app.pageStats.t1.cards > 0)), 6000);
+        if (!ok) results.push([`open ${url}`, false, collected ? 'its cards were not collected within 6 s' : 'it did not start within 6 s']);
+        return ok;
       }
 
       // Drops the stored items at these positions (discovery order), as if they had never been collected.

@@ -526,37 +526,49 @@
     // ---- runs (where each search stopped) ----
     const S = PS.store;
     test('store: withPrefix has RUNS', () => eq(S.withPrefix('ps-guide:').RUNS, 'ps-guide:runs'));
+    // These run side by side: each uses its own tracker id, and leaves nothing behind (deleteRecipe drops its runs and items).
     atest('store: saveRun then getRuns', async () => {
-      await S.saveRun('tA', 'k', { lastUrl: 'u', lastPage: 3 });
-      const r = (await S.getRuns()).tA.k;
-      await S.clearItems('tA');
-      return eq([r.lastUrl, r.lastPage, typeof r.at], ['u', 3, 'number']);
+      try {
+        await S.saveRun('tRunSave', 'k', { lastUrl: 'u', lastPage: 3 });
+        const r = (await S.getRuns()).tRunSave.k;
+        return eq([r.lastUrl, r.lastPage, typeof r.at], ['u', 3, 'number']);
+      } finally {
+        await S.deleteRecipe('tRunSave');
+      }
     });
     atest('store: clearItems drops runs', async () => {
-      await S.saveRun('tA', 'k', { lastUrl: 'u', lastPage: 3 });
-      await S.clearItems('tA');
-      return eq((await S.getRuns()).tA, undefined);
+      try {
+        await S.saveRun('tRunClear', 'k', { lastUrl: 'u', lastPage: 3 });
+        await S.clearItems('tRunClear');
+        return eq((await S.getRuns()).tRunClear, undefined);
+      } finally {
+        await S.deleteRecipe('tRunClear');
+      }
     });
     atest('store: deleteRecipe drops runs', async () => {
-      await S.saveRun('tA', 'k', { lastUrl: 'u', lastPage: 3 });
-      await S.deleteRecipe('tA');
-      return eq((await S.getRuns()).tA, undefined);
+      try {
+        await S.saveRun('tRunDelete', 'k', { lastUrl: 'u', lastPage: 3 });
+        await S.deleteRecipe('tRunDelete');
+        return eq((await S.getRuns()).tRunDelete, undefined);
+      } finally {
+        await S.deleteRecipe('tRunDelete');
+      }
     });
 
     // ---- report ----
     Promise.all(pending).then(() => {
-    const out = document.getElementById('out');
-    let fails = 0;
-    for (const [name, ok, msg] of results) {
-      if (!ok) fails++;
-      const li = document.createElement('li');
-      li.className = ok ? 'pass' : 'fail';
-      li.textContent = (ok ? '✓ ' : '✗ ') + name + (msg ? ' — ' + msg : '');
-      out.appendChild(li);
-    }
-    document.getElementById('summary').innerHTML =
-      `<b class="${fails ? 'fail' : 'pass'}">${results.length - fails}/${results.length} passed</b>`;
-    window.TEST_RESULT = { total: results.length, fails, failed: results.filter(r => !r[1]) };
+      const out = document.getElementById('out');
+      let fails = 0;
+      for (const [name, ok, msg] of results) {
+        if (!ok) fails++;
+        const li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? '✓ ' : '✗ ') + name + (msg ? ' — ' + msg : '');
+        out.appendChild(li);
+      }
+      document.getElementById('summary').innerHTML =
+        `<b class="${fails ? 'fail' : 'pass'}">${results.length - fails}/${results.length} passed</b>`;
+      window.TEST_RESULT = { total: results.length, fails, failed: results.filter(r => !r[1]) };
     });
   </script>
 </body>
