@@ -85,6 +85,25 @@ data, so nothing there touches your trackers.
 Values are read by meaning, not as plain text: `★ 4.6`, `Ch. 213`, `1.2M views` and
 `Updated 3 days ago` all sort as numbers or dates.
 
+## Turn pages
+
+**Turn pages** in the panel pages through a search for you, in your tab, where you can watch it.
+
+- **How many.** Set a number from 1 to 50 (this page counts as the first) and click **Start**. It
+  remembers the last number. On sites without pages, one page is one scroll to the bottom or one
+  **Load more** click.
+- **Pace.** On each page it waits until the cards are collected, then 4–8 seconds more before moving
+  on, so sites don't block you for paging too fast.
+- **Progress.** The line under the tracker name shows `▶ Turning pages · 4 of 10 · +87 new` with a
+  **Stop** button; minimised, the badge shows `4/10`. At the end it says `Done · 10 pages · +214 new`,
+  or why it stopped early.
+- **Continue.** It remembers where each search stopped. Back on that search, the button offers
+  **Continue from page 11** or **Start here instead**. Continue first rereads from page 1 while pages
+  still bring new items (at most 5 pages, not counted), to catch works updated since last time.
+- **When it stops.** At the number you set, or earlier when there's no next page, a page has no cards
+  or asks it to slow down, you go to another page or switch tracker, you close the panel, or you press
+  Stop.
+
 ## Filters
 
 **Filter** shows a filter box under each column; the search box at the top searches all columns. Active
@@ -157,7 +176,7 @@ text is stored; numbers and dates are worked out when the list is shown).
 - Text drawn inside images or a `<canvas>` can't be read, and neither can content inside iframes.
 - If a site completely changes its layout, the tracker finds 0 cards. The status line says so;
   use ⋯ → Edit → Re-pick card.
-- It only sees pages you actually open. It doesn't crawl or fetch pages in the background.
+- It only sees pages you open, or pages it turns for you when you ask it to. It never fetches pages in the background.
 - Page data only covers what the site loads as JSON. Details fetched only when you open an item
   aren't there until you open it.
 

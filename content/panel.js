@@ -16,7 +16,9 @@
     pageMode: 'off', // apply filters to the site's own cards: 'off' | 'dim' | 'hide' (per tracker)
     pageResult: null, // { hidden, total } from the last time cards were hidden/dimmed
     removedKeys: new Set(), // items removed with × — hidden on the page too when pageMode is on
-    pop: null, // open popover: 'view' | 'more' | 'page'
+    pop: null, // open popover: 'view' | 'more' | 'page' | 'turn'
+    turnPages: 10, // the Turn pages number box (the last number used is kept as ui.turnPages)
+    turnMem: null, // where this search stopped last time, when Continue is offered: { lastPage, ... }
     layout: 'float', // 'float' | 'dock'
     dockWidth: 400,
     dockPush: true, // docked: shrink the page instead of covering it (per site)
@@ -93,6 +95,10 @@
       box-shadow: 0 0 0 3px var(--accsoft); }
     .dot.paused { color: var(--mut); }
     .dot.paused::before { background: none; box-shadow: inset 0 0 0 1.5px var(--mut); }
+    /* turning pages: the run's line takes the Collecting line's place */
+    .live b { color: var(--fg); font-weight: 600; }
+    .live .go { color: var(--acc); }
+    .live .btn.sm { height: 26px; padding: 0 10px; margin: 2px 0; }
 
     /* tracker switcher */
     .tmenu { position: absolute; left: 8px; top: 46px; z-index: 3; display: flex; flex-direction: column;
@@ -124,6 +130,23 @@
     .pop button.cur .i { color: var(--acc); }
     .pop small { margin-left: auto; color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; }
     .pop hr { border: 0; border-top: 1px solid var(--line); margin: 6px -6px; }
+    .pop button[hidden] { display: none; }
+    /* Turn pages popover: number box + Start, or Continue / Start here instead */
+    .pop[data-pop=turn] { width: min(272px, calc(100% - 20px)); }
+    .tp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 4px 4px; }
+    .tp label { display: inline-flex; align-items: center; gap: 8px; color: var(--mut); }
+    .tp input { width: 64px; height: 32px; padding: 0 6px 0 10px; border: 1px solid transparent; border-radius: 8px;
+      background: var(--soft); color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums;
+      transition: background .12s, border-color .12s; }
+    .tp input:hover { background: var(--hover); }
+    .tp input:focus { background: var(--bg); border-color: var(--acc); }
+    .pop .tp .btn { width: auto; height: 32px; padding: 0 14px; justify-content: center; background: var(--soft); }
+    .pop .tp .btn:hover { background: var(--hover); }
+    .pop .tp .btn.primary, .pop .tp .btn.primary:hover { background: var(--fill); }
+    .pop .tp .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+    .tp .end { margin-left: auto; }
+    .tp .wide { flex: 1 0 100%; }
+    .pop .tnote { margin: 0; padding: 2px 8px 6px; color: var(--mut); font-size: 12px; max-width: 34ch; }
     .danger, .danger .i { color: var(--rose) !important; }
 
     /* toolbar */
@@ -144,6 +167,8 @@
     .tb .k { color: var(--mut); font-weight: 500; }
     .tb[aria-pressed=true], .tb.on { background: var(--accsoft); color: var(--acc); }
     .tb[aria-pressed=true] .i, .tb.on .i { color: var(--acc); }
+    .tb:disabled { opacity: .45; cursor: default; }
+    .tb:disabled:hover { background: var(--soft); }
     .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--fill); color: var(--fillfg);
       font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
     .badge[hidden] { display: none; }
@@ -336,6 +361,7 @@
   const ICONS = {
     filter: '<path d="M2.5 4h11M4.5 8h7M6.5 12h3"/>',
     eye: '<path d="M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8z"/><circle cx="8" cy="8" r="1.75"/>',
+    turn: '<path d="M5.75 4.5V3.25c0-.55.45-1 1-1h5.5c.55 0 1 .45 1 1v7.5c0 .55-.45 1-1 1H10.5"/><rect x="2.75" y="4.5" width="7.75" height="9.25" rx="1"/><path d="M4.75 9.25h3.5M7 7.75l1.5 1.5-1.5 1.5"/>',
     float: '<rect x="2" y="2.5" width="12" height="11" rx="2"/><rect x="7.5" y="5" width="4.5" height="4" rx="1"/>',
     dock: '<rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M9.5 2.5v11"/>',
     book: '<path d="M3 3.5h4a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 0 7 11.5H3zM13 3.5H9.5A1.5 1.5 0 0 0 8 5"/>',
@@ -570,8 +596,75 @@
     S.pop = name;
     for (const el of panel.querySelectorAll('.pop')) el.toggleAttribute('hidden', el.dataset.pop !== name);
     for (const b of panel.querySelectorAll('[data-act=pop]')) b.setAttribute('aria-expanded', b.dataset.v === name);
-    if (name) panel.querySelector(`.pop[data-pop="${name}"] button`)?.focus();
+    placePop();
+    if (name) panel.querySelector(`.pop[data-pop="${name}"] input, .pop[data-pop="${name}"] button`)?.focus();
     else if (focusBack && was) panel.querySelector(`[data-act=pop][data-v="${was}"]`)?.focus();
+  }
+
+  // A toolbar popover opens just under its button (the toolbar wraps onto two rows in a narrow panel).
+  function placePop() {
+    const pop = S.pop && panel.querySelector(`.pop[data-pop="${S.pop}"]`);
+    const btn = S.pop && panel.querySelector(`.bar [data-act=pop][data-v="${S.pop}"]`);
+    if (!pop || !btn) return;
+    pop.style.top = btn.offsetTop + btn.offsetHeight + 6 + 'px';
+    pop.style.left = Math.max(10, Math.min(btn.offsetLeft, panel.clientWidth - pop.offsetWidth - 10)) + 'px';
+    pop.style.right = 'auto';
+  }
+
+  // ---------- turning pages ----------
+
+  const STOP_WORDS = {
+    nonext: 'no Next link',
+    nocards: 'no cards on the page',
+    blocked: 'the site asked to slow down',
+    left: 'you left the search',
+    stop: 'you pressed Stop',
+    closed: 'the panel was closed',
+    tracker: 'you switched tracker',
+    end: 'no more items load',
+  };
+  const runStatus = () => {
+    try {
+      return (PS.autopage && PS.autopage.status()) || null;
+    } catch {
+      return null;
+    }
+  };
+  const isRunning = () => !!(runStatus() || {}).running;
+
+  // The header's line while a run goes (with Stop) or after it ended (until the next click in the panel).
+  function runLine(run) {
+    if (run.running) {
+      const where = run.catchUp ? 'Catching up' : `${run.done} of ${run.total}`;
+      return `<span><b><span class="go" aria-hidden="true">▶&#xFE0E;</span> Turning pages</b> · ${where} · <span class="new">+${run.added} new</span></span>` +
+        '<button class="btn sm" data-act="turnstop">Stop</button>';
+    }
+    if (run.reason === 'done') {
+      return `<span><b>Done</b> · ${run.pages} page${run.pages === 1 ? '' : 's'} · <span class="new">+${run.added} new</span></span>`;
+    }
+    return `<span><b>Stopped at page ${run.page}:</b> ${esc(STOP_WORDS[run.reason] || run.reason)}</span>`;
+  }
+
+  // The Turn pages popover: the number box and Start, or Continue and Start here instead.
+  function turnPop() {
+    const m = S.turnMem;
+    const start = `<button class="btn${m ? ' wide' : ' primary end'}" data-act="turnstart">${m ? 'Start here instead' : 'Start'}</button>`;
+    return `<div class="h">Turn pages for you</div>
+      <div class="tp">
+        <label><input type="number" data-role="turnn" min="1" max="50" step="1" value="${esc(S.turnPages)}" aria-label="Number of pages">pages</label>
+        ${m ? `<button class="btn primary wide" data-act="turncont">Continue from page ${m.lastPage + 1}</button>` : ''}${start}
+      </div>
+      <p class="tnote">It waits 4–8 seconds on each page. At most 50 pages.</p>
+      <button data-act="picknext" hidden>Point at the Next link…</button>`;
+  }
+
+  // Before the popover opens: the last number used, and whether this search can be continued.
+  async function loadTurn(r) {
+    const [ui, m] = await Promise.all([PS.store.getUI(), PS.autopage ? PS.autopage.memory(r.id) : null]);
+    S.turnPages = ui.turnPages ?? 10;
+    S.turnMem = m && (PS.paging.pageOf(location.href) ?? 1) <= m.lastPage ? m : null;
+    const pop = panel.querySelector('.pop[data-pop=turn]');
+    if (pop) pop.innerHTML = turnPop();
   }
 
   const PAGE_LABEL = { off: 'Show all', dim: 'Dim', hide: 'Hide' };
@@ -596,6 +689,7 @@
       return;
     }
     const r = current();
+    if (S.pop === 'turn' && !PS.app.matches(r)) S.pop = null;
     const { kinds } = visibleRows();
     const cols = orderedCols(r);
     const filterRows = !S.showFilters
@@ -633,12 +727,15 @@
         <div class="h">Cards on the page that don't match</div>
         ${['off', 'dim', 'hide'].map(v => `<button role="menuitemradio" data-act="pagemode" data-v="${v}">${{ off: 'Leave them', dim: 'Dim them', hide: 'Hide them' }[v]}</button>`).join('')}
       </div>
+      <div class="pop" data-pop="turn" role="dialog" aria-label="Turn pages" style="top:96px" ${S.pop === 'turn' ? '' : 'hidden'}>${turnPop()}</div>
       <div class="bar">
         <label class="search">${icon('search')}<input type="search" data-role="filter"
           value="${esc(S.filter)}" title="${esc(TIP.text)}" spellcheck="false" autocomplete="off" aria-label="Search all columns"></label>
         <button class="tb" data-act="filters" aria-pressed="${S.showFilters}" title="Filter each column">${icon('filter')}Filter<span class="badge" hidden></span></button>
         <button class="tb" data-act="pop" data-v="page" aria-haspopup="menu" aria-expanded="${S.pop === 'page'}"
           title="Apply your filters to the cards on the page itself">${icon('eye')}<span class="k">On page</span><span data-role="pagelabel"></span></button>
+        <button class="tb${isRunning() ? ' on' : ''}" data-act="pop" data-v="turn" aria-haspopup="dialog" aria-expanded="${S.pop === 'turn'}"
+          ${PS.app.matches(r) ? 'title="Turn the pages of this search for you"' : 'disabled title="This tracker doesn&#39;t collect on this page"'}>${icon('turn')}Turn pages</button>
       </div>
       <div class="chips" hidden></div>
       <div class="tw"><table>
@@ -649,6 +746,32 @@
         <tbody></tbody></table></div>
       <div class="ft"></div>`;
     renderData();
+    placePop();
+  }
+
+  // Header line: a turning-pages run (going or just ended), or the collecting dot + what happened on this page.
+  function renderLive() {
+    const r = current();
+    const box = panel.querySelector('.live');
+    if (!r || !box) return;
+    const run = runStatus();
+    panel.querySelector('.bar [data-v=turn]')?.classList.toggle('on', !!(run && run.running));
+    let html;
+    if (run) html = runLine(run);
+    else {
+      const stats = PS.app.pageStats[r.id];
+      const dot = `<button class="dot${r.collecting ? '' : ' paused'}" data-act="pause"
+        title="${r.collecting ? 'Collecting: click to pause' : 'Paused: click to collect from pages you visit'}">${r.collecting ? 'Collecting' : 'Paused'}</button>`;
+      let live;
+      if (!PS.app.matches(r)) live = `<span class="warn">Not on this page</span><span>· covers <code>${esc(r.pathPattern)}</code></span>`;
+      else if (!r.collecting) live = '<span>· not adding this page</span>';
+      else if (stats && stats.cards === 0) live = '<span class="warn">No cards found here</span><span>· ⋯ → Edit to re-pick</span>';
+      else live = `<span>· ${stats ? stats.cards : 0} here</span>` + (stats && stats.added ? `<span class="new">· +${stats.added} new</span>` : '');
+      html = dot + live;
+    }
+    const focused = root.activeElement && root.activeElement.closest && root.activeElement.closest('.live [data-act]');
+    box.innerHTML = html;
+    if (focused) box.querySelector(`[data-act="${focused.dataset.act}"]`)?.focus();
   }
 
   // Everything that changes as items are collected or filters typed, updated in place so inputs keep focus.
@@ -660,18 +783,7 @@
     const { list, total, kinds } = visibleRows();
     applyToPage();
 
-    // Header: collecting dot + what happened on this page.
-    const stats = PS.app.pageStats[r.id];
-    const dot = `<button class="dot${r.collecting ? '' : ' paused'}" data-act="pause"
-      title="${r.collecting ? 'Collecting: click to pause' : 'Paused: click to collect from pages you visit'}">${r.collecting ? 'Collecting' : 'Paused'}</button>`;
-    let live;
-    if (!PS.app.matches(r)) live = `<span class="warn">Not on this page</span><span>· covers <code>${esc(r.pathPattern)}</code></span>`;
-    else if (!r.collecting) live = '<span>· not adding this page</span>';
-    else if (stats && stats.cards === 0) live = '<span class="warn">No cards found here</span><span>· ⋯ → Edit to re-pick</span>';
-    else live = `<span>· ${stats ? stats.cards : 0} here</span>` + (stats && stats.added ? `<span class="new">· +${stats.added} new</span>` : '');
-    const dotFocused = root.activeElement && root.activeElement.matches('.dot');
-    panel.querySelector('.live').innerHTML = dot + live;
-    if (dotFocused) panel.querySelector('.dot').focus();
+    renderLive();
 
     // Toolbar: search placeholder, filter count, page mode.
     const n = activeFilterCount();
@@ -812,6 +924,7 @@
   async function switchTracker(id) {
     setTrackerMenu(false);
     if (id === S.recipeId) return panel.querySelector('.tsel')?.focus();
+    if (isRunning()) await PS.autopage.stop('tracker');
     S.recipeId = id;
     S.sort = { col: null, dir: 0 };
     await setActive(id);
@@ -839,6 +952,13 @@
 
   function renderPill() {
     const r = current();
+    const run = runStatus();
+    if (run && run.running) {
+      // Minimised during a run: the badge shows how far it got.
+      pill.innerHTML = `${icon('turn')}<span>${run.done}/${run.total}</span>`;
+      pill.title = `Turning pages: ${run.catchUp ? 'catching up' : `${run.done} of ${run.total}`}. Click to expand, drag to move`;
+      return;
+    }
     pill.innerHTML = `${icon('list')}<span>${r ? Object.keys(S.items).length : 0}</span>`;
     pill.title = `${r ? r.name + ' — ' : ''}click to expand, drag to move`;
   }
@@ -1406,8 +1526,11 @@
   async function onClick(e) {
     const t = e.target.closest('[data-act], th[data-sort], tr.row');
     const act = t && t.dataset.act;
-    // Any click other than a popover's own button closes the open popover (an item inside it included).
-    if (S.pop && act !== 'pop') setPop(null, act === 'pagemode');
+    // The line saying how the last turning-pages run ended goes away with the next click on a control.
+    if (act) PS.autopage?.dismiss();
+    // Any click other than a popover's own button closes the open popover (an item inside it included,
+    // but not its number box or text).
+    if (S.pop && act !== 'pop' && (act || !e.target.closest('.pop'))) setPop(null, act === 'pagemode');
     if (S.tmenu && act !== 'tmenu' && act !== 'pick' && !e.target.closest('.tmenu')) setTrackerMenu(false);
     if (!t) return;
     const r = current();
@@ -1449,7 +1572,18 @@
         return switchTracker(t.dataset.id);
       case 'pop':
         if (S.tmenu) setTrackerMenu(false);
+        if (t.dataset.v === 'turn' && S.pop !== 'turn' && r) await loadTurn(r);
         return setPop(S.pop === t.dataset.v ? null : t.dataset.v);
+      case 'turnstart':
+      case 'turncont': {
+        if (!r || !PS.autopage) return;
+        const n = String(panel.querySelector('input[data-role=turnn]')?.value ?? S.turnPages).trim() || 10; // empty box: 10
+        await PS.autopage.start(r.id, n, act === 'turncont' ? { from: 'continue' } : {});
+        return panel.querySelector('.live [data-act=turnstop]')?.focus();
+      }
+      case 'turnstop':
+        await PS.autopage?.stop();
+        return panel.querySelector('.bar [data-v=turn]')?.focus();
       case 'filters': {
         S.showFilters = !S.showFilters;
         PS.store.setUI({ showFilters: S.showFilters });
@@ -1571,6 +1705,8 @@
     } else if (role === 'fformula') {
       S.wiz.fields[i].formula = e.target.value;
       updateFieldPreview(i);
+    } else if (role === 'turnn') {
+      S.turnPages = e.target.value;
     } else if (role === 'wname') {
       S.wiz.name = e.target.value;
     } else if (role === 'wpattern') {
@@ -1803,9 +1939,15 @@
         e.preventDefault();
         return setPop(null, true);
       }
-      // ↑ ↓ Home End move through the open menu's items.
-      if (S.pop && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
-        const items = [...panel.querySelectorAll(`.pop[data-pop="${S.pop}"] button`)];
+      // Enter in the Turn pages number box: the popover's main button (Start, or Continue).
+      if (e.key === 'Enter' && e.target.dataset && e.target.dataset.role === 'turnn') {
+        e.preventDefault();
+        panel.querySelector('.pop[data-pop=turn] .btn.primary')?.click();
+        return;
+      }
+      // ↑ ↓ Home End move through the open menu's items (in a number box, ↑ ↓ change the number).
+      if (S.pop && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) && !(e.target.matches && e.target.matches('input'))) {
+        const items = [...panel.querySelectorAll(`.pop[data-pop="${S.pop}"] button:not([hidden])`)];
         if (items.length) {
           const i = items.indexOf(root.activeElement);
           const go = { ArrowDown: i + 1, ArrowUp: i < 0 ? -1 : i - 1, Home: 0, End: -1 }[e.key];
@@ -1893,6 +2035,8 @@
   }
 
   async function hide() {
+    // Closing the panel stops a turning-pages run (minimising doesn't): a run is always visible and stoppable.
+    if (isRunning()) await PS.autopage.stop('closed');
     if (S.view === 'wizard') endWizard();
     S.open = false;
     S.pop = null;
@@ -1921,6 +2065,12 @@
     expand: () => S.open && S.collapsed && expand(),
     toggle: () => (S.open ? hide() : show()),
     isOpen: () => S.open,
+    // A turning-pages run started, moved on or ended (autopage.js): redraw the header line and the badge.
+    runChanged() {
+      if (!S.built || !S.open || S.view !== 'list') return;
+      renderPill();
+      renderLive();
+    },
     // Coalesced refresh after collection or storage changes.
     update() {
       if (!S.open || pending) return;

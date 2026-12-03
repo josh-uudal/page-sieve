@@ -349,6 +349,102 @@
         check('Continue scroll: skips at most 50 loads', kept && kept.skip === 51 && kept.skipLoads === true, kept);
       });
 
+      // ---------- the panel's Turn pages control and status line ----------
+
+      const shadow = () => { try { return W().document.querySelector('ps-panel').shadowRoot; } catch { return null; } };
+      const $p = sel => { const s = shadow(); return s ? s.querySelector(sel) : null; };
+      const liveText = () => { const el = $p('.live'); return el ? el.textContent : ''; };
+      const turnBtn = () => $p('[data-act=pop][data-v=turn]');
+      async function openPanel() {
+        W().psToggle();
+        return until(() => $p('.live') && turnBtn(), 3000);
+      }
+
+      await scenario('panel: Turn pages button', async () => {
+        setup({ pathPattern: '/test/fixtures/catalog.html' });
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        const b = turnBtn();
+        check('Panel: Turn pages is enabled where the tracker collects', b && !b.disabled && /Turn pages/.test(b.textContent), b && b.outerHTML);
+        await open('fixtures/paging.html?kind=empty&p=1', false);
+        await until(() => turnBtn(), 3000);
+        const d = turnBtn();
+        check("Panel: disabled where it doesn't, with the reason", d && d.disabled && d.title === "This tracker doesn't collect on this page", d && d.outerHTML);
+      });
+
+      await scenario('panel: Start from the popover', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        const start = AP().start;
+        AP().start = (id, n, o) => start(id, n, { pace: [600, 600], wait: 1500, ...o });
+        turnBtn().click();
+        await until(() => $p('.pop[data-pop=turn]:not([hidden]) [data-act=turnstart]'), 3000);
+        const num = $p('.pop[data-pop=turn] input[type=number]');
+        check('Popover: a number box 1-50, 10 at first', num && num.min === '1' && num.max === '50' && num.value === '10', num && num.outerHTML);
+        const st = $p('[data-act=turnstart]');
+        check('Popover: Start (primary), no Continue without a remembered search',
+          st && st.textContent.trim() === 'Start' && st.classList.contains('primary') && !$p('[data-act=turncont]'), $p('.pop[data-pop=turn]') && $p('.pop[data-pop=turn]').innerHTML);
+        num.value = '2';
+        num.dispatchEvent(new Event('input', { bubbles: true }));
+        st.click();
+        let seen = null;
+        const running = await until(() => {
+          if (!/Turning pages · 1 of 2/.test(liveText())) return false;
+          seen = { stop: !!$p('.live .btn[data-act=turnstop]'), pill: $p('.pill').textContent.trim(), on: turnBtn().classList.contains('on') };
+          return true;
+        });
+        check('Status: ▶ Turning pages · 1 of 2', running && /^▶︎? Turning pages · 1 of 2 · \+\d+ new/.test(liveText()), liveText());
+        check('Status: with Stop, the badge shows 1/2', seen && seen.stop && seen.pill === '1/2', seen);
+        const done = await until(() => /^Done · 2 pages · \+24 new/.test(liveText()));
+        check('Status: Done · 2 pages · +24 new', done, liveText());
+        check('Popover: the number is saved', (readLocal('ps:ui') || {}).turnPages === 2, readLocal('ps:ui'));
+        $p('[data-act=filters]').click();
+        await until(() => !/Done/.test(liveText()), 2000);
+        check('Status: the next click clears it', status() === null && /Collecting/.test(liveText()), [status(), liveText()]);
+        // Now on page 2, where the run stopped: the popover offers to continue.
+        turnBtn().click();
+        await until(() => $p('.pop[data-pop=turn]:not([hidden]) [data-act=turncont]'), 3000);
+        const c = $p('[data-act=turncont]');
+        const s2 = $p('[data-act=turnstart]');
+        check('Popover: Continue from page 3 (primary), Start here instead',
+          c && c.textContent.trim() === 'Continue from page 3' && c.classList.contains('primary') && s2 && s2.textContent.trim() === 'Start here instead' && !s2.classList.contains('primary'),
+          $p('.pop[data-pop=turn]') && $p('.pop[data-pop=turn]').innerHTML);
+        check('Popover: shows the last number', ($p('.pop[data-pop=turn] input[type=number]') || {}).value === '2', ($p('.pop[data-pop=turn] input[type=number]') || {}).value);
+      });
+
+      await scenario('panel: closing the panel stops the run', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        loads.length = 0;
+        await AP().start('t1', 3, { pace: [1500, 1500], wait: 1500 });
+        await sleep(200);
+        $p('[data-act=close]').click();
+        await until(ended, 3000);
+        await sleep(1800);
+        check('Closing the panel mid-run: ends as closed, no page turned', same(pick(status(), ['running', 'reason']), { running: false, reason: 'closed' }) && loads.length === 0, [status(), loads]);
+      });
+
+      await scenario('panel: switching tracker stops the run', async () => {
+        setup();
+        writeLocal('ps:recipes', { ...readLocal('ps:recipes'), t2: { ...TRACKER, id: 't2', name: 'Other', created: 2 } });
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        loads.length = 0;
+        await AP().start('t1', 3, { pace: [1500, 1500], wait: 1500 });
+        await sleep(200);
+        $p('[data-act=tmenu]').click();
+        await until(() => $p('[data-act=pick][data-id=t2]'), 2000);
+        $p('[data-act=pick][data-id=t2]').click();
+        await until(ended, 3000);
+        check('Switching tracker mid-run: ends as tracker', same(pick(status(), ['running', 'reason']), { running: false, reason: 'tracker' }), status());
+        const said = await until(() => /^Stopped at page 1: you switched tracker/.test(liveText()), 2000);
+        check('Status: Stopped at page 1: you switched tracker', said, liveText());
+        await sleep(1500);
+        check('Switching tracker: no page turned', loads.length === 0, loads);
+      });
+
       const out = document.getElementById('out');
       let fails = 0;
       for (const [name, ok, msg] of results) {
