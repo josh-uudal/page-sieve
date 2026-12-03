@@ -486,6 +486,22 @@
       test('paging: Next linking to this very page is skipped', () => eq(next(`<a href="${location.href}#top">Next</a>`), null));
       test('paging: saved pick by text', () => eq(shape(next('<nav><a class="pg" href="#">Back</a><a class="pg" href="#">Onward</a></nav>', { sel: 'nav a.pg', text: 'Onward' })), { how: 'click', el: 'A.Onward' }));
       test('paging: saved pick that is the only match', () => eq(shape(next('<nav><a class="pg" href="#">Go on</a></nav>', { sel: 'nav a.pg', text: 'Onward' })), { how: 'click', el: 'A.Go on' }));
+      test('pageSelector: no nth-of-type, and findNext finds the pointed-at link by it', () => {
+        side.innerHTML = '<nav id="pgr"><a class="pg" href="#">1</a><a class="pg" href="#">2</a><a class="pg nx" href="#">Onward</a></nav>';
+        const nx = side.querySelector('.nx');
+        const sel = PS.sel.pageSelector(nx);
+        const found = G.findNext(document, { sel, text: 'Onward' });
+        side.innerHTML = '';
+        return eq([/nth-of-type/.test(sel), found && found.el === nx ? 'includes' : 'misses', found && found.how, found && found.el === nx], [false, 'includes', 'click', true]);
+      });
+      test('pageSelector: with no id on the way up it starts at body and still includes the element', () => {
+        side.innerHTML = '<div class="bar"><button>Go</button><button class="more">Go on</button></div>';
+        const b = side.querySelector('.more');
+        const sel = PS.sel.pageSelector(b);
+        const ok = !/nth-of-type/.test(sel) && [...document.querySelectorAll(sel)].includes(b);
+        side.innerHTML = '';
+        return ok;
+      });
       test('paging: arrow-only link is next', () => eq(shape(next('<a href="#">›</a>')), { how: 'click', el: 'A.›' }));
     }
 

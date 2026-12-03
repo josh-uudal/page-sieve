@@ -464,6 +464,56 @@
         check('Switching tracker: no page turned', loads.length === 0, loads);
       });
 
+      // ---------- pointing at the Next link ----------
+
+      await scenario('paging: point at the Next link', async () => {
+        const URL = 'fixtures/paging.html?kind=script&label=Onward';
+        setup();
+        await open(URL);
+        await AP().start('t1', 5, FAST);
+        await until(ended);
+        check('No Next link: a button reading Onward is not found', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 1, added: 12 }), status());
+        // What the panel's picknext saves.
+        const btn = W().document.querySelector('#pager button');
+        const next = { sel: PSF().sel.pageSelector(btn), text: PSF().values.clean(PSF().extract.textOf(btn)) };
+        check('Pointed selector: no :nth-of-type, finds the button', !/nth-of-type/.test(next.sel) && [...W().document.querySelectorAll(next.sel)].includes(btn) && next.text === 'Onward', next);
+        setup({ next });
+        await open(URL);
+        await AP().start('t1', 5, FAST);
+        await until(ended, 8000);
+        check('With the pointed link: turns 3 pages, then the button is disabled', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 3, added: 36 }), status());
+      });
+
+      await scenario('panel: Point at the Next link', async () => {
+        setup();
+        await open('fixtures/paging.html?kind=script&label=Onward');
+        await openPanel();
+        await AP().start('t1', 5, FAST);
+        await until(ended);
+        const link = await until(() => $p('.live [data-act=picknext]'), 2000) && $p('.live [data-act=picknext]');
+        check('Ended line: "no Next link" offers Point at the Next link', link && /^Point at the Next link/.test(link.textContent.trim()) && /no Next link/.test(liveText()) && link.classList.contains('link'), liveText());
+        link.click();
+        await until(() => PSF().picker.active(), 2000);
+        check('Clicking it starts the picker in next mode, and clears the ended note', PSF().picker.mode() === 'next' && status() === null, [PSF().picker.mode(), status()]);
+        const b = W().document.querySelector('#pager button');
+        const r = b.getBoundingClientRect();
+        b.dispatchEvent(new (W().MouseEvent)('click', { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+        const saved = await until(() => (readLocal('ps:recipes').t1.next || {}).text === 'Onward', 2000);
+        const nx = readLocal('ps:recipes').t1.next;
+        check('Picking the button saves recipe.next', saved && !/nth-of-type/.test(nx.sel) && !PSF().picker.active(), [nx, PSF().picker.active()]);
+        await until(() => $p('.toast'), 1500);
+        check('Toast: Next link saved', /Next link saved/.test(($p('.toast') || {}).textContent || ''), ($p('.toast') || {}).textContent);
+        // The popover offers it too.
+        turnBtn().click();
+        await until(() => $p('.pop[data-pop=turn]:not([hidden]) [data-act=picknext]'), 3000);
+        const pb = $p('.pop[data-pop=turn] [data-act=picknext]');
+        check('Turn pages popover: Point at the Next link is shown', pb && !pb.hidden && pb.offsetWidth > 0, pb && pb.outerHTML);
+        pb.click();
+        await until(() => PSF().picker.active(), 2000);
+        check('Popover button starts the picker too', PSF().picker.mode() === 'next', PSF().picker.mode());
+        PSF().picker.stop();
+      });
+
       const out = document.getElementById('out');
       let fails = 0;
       for (const [name, ok, msg] of results) {

@@ -153,6 +153,22 @@
     return best ? best.sel : sig(el);
   }
 
+  // A selector for one control (the pager's Next link) that works on the next page too: signatures from
+  // the nearest ancestor with its own id (or the body) down to the element, never :nth-of-type, because
+  // pager positions shift from page to page. The shortest one that still includes the element.
+  function pageSelector(el) {
+    const steps = [];
+    let last = sig(el);
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+      const id = n !== el && uniqueId(n);
+      steps.unshift(id || sig(n));
+      last = steps.join(' > ');
+      if (qsa(last).includes(el)) return last;
+      if (id || n === document.body) break;
+    }
+    return last;
+  }
+
   // All cards for a selector, minus elements nested inside another match.
   function findCards(sel, root = document) {
     let list;
@@ -298,6 +314,7 @@
     snapToCard,
     similar,
     cardSelector,
+    pageSelector,
     findCards,
     fieldSelector,
     resolve,

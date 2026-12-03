@@ -2,6 +2,7 @@
 //   mode 'card'  — the highlight snaps out to the whole card the hovered element belongs to,
 //                  and every similar card gets a dashed preview outline.
 //   mode 'field' — the highlight follows the exact element, limited to inside `scope` cards.
+//   mode 'next'  — the highlight follows the exact element anywhere on the page (the Next link or button).
 // ↑ / ↓ grow or shrink the highlight to the parent / back toward the hovered element.
 (function (PS) {
   const MAX_BOXES = 400;

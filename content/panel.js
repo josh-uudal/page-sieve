@@ -642,7 +642,8 @@
     if (run.reason === 'done') {
       return `<span><b>Done</b> · ${run.pages} page${run.pages === 1 ? '' : 's'} · <span class="new">+${run.added} new</span></span>`;
     }
-    return `<span><b>Stopped at page ${run.page}:</b> ${esc(STOP_WORDS[run.reason] || run.reason)}</span>`;
+    const point = run.reason === 'nonext' ? '<button class="link" data-act="picknext">Point at the Next link</button>' : '';
+    return `<span><b>Stopped at page ${run.page}:</b> ${esc(STOP_WORDS[run.reason] || run.reason)}</span>${point}`;
   }
 
   // The Turn pages popover: the number box and Start, or Continue and Start here instead.
@@ -655,7 +656,23 @@
         ${m ? `<button class="btn primary wide" data-act="turncont">Continue from page ${m.lastPage + 1}</button>` : ''}${start}
       </div>
       <p class="tnote">It waits 4–8 seconds on each page. At most 50 pages.</p>
-      <button data-act="picknext" hidden>Point at the Next link…</button>`;
+      <hr>
+      <button data-act="picknext">Point at the Next link…</button>`;
+  }
+
+  // The user points at the page's Next link or button once; the run then uses it where it can't find one itself.
+  function pickNext(r) {
+    PS.picker.start({
+      mode: 'next',
+      hint: 'Click the Next link or button',
+      async onPick(el) {
+        PS.picker.stop();
+        const a = el.closest('a, button') || el;
+        const next = { sel: PS.sel.pageSelector(a), text: PS.values.clean(PS.extract.textOf(a)) };
+        await PS.store.saveRecipe({ ...(current() || r), next });
+        toast('Next link saved');
+      },
+    });
   }
 
   // Before the popover opens: the last number used, and whether this search can be continued.
@@ -1581,6 +1598,8 @@
         await PS.autopage.start(r.id, n, act === 'turncont' ? { from: 'continue' } : {});
         return panel.querySelector('.live [data-act=turnstop]')?.focus();
       }
+      case 'picknext':
+        return r && pickNext(r);
       case 'turnstop':
         await PS.autopage?.stop();
         return panel.querySelector('.bar [data-v=turn]')?.focus();
@@ -2099,7 +2118,9 @@
       if (!S.open || S.view !== 'list') return;
       pickRecipe();
       await loadItems();
+      const note = panel.querySelector('.toast'); // a toast shown by the save that caused this stays up
       render();
+      if (note) panel.appendChild(note);
     },
   };
 })(window.__PS);
