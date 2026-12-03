@@ -29,6 +29,12 @@
       const next = FAKE_SERIES.slice(shown, shown + 8);
       shown += next.length;
       document.getElementById('grid').insertAdjacentHTML('beforeend', next.map(s => cardHTML(s)).join(''));
+      // ?addr: like many endless lists, keep the address in step with how far you scrolled (?page=N).
+      if (shown > 8 && /[?&]addr\b/.test(location.search)) {
+        const q = new URLSearchParams(location.search);
+        q.set('page', shown / 8);
+        history.replaceState(null, '', '?' + q);
+      }
     }
     more();
     const sentinel = document.getElementById('more');

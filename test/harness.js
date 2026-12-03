@@ -62,9 +62,10 @@
       onMessage: { addListener: fn => msgListeners.push(fn) },
       // Extension files are served from the project root, one level above test/.
       getURL: path => new URL('../' + path, HARNESS_SRC).href,
-      // What background.js answers: this tab's id (every test page is "tab 1"), or opens the guide.
+      // What background.js answers: this tab's id (every test page is "tab 1", or none when a test has set
+      // sessionStorage 'psshim-tab' to 'none' before the page loads), or opens the guide.
       async sendMessage(msg) {
-        if (msg && msg.type === 'ps:tab') return 1;
+        if (msg && msg.type === 'ps:tab') return sessionStorage.getItem('psshim-tab') === 'none' ? null : 1;
         if (msg && msg.type === 'ps:guide') window.open(shim.runtime.getURL('guide.html'), '_blank');
       },
     },

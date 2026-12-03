@@ -8,6 +8,7 @@
   const app = (PS.app = {
     recipes: [], // trackers for this host
     pageStats: {}, // recipeId -> { cards, added } for the current URL
+    docAdded: {}, // recipeId -> items added while this page has been open, across address changes (autopage.js)
     pageKeys: new Set(), // recipeId|itemKey seen on the current URL
     matches: r => r.host === host && PS.sel.compilePattern(r.pathPattern).test(location.pathname),
     refresh,
@@ -36,6 +37,7 @@
         const prev = app.pageStats[r.id];
         if (res.added || res.changed || !prev || prev.cards !== cards.length) changed = true;
         app.pageStats[r.id] = { cards: cards.length, added: (prev ? prev.added : 0) + res.added };
+        app.docAdded[r.id] = (app.docAdded[r.id] || 0) + res.added;
       }
     } finally {
       collecting = false;
