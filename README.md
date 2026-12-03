@@ -193,6 +193,7 @@ on the page. Use Export CSV/JSON to keep a copy.
 - `fonts/`: Fraunces (headings) and Instrument Sans (everything else), latin subsets, SIL Open Font License
 - `icons/`: `icon.svg` (48/128 px) and `icon-small.svg` (16 px) are the logo sources;
   `python icons/render.py` regenerates the PNGs
+- `scripts/release.py`: cuts a release (see Versions and releases below)
 
 ### Testing
 
@@ -211,3 +212,14 @@ Run `python test/serve.py` (serves this folder on port 8766 with caching off) an
 - `http://localhost:8766/test/fixtures/infinite.html`: infinite-scroll version
 - `http://localhost:8766/test/fixtures/api.html`: a table drawn from JSON that has more fields than it
   shows, for page data ("Load page 2" fetches more without reloading)
+
+### Versions and releases
+
+The version lives in `manifest.json` (it's what `chrome://extensions` shows, and the guide page shows it too).
+Changes are listed in [CHANGELOG.md](CHANGELOG.md):
+
+1. With each change people would notice, add a line under `## [Unreleased]` in the same commit.
+2. To release, run `python scripts/release.py patch` (fixes), `minor` (new features) or `major`
+   (breaking changes, e.g. saved trackers stop loading). It bumps the version, dates the changelog
+   entries, commits and tags `vX.Y.Z`. Add `--dry-run` to preview.
+3. `git push --follow-tags`, then reload the extension in `chrome://extensions`.
