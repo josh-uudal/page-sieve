@@ -55,6 +55,10 @@
         results.push([name, false, e.message]);
       }
     };
+    const pending = [];
+    const atest = (name, fn) => pending.push(fn().then(
+      r => results.push([name, r === true || r === undefined, r === true || r === undefined ? '' : 'got ' + JSON.stringify(r)]),
+      e => results.push([name, false, e.message])));
     const eq = (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? true : { got: a, want: b });
     const near = (a, b, tol) => (Math.abs(a - b) <= tol ? true : { got: a, want: b });
 
@@ -485,7 +489,28 @@
       test('paging: arrow-only link is next', () => eq(shape(next('<a href="#">›</a>')), { how: 'click', el: 'A.›' }));
     }
 
+    // ---- runs (where each search stopped) ----
+    const S = PS.store;
+    test('store: withPrefix has RUNS', () => eq(S.withPrefix('ps-guide:').RUNS, 'ps-guide:runs'));
+    atest('store: saveRun then getRuns', async () => {
+      await S.saveRun('tA', 'k', { lastUrl: 'u', lastPage: 3 });
+      const r = (await S.getRuns()).tA.k;
+      await S.clearItems('tA');
+      return eq([r.lastUrl, r.lastPage, typeof r.at], ['u', 3, 'number']);
+    });
+    atest('store: clearItems drops runs', async () => {
+      await S.saveRun('tA', 'k', { lastUrl: 'u', lastPage: 3 });
+      await S.clearItems('tA');
+      return eq((await S.getRuns()).tA, undefined);
+    });
+    atest('store: deleteRecipe drops runs', async () => {
+      await S.saveRun('tA', 'k', { lastUrl: 'u', lastPage: 3 });
+      await S.deleteRecipe('tA');
+      return eq((await S.getRuns()).tA, undefined);
+    });
+
     // ---- report ----
+    Promise.all(pending).then(() => {
     const out = document.getElementById('out');
     let fails = 0;
     for (const [name, ok, msg] of results) {
@@ -498,6 +523,7 @@
     document.getElementById('summary').innerHTML =
       `<b class="${fails ? 'fail' : 'pass'}">${results.length - fails}/${results.length} passed</b>`;
     window.TEST_RESULT = { total: results.length, fails, failed: results.filter(r => !r[1]) };
+    });
   </script>
 </body>
 </html>
