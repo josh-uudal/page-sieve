@@ -18,6 +18,7 @@
   <script src="../content/pagedata.js"></script>
   <script src="../content/filters.js"></script>
   <script src="../content/pagefilter.js"></script>
+  <script src="../content/paging.js"></script>
   <script src="../content/theme.js"></script>
   <script src="../content/fonts.js"></script>
   <script src="../content/layout.js"></script>
@@ -446,6 +447,43 @@
     });
     dcards.forEach(c => c.remove());
     linked.remove();
+
+    // ---- paging ----
+    const G = PS.paging;
+    test('paging: AO3 key drops page, sorts query', () => eq(G.searchKey('https://archiveofourown.org/tags/Fluff/works?page=3&work_search%5Bsort_column%5D=revised_at'),
+      G.searchKey('https://archiveofourown.org/tags/Fluff/works?work_search%5Bsort_column%5D=revised_at')));
+    test('paging: AO3 page', () => eq(G.pageOf('https://archiveofourown.org/tags/Fluff/works?page=3'), 3));
+    test('paging: NovelUpdates pg', () => eq([G.pageOf('https://www.novelupdates.com/series-finder/?sf=1&sort=sdate&pg=4'), G.withPage('https://www.novelupdates.com/series-finder/?sf=1&pg=4', 1)],
+      [4, 'https://www.novelupdates.com/series-finder/?sf=1&pg=1']));
+    test('paging: Royal Road page', () => eq(G.pageOf('https://www.royalroad.com/fictions/best-rated?page=2'), 2));
+    test('paging: path form', () => eq([G.pageOf('https://www.scribblehub.com/latest-series/page/3/'), G.searchKey('https://www.scribblehub.com/latest-series/page/3/'), G.withPage('https://www.scribblehub.com/latest-series/page/3/', 7)],
+      [3, 'https://www.scribblehub.com/latest-series', 'https://www.scribblehub.com/latest-series/page/7/']));
+    test('paging: fixture pg', () => eq(G.pageOf(location.origin + '/test/fixtures/catalog.html?pg=2'), 2));
+    test('paging: no number', () => eq([G.pageOf(location.origin + '/test/fixtures/infinite.html'), G.withPage(location.origin + '/x', 2)], [null, null]));
+    test('paging: offset is dropped from the key but is not a page', () => eq([G.searchKey('https://s.test/q?offset=40&q=a'), G.pageOf('https://s.test/q?offset=40')], ['https://s.test/q?q=a', null]));
+    test('paging: blocked only without cards', () => eq([G.pageVerdict(12, 'Too Many Requests (a fic)'), G.pageVerdict(0, 'Retry later'), G.pageVerdict(0, 'Nothing here')], [null, 'blocked', 'nocards']));
+    test('paging: catch-up', () => eq([G.catchUpDone([12, 0], 10), G.catchUpDone([12], 10), G.catchUpDone([3, 3, 3, 3, 3], 10), G.catchUpDone([4], 1)], [true, false, true, true]));
+    test('paging: pause range', () => eq([G.pause(() => 0), G.pause(() => 0.99999)], [4000, 8000]));
+    {
+      const side = document.getElementById('side');
+      const next = (html, saved) => {
+        side.innerHTML = html;
+        const r = G.findNext(side, saved);
+        side.innerHTML = '';
+        return r;
+      };
+      const shape = r => (r ? { how: r.how, url: r.url, el: r.el ? r.el.tagName + '.' + r.el.textContent : undefined } : null);
+      test('paging: next link rel=next', () => eq(shape(next('<a rel="next" href="?pg=2">2</a>')), { how: 'go', url: location.origin + location.pathname + '?pg=2' }));
+      test('paging: Last and Previous are not next', () => eq(next('<a href="?page=9">Last »</a><a href="?page=1">« Previous</a>'), null));
+      test('paging: a disabled Next is not next', () => eq(next('<li class="next"><span class="disabled">Next →</span></li>'), null));
+      test('paging: disabled link inside a disabled item', () => eq(next('<li class="disabled"><a href="?page=3">Next</a></li>'), null));
+      test('paging: Next with href # is clicked', () => eq(shape(next('<a href="#" class="next">Next</a>')), { how: 'click', el: 'A.Next' }));
+      test('paging: Load more is more', () => eq(shape(next('<button>Load more</button>')), { how: 'more', el: 'BUTTON.Load more' }));
+      test('paging: Next linking to this very page is skipped', () => eq(next(`<a href="${location.href}#top">Next</a>`), null));
+      test('paging: saved pick by text', () => eq(shape(next('<nav><a class="pg" href="#">Back</a><a class="pg" href="#">Onward</a></nav>', { sel: 'nav a.pg', text: 'Onward' })), { how: 'click', el: 'A.Onward' }));
+      test('paging: saved pick that is the only match', () => eq(shape(next('<nav><a class="pg" href="#">Go on</a></nav>', { sel: 'nav a.pg', text: 'Onward' })), { how: 'click', el: 'A.Go on' }));
+      test('paging: arrow-only link is next', () => eq(shape(next('<a href="#">›</a>')), { how: 'click', el: 'A.›' }));
+    }
 
     // ---- report ----
     const out = document.getElementById('out');

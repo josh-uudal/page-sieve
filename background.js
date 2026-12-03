@@ -10,6 +10,7 @@ const FILES = [
   'content/pagedata.js',
   'content/filters.js',
   'content/pagefilter.js',
+  'content/paging.js',
   'content/store.js',
   'content/picker.js',
   'content/theme.js',
