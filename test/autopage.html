@@ -166,6 +166,24 @@
         check('Continue B: done, 2 pages, +21 new (5 in catch-up)', same(pick(s, ['reason', 'pages', 'added']), { reason: 'done', pages: 2, added: 21 }), s);
       });
 
+      // Back on page 1 by its plain address (no page number), as when following the search's own link.
+      await scenario('catalog: Continue from the address without a page number', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await AP().start('t1', 2, FAST);
+        await until(ended);
+        await open('fixtures/catalog.html');
+        loads.length = 0;
+        await AP().start('t1', 2, { ...FAST, from: 'continue' });
+        const first = status();
+        check('Continue C: catch-up starts here, on page 1', first && first.running && first.catchUp && loads.length === 0, [first, loads]);
+        await until(ended);
+        check('Continue C: then jumps to 3, 4', same(loads, ['catalog.html?pg=3', 'catalog.html?pg=4']), loads);
+        const s = status();
+        check('Continue C: done, 2 pages, +16 new', same(pick(s, ['reason', 'pages', 'added']), { reason: 'done', pages: 2, added: 16 }), s);
+        check('Continue C: remembers page 4', lastRun() && lastRun().lastPage === 4 && /pg=4$/.test(lastRun().lastUrl), lastRun());
+      });
+
       await scenario('catalog: Stop during the pause', async () => {
         setup();
         await open('fixtures/catalog.html?pg=1');
@@ -231,6 +249,35 @@
         await AP().start('t1', 5, FAST);
         await until(ended);
         check('Script Next button: 3 pages, then no Next', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 3, added: 36 }) && loads.length === 0, [status(), loads]);
+      });
+
+      // Next links that carry a cursor (?after=…) instead of a page number: each address counts as another
+      // search, but it is the one the run followed, so the run goes on there.
+      await scenario('paging: Next addresses with a cursor', async () => {
+        const P2 = 'paging.html?kind=cursor&after=x7f2';
+        const P3 = 'paging.html?kind=cursor&after=m3q9';
+        setup();
+        await open('fixtures/paging.html?kind=cursor');
+        loads.length = 0;
+        await AP().start('t1', 3, FAST);
+        await until(ended);
+        check('Cursor Turn 3: follows the Next links to pages 2 and 3', same(loads, [P2, P3]), loads);
+        check('Cursor Turn 3: done, 3 pages, +36 new', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 3, added: 36 }), status());
+        const runs = (readLocal('ps:runs') || {}).t1 || {};
+        const [key] = Object.keys(runs);
+        check('Cursor Turn 3: remembered under the search it started on',
+          Object.keys(runs).length === 1 && /\?kind=cursor$/.test(key) && /after=m3q9$/.test(runs[key].lastUrl) && runs[key].lastPage === 3, runs);
+        setup();
+        await open('fixtures/paging.html?kind=cursor');
+        await AP().start('t1', 2, FAST);
+        await until(ended);
+        await open('fixtures/paging.html?kind=cursor');
+        loads.length = 0;
+        await AP().start('t1', 1, { ...FAST, from: 'continue' });
+        await until(ended);
+        check('Cursor Continue: back to where it stopped, then one more page',
+          same(loads, [P2, P3]) && same(pick(status(), ['reason', 'pages']), { reason: 'done', pages: 1 }) && lastRun() && lastRun().lastPage === 3,
+          [loads, status(), lastRun()]);
       });
 
       await scenario('paused tracker', async () => {
