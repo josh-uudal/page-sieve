@@ -30,8 +30,9 @@
         if (!r.collecting || !app.matches(r)) continue;
         const cards = PS.sel.findCards(r.card);
         const items = PS.pageFilter.read(() => cards.map(c => PS.extract.item(c, r)).filter(Boolean));
-        for (const it of items) app.pageKeys.add(r.id + '|' + it.key);
         const res = await PS.store.upsertItems(r.id, items);
+        // Keys and counts change together: a key on the list means its card is counted (autopage.js waits on this).
+        for (const it of items) app.pageKeys.add(r.id + '|' + it.key);
         const prev = app.pageStats[r.id];
         if (res.added || res.changed || !prev || prev.cards !== cards.length) changed = true;
         app.pageStats[r.id] = { cards: cards.length, added: (prev ? prev.added : 0) + res.added };
@@ -93,7 +94,10 @@
     lastUrl = location.href;
     app.pageStats = {};
     app.pageKeys = new Set();
-    refresh().then(() => PS.panel.reload());
+    refresh().then(() => {
+      PS.panel.reload();
+      PS.autopage.onPage(); // a turning-pages run carries on here, or ends
+    });
   }, 1000);
 
   PS.store.onChange(changes => {
@@ -110,6 +114,7 @@
 
   (async () => {
     await refresh();
+    PS.autopage.onPage();
     const ui = await PS.store.getUI();
     if (ui.open && ui.open[host]) PS.panel.show();
   })();

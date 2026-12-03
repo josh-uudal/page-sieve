@@ -31,7 +31,19 @@
       document.getElementById('grid').insertAdjacentHTML('beforeend', next.map(s => cardHTML(s)).join(''));
     }
     more();
-    new IntersectionObserver(e => e[0].isIntersecting && setTimeout(more, 300)).observe(document.getElementById('more'));
+    const sentinel = document.getElementById('more');
+    if (/[?&]poll\b/.test(location.search)) {
+      // ?poll: look every 250 ms instead. Headless test runs (virtual time) draw no frames, so an observer rarely fires there.
+      let busy = false;
+      setInterval(() => {
+        const r = sentinel.getBoundingClientRect();
+        if (busy || r.top >= innerHeight || r.bottom <= 0) return;
+        busy = true;
+        setTimeout(() => { more(); busy = false; }, 300);
+      }, 250);
+    } else {
+      new IntersectionObserver(e => e[0].isIntersecting && setTimeout(more, 300)).observe(sentinel);
+    }
   </script>
   <script src="../../content/ns.js"></script>
   <script src="../../content/values.js"></script>
@@ -48,6 +60,7 @@
   <script src="../../content/fonts.js"></script>
   <script src="../../content/layout.js"></script>
   <script src="../../content/panel.js"></script>
+  <script src="../../content/autopage.js"></script>
   <script src="../../content/main.js"></script>
 </body>
 </html>

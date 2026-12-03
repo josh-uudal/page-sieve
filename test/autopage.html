@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Page Sieve turning-pages tests</title>
+  <style> /* ds-allow-hardcode: test page, same colours as the other test pages */
+    body { font: 13px/1.5 system-ui, sans-serif; margin: 20px; background: #fff; color: #1a1a1a; }
+    .pass { color: #1d7a4b; } .fail { color: #b3261e; font-weight: 600; }
+    iframe { display: block; margin-top: 16px; border: 1px solid #999; }
+  </style>
+</head>
+<body>
+  <h1>Page Sieve turning-pages tests</h1>
+  <p>Runs real turning-pages runs on the fixture pages in the frame below (each scenario resets the test tracker,
+    its items, its remembered searches and this tab's run).</p>
+  <div id="summary">running…</div>
+  <ul id="out"></ul>
+  <!-- 600 tall: infinite.html's "load more" line (at y 687) starts out of view, so page 1 is its first 8 cards. -->
+  <iframe id="f" width="1000" height="600"></iframe>
+
+  <script>
+    (async function () {
+      const SHIM = 'psshim:'; // test/harness.js: chrome.storage.local over localStorage
+      const SESSION = 'psshim-session:'; // and chrome.storage.session over sessionStorage
+      const TRACKER = {
+        id: 't1', host: location.host, pathPattern: '/test/fixtures/*', name: 'Fixtures',
+        card: '#grid > article.series-card',
+        fields: [{ name: 'Title', sel: 'a.title', attr: 'text', key: true }],
+        collecting: true, created: 1,
+      };
+      const FAST = { pace: [30, 60], wait: 1500 };
+
+      const f = document.getElementById('f');
+      const loads = []; // each load in the frame: file name + query
+      f.addEventListener('load', () => {
+        try {
+          const l = f.contentWindow.location;
+          loads.push(l.pathname.split('/').pop() + l.search);
+        } catch {}
+      });
+
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      async function until(fn, ms = 8000) {
+        const end = Date.now() + ms;
+        for (;;) {
+          try { if (fn()) return true; } catch {}
+          if (Date.now() > end) return false;
+          await sleep(50);
+        }
+      }
+      const W = () => f.contentWindow;
+      const PSF = () => W().__PS;
+      const AP = () => PSF().autopage;
+      const status = () => { try { return AP().status(); } catch { return undefined; } };
+      const ended = () => { const s = status(); return !!s && s.running === false; };
+      const readLocal = k => JSON.parse(localStorage.getItem(SHIM + k) || 'null');
+      const writeLocal = (k, v) => localStorage.setItem(SHIM + k, JSON.stringify(v));
+      const lastRun = () => Object.values((readLocal('ps:runs') || {}).t1 || {})[0] || null;
+
+      function setup(over) {
+        writeLocal('ps:recipes', { t1: { ...TRACKER, ...over } });
+        localStorage.removeItem(SHIM + 'ps:items:t1');
+        localStorage.removeItem(SHIM + 'ps:runs');
+        localStorage.removeItem(SHIM + 'ps:ui');
+        Object.keys(sessionStorage).filter(k => k.startsWith(SESSION)).forEach(k => sessionStorage.removeItem(k));
+      }
+
+      // Loads a page in the frame and waits until its cards have been collected (or, collecting: false, until it booted).
+      async function open(url, collected = true) {
+        const n = loads.length;
+        f.src = url;
+        await until(() => loads.length > n);
+        return until(() => PSF().booted && (!collected || (PSF().app.pageStats.t1 && PSF().app.pageStats.t1.cards > 0)), 4000);
+      }
+
+      // Drops the stored items at these positions (discovery order), as if they had never been collected.
+      function dropItems(from, count) {
+        const items = readLocal('ps:items:t1') || {};
+        const keys = Object.keys(items).slice(from, from + count);
+        keys.forEach(k => delete items[k]);
+        writeLocal('ps:items:t1', items);
+        return keys.length;
+      }
+
+      const results = [];
+      const check = (name, ok, got) => results.push([name, !!ok, ok ? '' : 'got ' + JSON.stringify(got)]);
+      const pick = (o, keys) => (o ? Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k]])) : o);
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+      async function scenario(name, fn) {
+        try { await fn(); } catch (e) { results.push([name, false, 'threw ' + String(e)]); }
+      }
+
+      await scenario('catalog: Turn 3', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        loads.length = 0;
+        loads.push('catalog.html?pg=1');
+        await AP().start('t1', 3, FAST);
+        await until(ended);
+        check('Turn 3: visits pages 1, 2, 3', same(loads, ['catalog.html?pg=1', 'catalog.html?pg=2', 'catalog.html?pg=3']), loads);
+        const s = status();
+        check('Turn 3: done, 3 pages, +36 new', same(pick(s, ['running', 'reason', 'pages', 'added']), { running: false, reason: 'done', pages: 3, added: 36 }), s);
+        check('Turn 3: remembers page 3', lastRun() && lastRun().lastPage === 3 && /pg=3$/.test(lastRun().lastUrl), lastRun());
+        const m = await AP().memory('t1');
+        check('Turn 3: memory() for this search', m && m.lastPage === 3, m);
+        check('Turn 3: saves the number', (readLocal('ps:ui') || {}).turnPages === 3, readLocal('ps:ui'));
+        const kept = JSON.parse(sessionStorage.getItem(SESSION + 'ps:run:1') || 'null');
+        check('Turn 3: the run is kept for this tab (ps:run:<tabId>)', kept && kept.tracker === 't1' && kept.ended && kept.ended.reason === 'done', kept);
+      });
+
+      await scenario('catalog: Turn 10', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        loads.length = 0;
+        await AP().start('t1', 10, FAST);
+        await until(ended);
+        check('Turn 10: stops on page 4', loads[loads.length - 1] === 'catalog.html?pg=4' && loads.length === 3, loads);
+        const s = status();
+        check('Turn 10: no Next link, 4 pages', same(pick(s, ['reason', 'pages', 'added', 'page']), { reason: 'nonext', pages: 4, added: 40, page: 4 }), s);
+      });
+
+      await scenario('catalog: number is clamped', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=4');
+        await AP().start('t1', 99, FAST);
+        await until(ended);
+        check('Turn 99 saves 50', (readLocal('ps:ui') || {}).turnPages === 50, readLocal('ps:ui'));
+        check('Turn 99 on the last page: no Next link', same(pick(status(), ['reason', 'pages']), { reason: 'nonext', pages: 1 }), status());
+        AP().dismiss();
+        check('dismiss() clears the note', status() === null, status());
+        await AP().start('t1', 0, FAST);
+        await until(ended);
+        check('Turn 0 runs 1 page', (readLocal('ps:ui') || {}).turnPages === 1 && same(pick(status(), ['reason', 'pages']), { reason: 'done', pages: 1 }), [readLocal('ps:ui'), status()]);
+      });
+
+      await scenario('catalog: Continue (catch-up stops on page 1)', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await AP().start('t1', 2, FAST);
+        await until(ended);
+        check('Continue A: first run reached page 2', lastRun() && lastRun().lastPage === 2, lastRun());
+        check('Continue A: dropped 5 page-2 items', dropItems(12, 5) === 5);
+        await open('fixtures/catalog.html?pg=1');
+        loads.length = 0;
+        await AP().start('t1', 2, { ...FAST, from: 'continue' });
+        await until(ended);
+        check('Continue A: page 1 (catch-up), then 3, 4', same(loads, ['catalog.html?pg=3', 'catalog.html?pg=4']), loads);
+        const s = status();
+        check('Continue A: done, 2 pages, +16 new (page 4 has 4 cards)', same(pick(s, ['reason', 'pages', 'added']), { reason: 'done', pages: 2, added: 16 }), s);
+        check('Continue A: remembers page 4', lastRun() && lastRun().lastPage === 4, lastRun());
+      });
+
+      await scenario('catalog: Continue (catch-up reads on)', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await AP().start('t1', 2, FAST);
+        await until(ended);
+        check('Continue B: dropped 5 page-1 items', dropItems(0, 5) === 5);
+        loads.length = 0;
+        // Still on page 2: Continue jumps back to page 1 first.
+        await AP().start('t1', 2, { ...FAST, from: 'continue' });
+        await until(ended);
+        check('Continue B: pages 1 (5 new), 2 (none), then 3, 4', same(loads, ['catalog.html?pg=1', 'catalog.html?pg=2', 'catalog.html?pg=3', 'catalog.html?pg=4']), loads);
+        const s = status();
+        check('Continue B: done, 2 pages, +21 new (5 in catch-up)', same(pick(s, ['reason', 'pages', 'added']), { reason: 'done', pages: 2, added: 21 }), s);
+      });
+
+      await scenario('catalog: Stop during the pause', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        loads.length = 0;
+        await AP().start('t1', 3, { pace: [1500, 1500], wait: 1500 });
+        await sleep(200);
+        check('Stop: running before Stop', status() && status().running === true, status());
+        await AP().stop();
+        check('Stop: ended at once', same(pick(status(), ['running', 'reason', 'page']), { running: false, reason: 'stop', page: 1 }), status());
+        await sleep(2000);
+        check('Stop: no page turned', loads.length === 0, loads);
+      });
+
+      await scenario('catalog: leaving the search', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        loads.length = 0;
+        await AP().start('t1', 5, { pace: [400, 400], wait: 1500 });
+        await until(() => loads.includes('catalog.html?pg=2'));
+        f.src = 'fixtures/series.html?id=100'; // a page with no content script, as most pages off the search
+        await until(() => loads.includes('series.html?id=100'));
+        await sleep(300);
+        await open('fixtures/catalog.html?pg=2');
+        await until(ended, 3000);
+        check('Leave: back on page 2, the run ended', same(pick(status(), ['running', 'reason']), { running: false, reason: 'left' }), status());
+        const n = loads.length;
+        await sleep(1500);
+        check('Leave: no page turned after coming back', loads.length === n, loads);
+        await open('fixtures/catalog.html?pg=2');
+        await sleep(1000);
+        check('Leave: loading page 2 again resumes nothing', loads.length === n + 1 && !(status() && status().running), [loads, status()]);
+      });
+
+      await scenario('infinite: scroll mode', async () => {
+        setup();
+        await open('fixtures/infinite.html?poll');
+        await AP().start('t1', 3, FAST);
+        await until(ended);
+        const cards = W().document.querySelectorAll('#grid > article.series-card').length;
+        check('Scroll Turn 3: 24 cards, done', cards === 24 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 3, added: 24 }), [cards, status()]);
+        setup();
+        await open('fixtures/infinite.html?poll');
+        await AP().start('t1', 10, FAST);
+        await until(ended, 15000);
+        const all = W().document.querySelectorAll('#grid > article.series-card').length;
+        check('Scroll Turn 10: ends when no more load', all === 40 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'end', pages: 5, added: 40 }), [all, status()]);
+      });
+
+      await scenario('paging: early stops', async () => {
+        setup();
+        await open('fixtures/paging.html?kind=empty&p=1');
+        await AP().start('t1', 5, FAST);
+        await until(ended);
+        check('Empty page 2: no cards', same(pick(status(), ['reason', 'pages', 'page']), { reason: 'nocards', pages: 1, page: 2 }), status());
+        setup();
+        await open('fixtures/paging.html?kind=blocked&p=1');
+        await AP().start('t1', 5, FAST);
+        await until(ended);
+        check('Retry later page: blocked', same(pick(status(), ['reason', 'pages', 'page']), { reason: 'blocked', pages: 1, page: 2 }), status());
+        setup();
+        await open('fixtures/paging.html?kind=script');
+        loads.length = 0;
+        await AP().start('t1', 5, FAST);
+        await until(ended);
+        check('Script Next button: 3 pages, then no Next', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 3, added: 36 }) && loads.length === 0, [status(), loads]);
+      });
+
+      await scenario('paused tracker', async () => {
+        setup({ collecting: false });
+        await open('fixtures/catalog.html?pg=1', false);
+        loads.length = 0;
+        await AP().start('t1', 2, FAST);
+        check('Paused: start turns collecting on', readLocal('ps:recipes').t1.collecting === true, readLocal('ps:recipes').t1);
+        await until(ended);
+        check('Paused: then turns pages', same(loads, ['catalog.html?pg=2']) && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 2, added: 24 }), [loads, status()]);
+      });
+
+      await scenario('no session storage or tab id', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        loads.length = 0;
+        const shim = W().chrome;
+        const session = shim.storage.session;
+        delete shim.storage.session;
+        let threw = null;
+        try {
+          await AP().start('t1', 2, FAST);
+          await AP().onPage();
+        } catch (e) { threw = String(e); }
+        shim.storage.session = session;
+        const send = shim.runtime.sendMessage;
+        shim.runtime.sendMessage = async () => null;
+        try {
+          await AP().start('t1', 2, FAST);
+          await AP().onPage();
+        } catch (e) { threw = threw || String(e); }
+        shim.runtime.sendMessage = send;
+        await sleep(800);
+        check('No session/tab: start and onPage end quietly', threw === null && loads.length === 0 && !(status() && status().running), [threw, loads, status()]);
+      });
+
+      const out = document.getElementById('out');
+      let fails = 0;
+      for (const [name, ok, msg] of results) {
+        if (!ok) fails++;
+        const li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? 'ok: ' : 'FAIL: ') + name + (msg ? ': ' + msg : '');
+        out.appendChild(li);
+      }
+      document.getElementById('summary').innerHTML = `<b class="${fails ? 'fail' : 'pass'}">${results.length - fails}/${results.length} passed</b>`;
+      window.TEST_RESULT = { total: results.length, fails, failed: results.filter(r => !r[1]).map(r => `${r[0]}: ${r[2]}`) };
+    })();
+  </script>
+</body>
+</html>
