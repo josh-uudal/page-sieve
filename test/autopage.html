@@ -475,7 +475,7 @@
         check('No Next link: a button reading Onward is not found', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 1, added: 12 }), status());
         // What the panel's picknext saves.
         const btn = W().document.querySelector('#pager button');
-        const next = { sel: PSF().sel.pageSelector(btn), text: PSF().values.clean(PSF().extract.textOf(btn)) };
+        const next = { sel: PSF().sel.pageSelector(btn), text: PSF().values.labelOf(btn) };
         check('Pointed selector: no :nth-of-type, finds the button', !/nth-of-type/.test(next.sel) && [...W().document.querySelectorAll(next.sel)].includes(btn) && next.text === 'Onward', next);
         setup({ next });
         await open(URL);

@@ -494,6 +494,24 @@
         side.innerHTML = '';
         return eq([/nth-of-type/.test(sel), found && found.el === nx ? 'includes' : 'misses', found && found.how, found && found.el === nx], [false, 'includes', 'click', true]);
       });
+      test('pageSelector: a same-label link elsewhere (header) is not matched; findNext takes the pager one', () => {
+        side.innerHTML = '<header><a href="#">Next</a></header><nav class="pg"><a href="#">1</a><a href="#" id="pn">Next</a></nav>';
+        const pn = side.querySelector('#pn');
+        const sel = PS.sel.pageSelector(pn);
+        const hits = [...document.querySelectorAll(sel)];
+        const found = G.findNext(document, { sel, text: 'Next' });
+        side.innerHTML = '';
+        return eq([hits.includes(pn), hits.some(h => h.closest('header')), found && found.el === pn], [true, false, true]);
+      });
+      test('pageSelector: icon-only link is labelled by its aria-label', () => {
+        side.innerHTML = '<nav><a href="#" aria-label="Next page">›</a></nav>';
+        const a = side.querySelector('a');
+        const label = PS.values.labelOf(a);
+        const found = G.findNext(document, { sel: PS.sel.pageSelector(a), text: label });
+        side.innerHTML = '';
+        return eq([label, found && found.how], ['Next page', 'click']);
+      });
+      test('paging: saved pick with two matches of the same label falls through', () => eq(next('<nav><a class="pg" href="#">Onward</a><a class="pg" href="#">Onward</a></nav>', { sel: 'nav a.pg', text: 'Onward' }), null));
       test('pageSelector: with no id on the way up it starts at body and still includes the element', () => {
         side.innerHTML = '<div class="bar"><button>Go</button><button class="more">Go on</button></div>';
         const b = side.querySelector('.more');
