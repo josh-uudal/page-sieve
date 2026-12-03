@@ -146,6 +146,8 @@
     .pop .tp .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
     .tp .end { margin-left: auto; }
     .tp .wide { flex: 1 0 100%; }
+    .tp .prog { padding-left: 4px; color: var(--mut); font-variant-numeric: tabular-nums; }
+    .tp .prog .new { color: var(--ok); font-weight: 600; }
     .pop .tnote { margin: 0; padding: 2px 8px 6px; color: var(--mut); font-size: 12px; max-width: 34ch; }
     .danger, .danger .i { color: var(--rose) !important; }
 
@@ -621,6 +623,7 @@
     stop: 'you pressed Stop',
     closed: 'the panel was closed',
     tracker: 'you switched tracker',
+    edit: 'you started editing the tracker',
     end: 'no more items load',
   };
   const runStatus = () => {
@@ -632,11 +635,12 @@
   };
   const isRunning = () => !!(runStatus() || {}).running;
 
+  // How far a run got: "4 of 10 · +87 new" (or "Catching up · …").
+  const runProgress = run => `${run.catchUp ? 'Catching up' : `${run.done} of ${run.total}`} · <span class="new">+${run.added} new</span>`;
   // The header's line while a run goes (with Stop) or after it ended (until the next click in the panel).
   function runLine(run) {
     if (run.running) {
-      const where = run.catchUp ? 'Catching up' : `${run.done} of ${run.total}`;
-      return `<span><b><span class="go" aria-hidden="true">▶&#xFE0E;</span> Turning pages</b> · ${where} · <span class="new">+${run.added} new</span></span>` +
+      return `<span><b><span class="go" aria-hidden="true">▶&#xFE0E;</span> Turning pages</b> · ${runProgress(run)}</span>` +
         '<button class="btn sm" data-act="turnstop">Stop</button>';
     }
     if (run.reason === 'done') {
@@ -647,7 +651,13 @@
   }
 
   // The Turn pages popover: the number box and Start, or Continue and Start here instead.
+  // While a run goes, only how far it got and Stop.
   function turnPop() {
+    const run = runStatus();
+    if (run && run.running) {
+      return `<div class="h">Turn pages for you</div>
+        <div class="tp"><span class="prog" data-role="turnprog">${runProgress(run)}</span><button class="btn end" data-act="turnstop">Stop</button></div>`;
+    }
     const m = S.turnMem;
     const start = `<button class="btn${m ? ' wide' : ' primary end'}" data-act="turnstart">${m ? 'Start here instead' : 'Start'}</button>`;
     return `<div class="h">Turn pages for you</div>
@@ -662,6 +672,7 @@
 
   // The user points at the page's Next link or button once; the run then uses it where it can't find one itself.
   function pickNext(r) {
+    stopForEdit();
     PS.picker.start({
       mode: 'next',
       hint: 'Click the Next link or button',
@@ -682,6 +693,26 @@
     S.turnMem = m && (PS.paging.pageOf(location.href) ?? 1) <= m.lastPage ? m : null;
     const pop = panel.querySelector('.pop[data-pop=turn]');
     if (pop) pop.innerHTML = turnPop();
+  }
+
+  // The open popover follows the run: its progress while it goes, the number box and Start once it ends.
+  function refreshTurnPop() {
+    const pop = S.pop === 'turn' && panel.querySelector('.pop[data-pop=turn]');
+    if (!pop) return;
+    const run = runStatus();
+    const going = !!(run && run.running);
+    const prog = pop.querySelector('[data-role=turnprog]');
+    if (going && prog) prog.innerHTML = runProgress(run);
+    else if (going !== !!prog) {
+      pop.innerHTML = turnPop();
+      const r = current();
+      if (!going && r) loadTurn(r).catch(() => {}); // the search may now be one to continue
+    }
+  }
+
+  // Editing the tracker, or pointing at its Next link, stops a run first: its next page would lose the edit.
+  function stopForEdit() {
+    if (isRunning()) PS.autopage.stop('edit');
   }
 
   const PAGE_LABEL = { off: 'Show all', dim: 'Dim', hide: 'Hide' };
@@ -1007,6 +1038,7 @@
   // ---------- wizard ----------
 
   function startWizard(recipe) {
+    stopForEdit();
     const cards = recipe ? PS.sel.findCards(recipe.card) : [];
     S.wiz = recipe
       ? {
@@ -1646,6 +1678,9 @@
         return;
       case 'delete':
         if (r && confirm(`Delete the tracker "${r.name}" and its ${Object.keys(S.items).length} items?`)) {
+          // A run on it stops first (so it doesn't remember a search for the deleted tracker), and its note goes too.
+          if (isRunning()) await PS.autopage.stop();
+          PS.autopage?.dismiss();
           S.recipeId = null;
           await PS.store.deleteRecipe(r.id);
         }
@@ -2087,8 +2122,14 @@
     // A turning-pages run started, moved on or ended (autopage.js): redraw the header line and the badge.
     runChanged() {
       if (!S.built || !S.open || S.view !== 'list') return;
+      const was = root.activeElement;
+      const onStop = !!(was && was.dataset && was.dataset.act === 'turnstop');
       renderPill();
       renderLive();
+      refreshTurnPop();
+      // A run that ends by itself takes its Stop button away: the focus goes to the Turn pages button.
+      const now = root.activeElement;
+      if (onStop && !(now && now.dataset && now.dataset.act === 'turnstop')) panel.querySelector('.bar [data-v=turn]')?.focus();
     },
     // Coalesced refresh after collection or storage changes.
     update() {

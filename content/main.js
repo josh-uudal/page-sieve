@@ -98,7 +98,9 @@
     app.pageKeys = new Set();
     refresh().then(() => {
       PS.panel.reload();
-      PS.autopage.onPage(); // a turning-pages run carries on here, or ends
+      // A turning-pages run carries on here, or ends. A site without trackers never has one going here
+      // (one that was left is ended back on a tracked page), so it isn't asked.
+      if (app.recipes.length) PS.autopage.onPage();
     });
   }, 1000);
 
@@ -116,8 +118,10 @@
 
   (async () => {
     await refresh();
-    PS.autopage.onPage();
+    if (app.recipes.length) await PS.autopage.onPage();
     const ui = await PS.store.getUI();
-    if (ui.open && ui.open[host]) PS.panel.show();
+    // A run that carries on here is always shown, even if the panel was closed in another tab on this site.
+    const run = PS.autopage.status();
+    if ((ui.open && ui.open[host]) || (run && run.running)) PS.panel.show();
   })();
 })(window.__PS);

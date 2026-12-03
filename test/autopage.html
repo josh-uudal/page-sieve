@@ -511,6 +511,97 @@
         check('Switching tracker: no page turned', loads.length === 0, loads);
       });
 
+      await scenario('panel: the popover while a run goes', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        loads.length = 0;
+        await AP().start('t1', 3, { pace: [600, 600], wait: 1500 });
+        turnBtn().click();
+        await until(() => $p('.pop[data-pop=turn]:not([hidden]) [data-act=turnstop]'), 2000);
+        const pop = $p('.pop[data-pop=turn]');
+        check('Running popover: only the progress and Stop',
+          pop && /\d of 3 · \+\d+ new/.test(pop.textContent) && !pop.querySelector('input, [data-act=turnstart], [data-act=turncont], [data-act=picknext]'),
+          pop && pop.innerHTML);
+        check('Running popover: Stop has the focus', (shadow().activeElement || {}).dataset?.act === 'turnstop', shadow().activeElement && shadow().activeElement.outerHTML);
+        pop.querySelector('[data-act=turnstop]').click();
+        await until(ended, 2000);
+        await sleep(800);
+        check('Running popover: its Stop ends the run, no page turned', same(pick(status(), ['running', 'reason']), { running: false, reason: 'stop' }) && loads.length === 0, [status(), loads]);
+      });
+
+      await scenario('panel: editing the tracker stops the run', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        loads.length = 0;
+        await AP().start('t1', 3, { pace: [600, 600], wait: 1500 });
+        $p('[data-act=pop][data-v=more]').click();
+        await until(() => $p('.pop[data-pop=more]:not([hidden]) [data-act=edit]'), 2000);
+        $p('.pop[data-pop=more] [data-act=edit]').click();
+        await until(ended, 2000);
+        await sleep(800);
+        check('Edit mid-run: the run ends, the editor stays open, no page turned',
+          same(pick(status(), ['running', 'reason']), { running: false, reason: 'edit' }) && PSF().panel.state().view === 'wizard' && loads.length === 0,
+          [status(), PSF().panel.state().view, loads]);
+      });
+
+      await scenario('panel: deleting the tracker stops the run', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        loads.length = 0;
+        await AP().start('t1', 3, { pace: [600, 600], wait: 1500 });
+        W().confirm = () => true;
+        $p('[data-act=pop][data-v=more]').click();
+        await until(() => $p('.pop[data-pop=more]:not([hidden]) [data-act=delete]'), 2000);
+        $p('.pop[data-pop=more] [data-act=delete]').click();
+        await until(() => !readLocal('ps:recipes').t1, 2000);
+        await sleep(800);
+        check('Delete mid-run: the run stops, nothing is remembered for the deleted tracker, no page turned',
+          !(status() && status().running) && !(readLocal('ps:runs') || {}).t1 && loads.length === 0,
+          [status(), readLocal('ps:runs'), loads]);
+      });
+
+      await scenario('panel: focus when a run ends by itself', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=4'); // the last page: the run ends there with no Next link
+        await openPanel();
+        await AP().start('t1', 2, { pace: [300, 300], wait: 800 });
+        await until(() => $p('.live [data-act=turnstop]'), 1000);
+        $p('.live [data-act=turnstop]').focus();
+        await until(ended, 5000);
+        await sleep(100);
+        const a = shadow().activeElement;
+        check('Run ends while its Stop has the focus: the focus goes to Turn pages', a && a === turnBtn(), a && a.outerHTML.slice(0, 100));
+      });
+
+      await scenario('panel: a run on a new page is always shown', async () => {
+        setup();
+        writeLocal('ps:ui', { open: { [location.host]: false } }); // as when the panel was closed in another tab
+        await open('fixtures/catalog.html?pg=1');
+        loads.length = 0;
+        await AP().start('t1', 2, { pace: [800, 800], wait: 1500 });
+        await until(() => loads.includes('catalog.html?pg=2'), 5000);
+        const shown = await until(() => PSF().panel.isOpen() && $p('.live [data-act=turnstop]'), 3000);
+        check('Panel closed elsewhere: the next page shows the panel, the run and Stop', shown, [PSF().panel.isOpen(), liveText()]);
+        await AP().stop();
+      });
+
+      await scenario('pages on a site without trackers', async () => {
+        setup();
+        writeLocal('ps:recipes', {});
+        sessionStorage.removeItem('psshim-tab-asks');
+        await open('fixtures/catalog.html?pg=1', false);
+        await sleep(400);
+        check('No tracker for this site: the page never asks which tab it is in', !sessionStorage.getItem('psshim-tab-asks'), sessionStorage.getItem('psshim-tab-asks'));
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await until(() => sessionStorage.getItem('psshim-tab-asks'), 2000);
+        check('With a tracker: it does', +sessionStorage.getItem('psshim-tab-asks') > 0, sessionStorage.getItem('psshim-tab-asks'));
+        sessionStorage.removeItem('psshim-tab-asks');
+      });
+
       // ---------- pointing at the Next link ----------
 
       await scenario('paging: point at the Next link', async () => {
