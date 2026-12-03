@@ -17,7 +17,8 @@
 - A calmer list: the status sits under the tracker name with a Collecting dot you can click to pause,
   column filters show only when you click Filter, and active filters stay visible as removable chips.
 - "Page: Off / Dim / Hide" is now one On page button, and minimising moved into the View button.
-- The toolbar icon and the on-page picking highlights use the new colours.
+- A new toolbar icon: a page that fades from plum to coral, with a cream sieve over its corner.
+- The on-page picking highlights use the new colours.
 
 ### Fixed
 - Saving a new tracker on a site that already has one now shows the new tracker straight away, instead

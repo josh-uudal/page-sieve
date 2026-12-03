@@ -1,16 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
-  <!-- 16 px version of icon.svg: 6 units = 1 px, so strokes are whole pixels and the mesh is a simple 3×3 grid. -->
+  <!-- 16 px version of icon.svg: 6 units = 1 px. The sieve sits on the pixel grid (centre on a pixel, 1 px rim and mesh lines). -->
   <defs>
-    <clipPath id="mesh"><circle cx="61" cy="63" r="19"/></clipPath>
+    <linearGradient id="sunset" x1="0" y1="0" x2=".45" y2="1">
+      <stop offset="0" stop-color="#4C1E4F"/>
+      <stop offset=".55" stop-color="#F44174"/>
+      <stop offset="1" stop-color="#FA7E61"/>
+    </linearGradient>
+    <clipPath id="mesh"><circle cx="63" cy="63" r="18"/></clipPath>
   </defs>
-  <path d="M18 6h38l22 22v61a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="#fff" stroke="#4C1E4F" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M55 6v19a4 4 0 0 0 4 4h19" fill="none" stroke="#4C1E4F" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M27 42h12" stroke="#4C1E4F" stroke-width="6" stroke-linecap="round"/>
-  <path d="M80 82l10 10" stroke="#4C1E4F" stroke-width="10" stroke-linecap="round"/>
-  <circle cx="61" cy="63" r="28" fill="#fff"/>
-  <circle cx="61" cy="63" r="22" fill="#FA7E61"/>
-  <g clip-path="url(#mesh)" stroke="#fff" stroke-width="4.5">
-    <path d="M54 40v46M68 40v46M38 56h46M38 70h46"/>
+  <path d="M18 6h38l22 22v61a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="url(#sunset)"/>
+  <path d="M56 6v18a4 4 0 0 0 4 4h18z" fill="#FEE1C7"/>
+  <path d="M27 42h12" stroke="#FEE1C7" stroke-width="6" stroke-linecap="round"/>
+  <path d="M81 81l6 6" stroke="#FA7E61" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="63" cy="63" r="30" fill="#FEE1C7"/>
+  <g clip-path="url(#mesh)" stroke="#4C1E4F" stroke-width="6">
+    <path d="M57 40v46M69 40v46M40 57h46M40 69h46"/>
   </g>
-  <circle cx="61" cy="63" r="22" fill="none" stroke="#4C1E4F" stroke-width="6"/>
+  <circle cx="63" cy="63" r="21" fill="none" stroke="#4C1E4F" stroke-width="6"/>
 </svg>
