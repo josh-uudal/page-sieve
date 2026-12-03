@@ -102,6 +102,18 @@
       panel (minimising keeps it on). It pauses while you edit a tracker. The setting is saved per tracker.</p>
       ${tryit('page', 3, 'with a filter on, set On page to Dim and watch the sample catalog.')}`],
 
+    ['turn', 'Turn pages', `
+      <p><b>Turn pages</b> in the panel pages through a search for you. Set how many pages (1 to 50; this page counts as
+      the first) and click <b>Start</b>. On each page it waits until the cards are collected, then 4–8 seconds more, and
+      goes to the next page. Where a site has no pages, one "page" is one scroll to the bottom or one <b>Load more</b>.
+      The line under the tracker name shows how far it got, with <b>Stop</b>; minimising keeps it going.</p>
+      <p>It remembers where each search stopped. Back on that search, the button offers <b>Continue from page 11</b>:
+      it first rereads from page 1 while pages still bring new items (up to 5 pages, not counted), so works updated
+      since last time are picked up, then carries on from where it stopped.</p>
+      <p>It stops early when there's no next page, a page has no cards or asks it to slow down, you go to another page,
+      switch tracker, close the panel, or press Stop, and says why. It only turns pages you can see, in this tab, and
+      never fetches pages in the background.</p>`],
+
     ['calc', 'Derived columns', `
       <p>A derived column is worked out from other columns instead of picked from the page. In <b>⋯ → Edit this
       tracker</b>, click <b>Derived column</b> and write a formula; click a column name under the box to insert it. It

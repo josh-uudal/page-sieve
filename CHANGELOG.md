@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- Turn pages: set a number of pages and Page Sieve turns them for you, a few seconds apart, and can
+  continue where it stopped last time.
 - The guide shows the installed version at the bottom.
 - A docked view: the panel can sit full height on the right side of the window and push the page over,
   instead of floating on top of it. Switch with the View button; drag its left edge to resize.
