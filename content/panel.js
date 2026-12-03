@@ -601,10 +601,10 @@
     else if (focusBack && was) panel.querySelector(`[data-act=pop][data-v="${was}"]`)?.focus();
   }
 
-  // A toolbar popover opens just under its button (the toolbar wraps onto two rows in a narrow panel).
+  // The Turn pages popover opens just under its button (which wraps onto a second toolbar row in a narrow panel).
   function placePop() {
-    const pop = S.pop && panel.querySelector(`.pop[data-pop="${S.pop}"]`);
-    const btn = S.pop && panel.querySelector(`.bar [data-act=pop][data-v="${S.pop}"]`);
+    const pop = S.pop === 'turn' && panel.querySelector('.pop[data-pop=turn]');
+    const btn = S.pop === 'turn' && panel.querySelector('.bar [data-act=pop][data-v=turn]');
     if (!pop || !btn) return;
     pop.style.top = btn.offsetTop + btn.offsetHeight + 6 + 'px';
     pop.style.left = Math.max(10, Math.min(btn.offsetLeft, panel.clientWidth - pop.offsetWidth - 10)) + 'px';
@@ -1528,9 +1528,9 @@
     const act = t && t.dataset.act;
     // The line saying how the last turning-pages run ended goes away with the next click on a control.
     if (act) PS.autopage?.dismiss();
-    // Any click other than a popover's own button closes the open popover (an item inside it included,
-    // but not its number box or text).
-    if (S.pop && act !== 'pop' && (act || !e.target.closest('.pop'))) setPop(null, act === 'pagemode');
+    // Any click other than a popover's own button closes the open popover (an item inside it included;
+    // in the Turn pages popover, only its buttons do, so its number box can be used).
+    if (S.pop && act !== 'pop' && (act || !e.target.closest('.pop[data-pop=turn]'))) setPop(null, act === 'pagemode');
     if (S.tmenu && act !== 'tmenu' && act !== 'pick' && !e.target.closest('.tmenu')) setTrackerMenu(false);
     if (!t) return;
     const r = current();

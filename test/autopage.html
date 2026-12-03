@@ -413,6 +413,25 @@
         check('Popover: shows the last number', ($p('.pop[data-pop=turn] input[type=number]') || {}).value === '2', ($p('.pop[data-pop=turn] input[type=number]') || {}).value);
       });
 
+      await scenario('panel: clicks inside popovers', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        turnBtn().click();
+        await until(() => $p('.pop[data-pop=turn]:not([hidden]) input[type=number]'), 3000);
+        $p('.pop[data-pop=turn] input[type=number]').click();
+        await sleep(100);
+        check('Turn pages popover: clicking the number box keeps it open', $p('.pop[data-pop=turn]') && !$p('.pop[data-pop=turn]').hidden, $p('.pop[data-pop=turn]') && $p('.pop[data-pop=turn]').outerHTML.slice(0, 120));
+        $p('[data-act=pop][data-v=turn]').click(); // closes it
+        $p('[data-act=pop][data-v=page]').click();
+        await until(() => $p('.pop[data-pop=page]:not([hidden])'), 2000);
+        const page = $p('.pop[data-pop=page]');
+        check('On page popover: still at its fixed spot', page.style.top === '96px' && !page.style.left, [page.style.top, page.style.left]);
+        page.querySelector('.h').click();
+        await sleep(100);
+        check('On page popover: clicking its header text still closes it', page.hidden, page.outerHTML.slice(0, 120));
+      });
+
       await scenario('panel: closing the panel stops the run', async () => {
         setup();
         await open('fixtures/catalog.html?pg=1');
