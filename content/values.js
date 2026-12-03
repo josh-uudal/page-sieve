@@ -115,5 +115,13 @@
     return { ...parse(raw, now), display: raw };
   }
 
-  PS.values = { clean, parse, parseAs, parseNumber, parseDate, DAY };
+  // What a control is called: its text, else its aria-label, else its title. Text that is only symbols
+  // (an arrow glyph) counts as no text when there is a better name; with none, the symbols are the label.
+  function labelOf(el) {
+    const text = clean(el.textContent);
+    if (/[\p{L}\p{N}]/u.test(text)) return text;
+    return clean(el.getAttribute('aria-label')) || clean(el.getAttribute('title')) || text;
+  }
+
+  PS.values = { labelOf, clean, parse, parseAs, parseNumber, parseDate, DAY };
 })(window.__PS);

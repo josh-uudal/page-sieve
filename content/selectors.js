@@ -155,15 +155,18 @@
 
   // A selector for one control (the pager's Next link) that works on the next page too: signatures from
   // the nearest ancestor with its own id (or the body) down to the element, never :nth-of-type, because
-  // pager positions shift from page to page. The shortest one that still includes the element.
+  // pager positions shift from page to page. The shortest one under which the element is the only match
+  // with its label (a header "Next" link elsewhere must not be taken for it); else the longest.
   function pageSelector(el) {
     const steps = [];
+    const label = PS.values.labelOf(el);
     let last = sig(el);
     for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
       const id = n !== el && uniqueId(n);
       steps.unshift(id || sig(n));
       last = steps.join(' > ');
-      if (qsa(last).includes(el)) return last;
+      const found = qsa(last);
+      if (found.includes(el) && found.filter(m => PS.values.labelOf(m) === label).length === 1) return last;
       if (id || n === document.body) break;
     }
     return last;

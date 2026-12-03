@@ -87,7 +87,10 @@
       let matches = [];
       try { matches = all(saved.sel); } catch { /* a selector the page no longer accepts */ }
       const cleaned = PS.values.clean(saved.text);
-      const hit = matches.find(el => textOf(el) === cleaned) || (matches.length === 1 ? matches[0] : null);
+      // The one match with the saved label (or, if the label changed, the only match at all). Several with
+      // the same label can't be told apart, so those fall through to the automatic search.
+      const same = matches.filter(el => PS.values.labelOf(el) === cleaned);
+      const hit = same.length ? (same.length === 1 ? same[0] : null) : matches.length === 1 ? matches[0] : null;
       if (hit) return usable(hit) ? act(hit, here) : null;
     }
 

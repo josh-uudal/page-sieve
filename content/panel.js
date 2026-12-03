@@ -668,7 +668,7 @@
       async onPick(el) {
         PS.picker.stop();
         const a = el.closest('a, button') || el;
-        const next = { sel: PS.sel.pageSelector(a), text: PS.values.clean(PS.extract.textOf(a)) };
+        const next = { sel: PS.sel.pageSelector(a), text: PS.values.labelOf(a) };
         await PS.store.saveRecipe({ ...(current() || r), next });
         toast('Next link saved');
       },
