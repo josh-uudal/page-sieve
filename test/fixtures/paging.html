@@ -13,7 +13,8 @@
        ?kind=empty&p=2   no cards on page 2
        ?kind=blocked&p=2 a "Retry later" page
        ?kind=script      a Next button that redraws the list in place (no address change), disabled after page 3
-       ?kind=script&push the same, but each click also puts the page in the address (history.pushState) -->
+       ?kind=script&push the same, but each click also puts the page in the address (history.pushState)
+       ?kind=script&label=Onward  the same, with the button reading "Onward" and no "next" class, so no Next link is found -->
   <div class="testbar">TEST PAGE (pagers) ·
     <button onclick="psToggle()">Toggle panel (toolbar icon)</button>
     <button onclick="psReset()">Reset tracker data</button>
@@ -46,7 +47,8 @@
 
       if (kind === 'script') {
         draw();
-        pager.innerHTML = '<button class="next">Next</button>';
+        const label = q.get('label');
+        pager.innerHTML = label ? `<button>${label}</button>` : '<button class="next">Next</button>';
         const btn = pager.firstChild;
         btn.disabled = p >= 3;
         btn.onclick = () => {

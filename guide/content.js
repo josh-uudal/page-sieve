@@ -112,7 +112,9 @@
       since last time are picked up, then carries on from where it stopped.</p>
       <p>It stops early when there's no next page, a page has no cards or asks it to slow down, you go to another page,
       switch tracker, close the panel, or press Stop, and says why. It only turns pages you can see, in this tab, and
-      never fetches pages in the background.</p>`],
+      never fetches pages in the background.</p>
+      <p>If it stops with "no Next link" on a site that does have one, click <b>Point at the Next link</b> (in that
+      line, or in the Turn pages menu) and then click the site's Next link or button once. The tracker remembers it.</p>`],
 
     ['calc', 'Derived columns', `
       <p>A derived column is worked out from other columns instead of picked from the page. In <b>⋯ → Edit this

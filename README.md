@@ -100,6 +100,9 @@ Values are read by meaning, not as plain text: `★ 4.6`, `Ch. 213`, `1.2M views
 - **Continue.** It remembers where each search stopped. Back on that search, the button offers
   **Continue from page 11** or **Start here instead**. Continue first rereads from page 1 while pages
   still bring new items (at most 5 pages, not counted), to catch works updated since last time.
+- **No Next link found?** When it stops with "no Next link" on a site that does have one, click
+  **Point at the Next link** (in that line, or in the Turn pages menu), then click the site's Next link
+  or button once. The tracker remembers it for that site.
 - **When it stops.** At the number you set, or earlier when there's no next page, a page has no cards
   or asks it to slow down, you go to another page or switch tracker, you close the panel, or you press
   Stop.
