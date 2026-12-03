@@ -85,7 +85,7 @@
       font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: default; }
     .live .new { color: var(--ok); font-weight: 600; }
     .live .warn { color: var(--acc); font-weight: 600; }
-    .live code { font-size: 11.5px; }
+    .live code { font-size: 12px; }
     .dot { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px 4px;
       margin-left: -4px; border-radius: 6px; cursor: pointer; color: var(--fg); font-weight: 600; font-size: 12.5px; }
     .dot:hover { background: var(--hover); }
@@ -145,7 +145,7 @@
     .tb[aria-pressed=true], .tb.on { background: var(--accsoft); color: var(--acc); }
     .tb[aria-pressed=true] .i, .tb.on .i { color: var(--acc); }
     .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--fill); color: var(--fillfg);
-      font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+      font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
     .badge[hidden] { display: none; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 12px 10px; }
     .chips[hidden] { display: none; }
@@ -271,7 +271,7 @@
     .fset label { color: var(--mut); }
     .fset select, .fset input { height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px;
       background: var(--bg); width: 100%; }
-    .fset input { font-family: var(--mono); font-size: 11.5px; }
+    .fset input { font-family: var(--mono); font-size: 12px; }
     .fset .note { grid-column: 2; color: var(--mut); font-size: 12px; }
     .fset .note.err { color: var(--rose); }
     .dbox { margin: 2px 0 10px; padding: 8px; border-radius: 10px; background: var(--soft); font-size: 12px; }
@@ -361,7 +361,6 @@
   };
   const icon = name => `<svg class="i" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name]}</svg>`;
 
-  const PLACEHOLDER = { number: '>4.5  10..50', date: '<7d  >1m', text: 'word  !word  /re/', image: '' };
   const TIP = {
     number: 'Number filter:  >4.5   <=100   10..50   10..   213   !=0   >=1.2M\nAlso: /regex/   empty   !empty\nSpace = AND, " | " = OR. Full guide: ? button.',
     date: 'Date filter:  <7d (newer than 7 days)   >1m (older than a month)   1d..2w   >2025-01-01\nUnits: h d w m y\nAlso: /regex/   empty   !empty. Full guide: ? button.',
@@ -670,7 +669,9 @@
     else if (!r.collecting) live = '<span>· not adding this page</span>';
     else if (stats && stats.cards === 0) live = '<span class="warn">No cards found here</span><span>· ⋯ → Edit to re-pick</span>';
     else live = `<span>· ${stats ? stats.cards : 0} here</span>` + (stats && stats.added ? `<span class="new">· +${stats.added} new</span>` : '');
+    const dotFocused = root.activeElement && root.activeElement.matches('.dot');
     panel.querySelector('.live').innerHTML = dot + live;
+    if (dotFocused) panel.querySelector('.dot').focus();
 
     // Toolbar: search placeholder, filter count, page mode.
     const n = activeFilterCount();
@@ -724,6 +725,9 @@
 
     const cols = orderedCols(r);
     const here = PS.app.pageKeys;
+    const focusedRow = root.activeElement && root.activeElement.closest && root.activeElement.closest('tr.row');
+    const focusKey = focusedRow && focusedRow.dataset.key;
+    const focusRm = focusKey && root.activeElement.matches('.rm');
     panel.querySelector('tbody').innerHTML = list
       .map(x => {
         const cells = cols
@@ -741,6 +745,10 @@
         return `<tr class="${cls}" tabindex="0" data-key="${esc(x.it.key)}">${cells}<td class="x"><button class="rm" data-act="rm" title="Remove (won't be added again)" aria-label="Remove">${icon('close')}</button></td></tr>`;
       })
       .join('');
+    if (focusKey) {
+      const row = panel.querySelector(`tr.row[data-key="${CSS.escape(focusKey)}"]`);
+      if (row) (focusRm ? row.querySelector('.rm') : row).focus();
+    }
 
     // Footer: counts, sort order, what the page filter did.
     const { col, dir } = S.sort;
@@ -838,8 +846,7 @@
   // Filter one column (or the search box, col "*") from outside the panel: the guide's examples.
   function applyFilter(col, expr) {
     const r = current();
-    if (!r || (col !== '*' && !r.fields.some(f => f.name === col))) return false;
-    if (S.view === 'wizard') endWizard();
+    if (!r || S.view === 'wizard' || (col !== '*' && !r.fields.some(f => f.name === col))) return false;
     if (col === '*') S.filter = expr;
     else S.colFilters[col] = expr;
     S.view = 'list';
@@ -850,7 +857,13 @@
 
   // The guide page, in its own tab (the background reuses an open one).
   function openGuide() {
-    if (chrome.runtime.sendMessage) chrome.runtime.sendMessage({ type: 'ps:guide' });
+    if (chrome.runtime.sendMessage) {
+      // Fails quietly if the extension was reloaded since this page loaded (its scripts are orphaned).
+      try {
+        const sent = chrome.runtime.sendMessage({ type: 'ps:guide' });
+        if (sent && sent.catch) sent.catch(() => {});
+      } catch {}
+    }
     else window.open(chrome.runtime.getURL('guide.html'), '_blank'); // test pages have no background
   }
 
@@ -1354,7 +1367,8 @@
 
   async function saveWizard() {
     const w = S.wiz;
-    if (!w || !w.card || !w.fields.length) return;
+    if (!w || w.saving || !w.card || !w.fields.length) return;
+    w.saving = true; // a second click on Save would make a second tracker
     const old = w.id && recipes().find(r => r.id === w.id);
     const recipe = {
       id: w.id || 'r' + Date.now().toString(36),
@@ -1371,11 +1385,15 @@
       collecting: old ? old.collecting : true,
       created: old ? old.created : Date.now(),
     };
-    S.recipeId = recipe.id;
-    endWizard();
+    // Saved and known to the page before the list is drawn: drawing it earlier picked the site's
+    // first tracker, because the new one wasn't in the list yet.
     await PS.store.saveRecipe(recipe);
     await setActive(recipe.id);
     await PS.app.refresh();
+    S.recipeId = recipe.id;
+    if (!old) S.sort = { col: null, dir: 0 };
+    await loadItems();
+    endWizard();
   }
 
   async function setActive(id) {
@@ -1619,13 +1637,13 @@
     host.classList.toggle('docked', docked);
     if (docked) {
       // Clamped for this window only: S.dockWidth keeps the width the person chose for wider windows.
-      const w = PS.layout.clampDock(S.dockWidth, innerWidth);
+      const w = PS.layout.clampDock(S.dockWidth, viewW());
       Object.assign(host.style, { left: 'auto', top: '0', right: '0', bottom: '0', visibility: 'visible' });
       panel.style.width = w + 'px';
       panel.style.height = '';
       const grip = root.querySelector('.dgrip');
       grip.setAttribute('aria-valuenow', w);
-      grip.setAttribute('aria-valuemax', PS.layout.clampDock(Infinity, innerWidth));
+      grip.setAttribute('aria-valuemax', PS.layout.clampDock(Infinity, viewW()));
       setPush(S.dockPush ? w : 0);
     } else {
       setPush(0);
@@ -1645,20 +1663,43 @@
     PS.store.setUI({ layout: S.layout, collapsed: false });
     render();
     applyLayout();
+    panel.querySelector('[data-act=pop][data-v=view]')?.focus();
+  }
+
+  // Back from the badge to the panel (badge click, or the guide's Show panel).
+  function expand() {
+    S.collapsed = false;
+    PS.store.setUI({ collapsed: false });
+    render();
+    applyLayout();
+    if (S.layout !== 'dock') reclamp();
   }
 
   // Dragging the left edge of the docked panel (or ←/→ on it) sets its width.
   function resizeDock(width) {
-    S.dockWidth = PS.layout.clampDock(width, innerWidth);
+    S.dockWidth = PS.layout.clampDock(width, viewW());
     applyLayout();
   }
   function onDockGripDown(e) {
     if (e.button !== 0) return;
     e.preventDefault();
-    const move = ev => resizeDock(innerWidth - ev.clientX);
+    let frame = 0;
+    let x = 0;
+    const move = ev => {
+      x = ev.clientX;
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        resizeDock(viewW() - x);
+      });
+    };
     const up = () => {
       window.removeEventListener('pointermove', move, true);
       window.removeEventListener('pointerup', up, true);
+      if (frame) {
+        cancelAnimationFrame(frame); // apply the last position before saving it
+        frame = 0;
+        resizeDock(viewW() - x);
+      }
       PS.store.setUI({ dockWidth: S.dockWidth });
     };
     window.addEventListener('pointermove', move, true);
@@ -1750,11 +1791,7 @@
     pill.addEventListener('click', e => {
       e.stopPropagation();
       if (Date.now() - pillDraggedAt < 400) return;
-      S.collapsed = false;
-      PS.store.setUI({ collapsed: false });
-      render();
-      applyLayout();
-      if (S.layout !== 'dock') reclamp();
+      expand();
     });
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
@@ -1766,6 +1803,17 @@
         e.preventDefault();
         return setPop(null, true);
       }
+      // ↑ ↓ Home End move through the open menu's items.
+      if (S.pop && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+        const items = [...panel.querySelectorAll(`.pop[data-pop="${S.pop}"] button`)];
+        if (items.length) {
+          const i = items.indexOf(root.activeElement);
+          const go = { ArrowDown: i + 1, ArrowUp: i < 0 ? -1 : i - 1, Home: 0, End: -1 }[e.key];
+          items[(go + items.length) % items.length].focus();
+          e.preventDefault();
+          return;
+        }
+      }
       if (e.key === 'Enter' && e.target.matches && e.target.matches('tr.row')) {
         const it = S.items[e.target.dataset.key];
         if (it && it.url) window.open(it.url, '_blank', 'noopener');
@@ -1774,6 +1822,17 @@
       if (S.tmenu) trackerMenuKey(e);
       else if (e.target.dataset && e.target.dataset.role === 'grip') gripKey(e);
     });
+    // Clicks inside the panel reach the page with the panel as their target (shadow DOM).
+    document.addEventListener('pointerdown', e => {
+      if (e.target === host) return;
+      if (S.pop) setPop(null);
+      if (S.tmenu) setTrackerMenu(false);
+    }, true);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || e.target === host || PS.picker.active()) return;
+      if (S.pop) setPop(null);
+      if (S.tmenu) setTrackerMenu(false);
+    }, true);
     // Keep the site's keyboard shortcuts from firing while typing in the panel.
     for (const type of ['keydown', 'keyup', 'keypress']) {
       root.addEventListener(type, e => {
@@ -1858,7 +1917,8 @@
     newTracker: () => startWizard(null),
     editTracker: () => current() && startWizard(current()),
     // What the guide's "Try it" steps check.
-    state: () => ({ open: S.open, view: S.view, recipeId: S.recipeId, colFilters: { ...S.colFilters }, filter: S.filter, pageMode: S.pageMode }),
+    state: () => ({ open: S.open, collapsed: S.collapsed, view: S.view, recipeId: S.recipeId, colFilters: { ...S.colFilters }, filter: S.filter, pageMode: S.pageMode }),
+    expand: () => S.open && S.collapsed && expand(),
     toggle: () => (S.open ? hide() : show()),
     isOpen: () => S.open,
     // Coalesced refresh after collection or storage changes.

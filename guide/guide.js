@@ -70,15 +70,17 @@
     await PS.store.setUI({ layout: 'dock', open: { [location.host]: true }, active: { [location.host]: RECIPE_ID } });
   }
 
+  // Only the playground's own keys are read and removed (the real trackers can hold a lot of data).
   async function reset() {
-    const all = await chrome.storage.local.get(null);
-    await chrome.storage.local.remove(Object.keys(all).filter(k => k.startsWith('ps-guide:')));
+    const ids = Object.keys(await PS.store.getRecipes());
+    await chrome.storage.local.remove([PS.store.RECIPES, PS.store.UI, ...ids.map(PS.store.itemsKey)]);
     localStorage.removeItem(PROGRESS);
     location.reload();
   }
 
   async function openPanel() {
     if (!PS.panel.isOpen()) await PS.panel.show();
+    PS.panel.expand(); // from the minimised badge, if it was minimised
   }
 
   // Which Try-it steps are done, read from the playground's own storage and the panel.
@@ -122,7 +124,8 @@
     if (exBtn) {
       await openPanel();
       const ok = PS.panel.applyFilter(exBtn.dataset.col, exBtn.dataset.v);
-      if (!ok) toast(`The playground tracker has no ${exBtn.dataset.col} column any more. Reset the playground to get it back.`);
+      if (!ok && PS.panel.state().view === 'wizard') toast('Save or cancel the tracker editor first, then try the example again.');
+      else if (!ok) toast(`The playground tracker has no ${exBtn.dataset.col} column any more. Reset the playground to get it back.`);
       return;
     }
     const act = e.target.closest('[data-act]') && e.target.closest('[data-act]').dataset.act;
@@ -131,8 +134,9 @@
       PS.panel.newTracker();
     } else if (act === 'fillfilter') {
       await openPanel();
-      PS.panel.applyFilter('Rating', '>3.5');
-      PS.panel.applyFilter('Readers', '>200');
+      if (!PS.panel.applyFilter('Rating', '>3.5') || !PS.panel.applyFilter('Readers', '>200')) {
+        toast(PS.panel.state().view === 'wizard' ? 'Save or cancel the tracker editor first.' : 'Reset the playground to get its Rating and Readers columns back.');
+      }
     } else if (act === 'edittracker') {
       await openPanel();
       PS.panel.editTracker();
