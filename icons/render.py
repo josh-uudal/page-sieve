@@ -10,7 +10,7 @@ import pathlib
 from PIL import Image, ImageChops, ImageDraw
 
 HERE = pathlib.Path(__file__).resolve().parent
-INK, BLUE, WHITE = (27, 28, 31, 255), (44, 75, 209, 255), (255, 255, 255, 255)
+INK, CORAL, WHITE = (76, 30, 79, 255), (250, 126, 97, 255), (255, 255, 255, 255)  # plum, coral (content/theme.js)
 SS = 8  # supersampling factor
 
 # icon.svg (48 and 128 px) and icon-small.svg (16 px: whole-pixel strokes, simpler mesh)
@@ -54,7 +54,7 @@ def render(spec, size):
     a, b, w = spec['handle']
     line([a, b], w)
     circle(spec['ring'], fill=WHITE)
-    circle(spec['r'], fill=BLUE)
+    circle(spec['r'], fill=CORAL)
 
     # mesh, kept inside the rim
     mesh = Image.new('RGBA', img.size, (0, 0, 0, 0))

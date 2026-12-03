@@ -1,0 +1,43 @@
+# Changelog
+
+## [Unreleased]
+
+### Added
+- The guide shows the installed version at the bottom.
+- A docked view: the panel can sit full height on the right side of the window and push the page over,
+  instead of floating on top of it. Switch with the View button; drag its left edge to resize.
+- A guide & playground page (⋯ → Guide, or right-click the toolbar icon): read on one side, try every
+  example on a sample catalog on the other. It keeps its own data, so your trackers are never touched.
+- Star ratings and other icons with no text (the value only in their tooltip) can now be picked.
+- Dates written month-day-year with dashes (10-18-2025) are read as dates.
+
+### Changed
+- New look: a plum and coral colour scheme in light and dark, with Fraunces and Instrument Sans fonts.
+  All text meets the WCAG AA contrast level.
+- A calmer list: the status sits under the tracker name with a Collecting dot you can click to pause,
+  column filters show only when you click Filter, and active filters stay visible as removable chips.
+- "Page: Off / Dim / Hide" is now one On page button, and minimising moved into the View button.
+- The toolbar icon and the on-page picking highlights use the new colours.
+
+### Fixed
+- Saving a new tracker on a site that already has one now shows the new tracker straight away, instead
+  of the old one. Clicking Save twice no longer makes two trackers.
+- AO3's rating, warning, category and completion icons are read on every work, not just on works
+  that match the one you picked.
+- A stat no longer shows up in the wrong column when a card is missing an earlier stat (a series
+  with no rating yet).
+
+### Removed
+- The help view inside the panel, replaced by the guide page.
+
+## [0.1.0] - 2026-10-18
+
+### Added
+- First version: pick a card and its fields on any catalog page, then collect items into one
+  sortable, filterable list as you browse.
+- Filters on numbers, dates and text, derived columns, and filters applied to the page itself.
+- Details read from the data the page already loaded, and infinite-scroll pages followed as they load.
+- CSV and JSON export.
+
+[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/josh-uudal/page-sieve/releases/tag/v0.1.0
