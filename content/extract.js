@@ -23,15 +23,58 @@
     return a.href.split('#')[0];
   }
 
-  // Link that identifies the item: the link around/inside `el`, as long as it belongs to this card.
-  function linkOf(el, card) {
+  // The tracker's cards and how many of them carry each link, worked out once while item() runs over every
+  // card in a row, and again as soon as that is over or the number of cards changed.
+  let pass = null;
+  function cardsFor(sel) {
+    if (!pass) {
+      pass = new Map();
+      queueMicrotask(() => (pass = null));
+    }
+    let p = pass.get(sel);
+    if (!p || document.querySelectorAll(sel).length !== p.found) {
+      p = { cards: PS.sel.findCards(sel), found: document.querySelectorAll(sel).length, count: new Map() };
+      pass.set(sel, p);
+    }
+    return p;
+  }
+
+  // A link most of the tracker's cards carry (AO3's "Symbols key" help link around every rating icon) says
+  // nothing about this item. One found in a few places (the same work listed twice, or linked from a
+  // sidebar) still names it.
+  function shared(a, cardSel) {
+    if (!cardSel) return false;
+    let p;
+    try {
+      p = cardsFor(cardSel);
+    } catch {
+      return false;
+    }
+    if (p.cards.length < 2) return false;
+    const h = a.getAttribute('href');
+    if (!p.count.has(h)) {
+      let n = 0;
+      try {
+        const q = `a[href="${CSS.escape(h)}"]`;
+        for (const c of p.cards) if (c.closest(q) || c.querySelector(q)) n++;
+      } catch {}
+      p.count.set(h, n);
+    }
+    const n = p.count.get(h);
+    return n >= 2 && n * 2 > p.cards.length;
+  }
+  const own = (a, cardSel) => (shared(a, cardSel) ? null : hrefOf(a));
+
+  // Link that identifies the item: the link around/inside `el` that belongs to this card and isn't one most
+  // cards carry (`cardSel` finds the tracker's cards; without it, any link of the card).
+  function linkOf(el, card, cardSel) {
     const around = el.closest('a[href]');
     if (around && (card.contains(around) || around.contains(card))) {
-      const h = hrefOf(around);
+      const h = own(around, cardSel);
       if (h) return h;
     }
     for (const a of el.querySelectorAll('a[href]')) {
-      const h = hrefOf(a);
+      const h = own(a, cardSel);
       if (h) return h;
     }
     return null;
@@ -108,7 +151,7 @@
     const text = recipe.fields.filter(f => f.attr !== 'src' && isPicked(f));
     const first = text.find(f => f.key) || text[0];
     const firstEl = first && PS.sel.resolve(card, first.sel);
-    const url = (firstEl && linkOf(firstEl, card)) || linkOf(card, card);
+    const url = (firstEl && linkOf(firstEl, card, recipe.card)) || linkOf(card, card, recipe.card);
     const key = url || (first && values[first.name] && values[first.name].text);
     if (!key) return null;
     return { key, url, values, sourcePage: location.href };

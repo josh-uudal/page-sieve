@@ -106,6 +106,36 @@
         test('hovering an icon in the square snaps to the whole work', () => eq(PS.sel.snapToCard(works[2].querySelector('span.category')) === works[2], true));
         test('finds all 8 works', () => eq(t.cards.length, 8));
         test('one item per work (keyed by the title link)', () => eq(new Set(t.items.map(i => i.key)).size, 8));
+        // Every icon in the square sits in the same "Symbols key" help link: picked first, it must not key the works.
+        const symFirst = track(works[0].querySelector('span.rating'), [
+          ['Rating', works[0].querySelector('span.rating')],
+          ['Title', works[0].querySelector('h4.heading a')],
+        ]);
+        test('an icon picked first: still one item per work, keyed by the work link', () =>
+          eq(symFirst.items.map(i => new URL(i.key).pathname), works.map(w => w.querySelector('h4.heading a').getAttribute('href'))));
+        // A work's own link found in a few places (the same work listed twice, or linked from a sidebar) still
+        // names it: only a link most of the works carry, like the Symbols key, is passed over.
+        const twin = works[0].cloneNode(true);
+        works[0].parentElement.appendChild(twin);
+        const aside = document.createElement('a');
+        aside.setAttribute('href', works[1].querySelector('h4.heading a').getAttribute('href'));
+        aside.textContent = 'In a sidebar';
+        document.body.appendChild(aside);
+        let twice, twiceSym;
+        try {
+          twice = track(works[0].querySelector('span.rating'), [['Title', works[0].querySelector('h4.heading a')]]);
+          twiceSym = track(works[0].querySelector('span.rating'), [
+            ['Rating', works[0].querySelector('span.rating')],
+            ['Title', works[0].querySelector('h4.heading a')],
+          ]);
+        } finally {
+          twin.remove();
+          aside.remove();
+        }
+        const twiceWant = [...works, twin].map(w => w.querySelector('h4.heading a').getAttribute('href'));
+        test('a work listed twice, another linked from a sidebar: each keyed by its own link', () =>
+          eq(twice.items.map(i => new URL(i.key).pathname), twiceWant));
+        test('…and the same with an icon picked first', () => eq(twiceSym.items.map(i => new URL(i.key).pathname), twiceWant));
         test('rating icon: every work, not just ones rated like the picked one', () => eq(t.raw('Rating'),
           ['Teen And Up Audiences', 'Explicit', 'General Audiences', 'Mature', 'Not Rated', 'Teen And Up Audiences', 'General Audiences', 'Explicit']));
         test('warnings icon', () => eq(t.raw('Warnings'), ['No Archive Warnings Apply', 'Creator Chose Not To Use Archive Warnings', 'No Archive Warnings Apply',

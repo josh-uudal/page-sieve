@@ -30,6 +30,8 @@
   that match the one you picked.
 - A stat no longer shows up in the wrong column when a card is missing an earlier stat (a series
   with no rating yet).
+- On AO3, picking a rating or other icon as the first field no longer collects just one work per
+  search: the "Symbols key" link around every icon is no longer taken for the work's own link.
 
 ### Removed
 - The help view inside the panel, replaced by the guide page.
