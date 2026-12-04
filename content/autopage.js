@@ -20,6 +20,14 @@
   let herePage = 0; // the page number to report if the run stops on this page
   let active = -1; // the generation of the loop running in this document
   let counted = 0; // PS.app.docAdded[tracker] when a page in this document was last counted
+  // What the run is doing right now, for the panel's live line and countdown (not saved: each page starts
+  // with "collect"): collect | check (catch-up) | wait | skip | open | more, the page it is about,
+  // and for wait/skip when the wait ends.
+  let step = null;
+  function stepTo(what, page, ms) {
+    step = { what, page, until: ms ? Date.now() + ms : 0 };
+    changed();
+  }
 
   const clamp = n => {
     const v = Math.round(Number(n));
@@ -88,6 +96,7 @@
   function quit() {
     gen++;
     wakeAll();
+    step = null;
     if (state) {
       state = null;
       changed();
@@ -146,6 +155,7 @@
   async function end(reason, page) {
     gen++;
     wakeAll();
+    step = null;
     if (!state || state.ended) return;
     state.ended = { reason, pages: state.done, added: state.added, page: Math.max(1, page || herePage || state.pageNo) };
     state.expect = null;
@@ -159,6 +169,7 @@
 
   // Follows an address, unless the run stopped or was replaced while its state was being saved.
   async function go(url, g, st) {
+    stepTo('open', P.pageOf(url) ?? (st.mode === 'scroll' ? null : st.pageNo + 1));
     st.expect = url;
     st.turned++;
     await save(st);
@@ -182,6 +193,7 @@
       const pg = P.pageOf(href) ?? (st.catchUp ? 1 : null);
       herePage = st.mode === 'scroll' ? st.pageNo + 1 : pg ?? (st.skip > 0 ? st.pageNo : st.pageNo + 1);
 
+      stepTo(st.catchUp ? 'check' : 'collect', herePage);
       await until(() => collected(r), st.wait, g);
       if (!ok()) return;
       const verdict = P.pageVerdict(stats(r).cards, document.title + ' ' + (document.body ? document.body.innerText : '').slice(0, 2000));
@@ -189,12 +201,17 @@
 
       if (st.skip > 0) {
         // Continue: a page or load already counted last time. Not counted again, but not rushed either.
-        await sleep(st.skipLoads ? gapOf(st) : pauseOf(st));
+        const ms = st.skipLoads ? gapOf(st) : pauseOf(st);
+        stepTo('skip', herePage, ms);
+        await sleep(ms);
         if (!ok()) return;
         st.skip--;
         counted = docAdded(r);
       } else {
-        await sleep(pauseOf(st));
+        const ms = pauseOf(st);
+        // The last page still waits (the site sees the same pace), but nothing opens after it.
+        stepTo('wait', st.catchUp || st.done + 1 < st.total ? herePage + 1 : null, ms);
+        await sleep(ms);
         if (!ok()) return;
         const now = docAdded(r);
         const fresh = now - counted;
@@ -227,6 +244,7 @@
         st.expect = href; // in case scrolling makes the site load another address
         await save(st);
         if (!ok()) return;
+        stepTo('more', st.pageNo + 1);
         const grew = await scrollMore(r, g);
         if (!ok()) return;
         st.expect = null;
@@ -247,6 +265,7 @@
       st.turned++;
       await save(st);
       if (!ok()) return;
+      stepTo(next.how === 'more' ? 'more' : 'open', st.pageNo + 1);
       next.el.click();
       const moved = await until(
         () => location.href !== href || (next.how === 'more' ? cardsOf(r).length > before.length : keyOf(cardsOf(r)[0], r) !== first),
@@ -354,7 +373,8 @@
   function status() {
     if (!state) return null;
     if (state.ended) return { running: false, ...state.ended };
-    return { running: true, done: state.done, total: state.total, added: state.added, catchUp: !!state.catchUp };
+    return { running: true, done: state.done, total: state.total, added: state.added, catchUp: !!state.catchUp,
+      step, startedAt: state.startedAt };
   }
 
   function dismiss() {

@@ -194,6 +194,10 @@
         await AP().start('t1', 3, { pace: [1500, 1500], wait: 1500 });
         await sleep(200);
         check('Stop: running before Stop', status() && status().running === true, status());
+        const w = status();
+        check('Timer: in the pause, the step is "wait" for page 2, with when it ends',
+          w && w.step && w.step.what === 'wait' && w.step.page === 2 && w.step.until > Date.now() && w.step.until <= Date.now() + 1500, w);
+        check('Timer: the run says when it started', w && w.startedAt <= Date.now() && w.startedAt > Date.now() - 5000, w);
         await AP().stop();
         check('Stop: ended at once', same(pick(status(), ['running', 'reason', 'page']), { running: false, reason: 'stop', page: 1 }), status());
         await sleep(2000);
@@ -440,11 +444,12 @@
         st.click();
         let seen = null;
         const running = await until(() => {
-          if (!/Turning pages · 1 of 2/.test(liveText())) return false;
+          if (!/ · 1 of 2 · /.test(liveText())) return false;
           seen = { stop: !!$p('.live .btn[data-act=turnstop]'), pill: $p('.pill').textContent.trim(), on: turnBtn().classList.contains('on') };
           return true;
         });
-        check('Status: ▶ Turning pages · 1 of 2', running && /^▶︎? Turning pages · 1 of 2 · \+\d+ new/.test(liveText()), liveText());
+        check('Status: ▶ <what it is doing> · 1 of 2 · +N new · <time so far>',
+          running && /^▶︎? (Collecting page 2|Opening page 2|Finishing in \d+ s) · 1 of 2 · \+\d+ new · \d+:\d\d/.test(liveText()), liveText());
         check('Status: with Stop, the badge shows 1/2', seen && seen.stop && seen.pill === '1/2', seen);
         const done = await until(() => /^Done · 2 pages · \+24 new/.test(liveText()));
         check('Status: Done · 2 pages · +24 new', done, liveText());
