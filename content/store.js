@@ -6,7 +6,7 @@
 //                     (insertion order = discovery order; seenAt = when these values were captured, so
 //                     "3 days ago" is measured from then)
 //                     removed items stay as { key, removed: true }; "Clear list" wipes those too
-//   ps:ui             { open: {host: bool}, active: {host: id}, pos, size, collapsed, turnPages }
+//   ps:ui             { open: {host: bool}, active: {host: id}, pos, size, collapsed, turnPages, colWidths: {trackerId: {column: px}} }
 //   ps:run:<tabId>    in chrome.storage.session: that tab's turning-pages run (content/autopage.js)
 //   Keys start with "ps:" — or with window.__PS_STORE_PREFIX when a page sets it before this script
 //   (the guide's playground uses "ps-guide:", so it never touches the real trackers).

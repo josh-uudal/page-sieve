@@ -199,6 +199,14 @@
     .tw th[data-sort]:hover, .tw th.sorted { color: var(--fg); }
     .tw th .arr { display: inline-block; vertical-align: -2px; margin-left: 3px; color: var(--acc); }
     .tw th .arr .i { width: 13px; height: 13px; stroke-width: 2; }
+    /* column widths: drag the edge of a column's name (double-click it to go back to the automatic width) */
+    .tw tr.names th { position: relative; }
+    .cg { position: absolute; right: -4px; top: 0; bottom: 0; width: 8px; z-index: 1; cursor: col-resize; touch-action: none; }
+    .cg::after { content: ""; position: absolute; left: 3px; top: 25%; bottom: 25%; width: 2px; border-radius: 1px;
+      background: var(--line); opacity: 0; transition: opacity .12s, background .12s; }
+    .tw tr.names th:hover .cg::after { opacity: 1; }
+    .cg:hover::after, .cg:focus-visible::after, .cg.on::after { opacity: 1; background: var(--acc); }
+    .cg:focus-visible { outline: none; }
     .tw tr.hint th { padding: 7px 16px 2px; font-weight: 400; color: var(--mut); white-space: normal; cursor: default; }
     .tw tr.hint code { color: var(--fg); }
     .tw tr.flt th { padding: 4px 3px 8px; font-weight: 400; box-shadow: inset 0 -1px var(--line); }
@@ -423,8 +431,81 @@
       S.colFilters = { ...(saved.cols || {}) };
       S.filter = saved.global || '';
       S.pageMode = (ui.pageMode && ui.pageMode[S.recipeId]) || 'off';
+      S.colW = { ...((ui.colWidths && ui.colWidths[S.recipeId]) || {}) };
       S.filtersFor = S.recipeId;
     }
+  }
+
+  // ---------- column widths ----------
+
+  // Columns given a width (by dragging the edge of their name) keep it in the header, the filter row and
+  // every row; the others share what is left. Saved per tracker, by column name.
+  function applyWidths() {
+    let st = root.querySelector('style.colw');
+    if (!st) {
+      st = document.createElement('style');
+      st.className = 'colw';
+      root.appendChild(st);
+    }
+    const r = current();
+    st.textContent = (r ? orderedCols(r) : [])
+      .map((f, i) => {
+        const w = S.colW && S.colW[f.name];
+        const n = i + 1;
+        return w ? `.tw tr.names > :nth-child(${n}), .tw tr.flt > :nth-child(${n}), .tw tbody td:nth-child(${n}) { width: ${w}px; min-width: ${w}px; max-width: ${w}px; }` : '';
+      })
+      .join(' ');
+  }
+  function setColWidth(col, w) {
+    S.colW = S.colW || {};
+    if (w == null) delete S.colW[col];
+    else S.colW[col] = Math.round(Math.max(48, Math.min(800, w)));
+    applyWidths();
+  }
+  async function saveWidths() {
+    const id = S.recipeId;
+    const ui = await PS.store.getUI();
+    await PS.store.setUI({ colWidths: { ...(ui.colWidths || {}), [id]: { ...(S.colW || {}) } } });
+  }
+  const colGrip = col => panel.querySelector(`tr.names th[data-sort="${CSS.escape(col)}"] .cg`);
+
+  function onColGripDown(e) {
+    const g = e.target.closest('.cg');
+    if (!g || e.button !== 0) return;
+    e.preventDefault();
+    const col = g.dataset.col;
+    const x0 = e.clientX;
+    const w0 = g.parentElement.getBoundingClientRect().width;
+    let moved = false;
+    g.classList.add('on');
+    const move = ev => {
+      if (!moved && Math.abs(ev.clientX - x0) < 3) return;
+      moved = true;
+      setColWidth(col, w0 + ev.clientX - x0);
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', up, true);
+      colGrip(col)?.classList.remove('on');
+      if (!moved) return;
+      // The click that ends the drag lands on the column's name: it must not sort.
+      S.noSort = true;
+      setTimeout(() => (S.noSort = false), 0);
+      saveWidths();
+    };
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', up, true);
+  }
+  function onColGripKey(e) {
+    const g = e.target.closest && e.target.closest('.cg');
+    if (!g || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return false;
+    e.preventDefault();
+    const step = (e.shiftKey ? 64 : 16) * (e.key === 'ArrowRight' ? 1 : -1);
+    setColWidth(g.dataset.col, g.parentElement.getBoundingClientRect().width + step);
+    saveWidths();
+    return true;
   }
 
   async function savePageMode() {
@@ -907,18 +988,24 @@
           .join('') + '<button class="link" data-act="clearf">Clear</button>'
       : '';
 
-    // Header names + sort arrows (updated in place so the filter inputs keep focus).
+    // Header names + sort arrows (updated in place so the filter inputs keep focus), each with the edge
+    // that sets its width.
+    const gripFocus = root.activeElement && root.activeElement.matches && root.activeElement.matches('.cg') && root.activeElement.dataset.col;
     for (const th of panel.querySelectorAll('th[data-sort]')) {
       const name = th.dataset.sort;
       const sorted = S.sort.col === name && S.sort.dir;
       const arr = sorted ? `<span class="arr">${icon(S.sort.dir > 0 ? 'up' : 'down')}</span>` : '';
-      th.innerHTML = esc(name) + arr;
+      th.innerHTML = esc(name) + arr +
+        `<span class="cg" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${esc(name)} column width"
+          title="Drag to resize · double-click for the automatic width" data-col="${esc(name)}"></span>`;
       const calc = r.fields.find(f => f.name === name && PS.extract.isCalc(f));
       th.title = `Sort by ${name} (${kinds[name] || 'text'})` + (calc ? `
 = ${calc.formula}` : '');
       th.classList.toggle('sorted', !!sorted);
       th.classList.toggle('num', kinds[name] === 'number');
     }
+    if (gripFocus) colGrip(gripFocus)?.focus();
+    applyWidths();
     for (const inp of panel.querySelectorAll('input[data-role=cf]')) {
       const k = kinds[inp.dataset.col];
       const err = S.errors[inp.dataset.col];
@@ -1617,6 +1704,8 @@
   // ---------- events ----------
 
   async function onClick(e) {
+    // A click on a column's edge (or the one that ends dragging it) only sets its width.
+    if (S.noSort || e.target.closest('.cg')) return;
     const t = e.target.closest('[data-act], th[data-sort], tr.row');
     const act = t && t.dataset.act;
     // The line saying how the last turning-pages run ended goes away with the next click on a control.
@@ -2032,7 +2121,15 @@
     root.addEventListener('change', onChange);
     root.addEventListener('pointerdown', onDragStart);
     root.addEventListener('pointerdown', onGripDown);
+    root.addEventListener('pointerdown', onColGripDown);
+    root.addEventListener('dblclick', e => {
+      const g = e.target.closest('.cg');
+      if (!g) return;
+      setColWidth(g.dataset.col, null);
+      saveWidths();
+    });
     root.addEventListener('keydown', e => {
+      if (onColGripKey(e)) return;
       if (S.pop && e.key === 'Escape') {
         e.preventDefault();
         return setPop(null, true);

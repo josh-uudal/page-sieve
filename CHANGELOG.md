@@ -6,6 +6,10 @@
 - Turn pages: set a number of pages and Page Sieve turns them for you, a few seconds apart, and can
   continue where it stopped last time. If it can't find the Next link, point at it once and the tracker
   remembers it.
+  While it runs, the status line says what it is doing (collecting a page, counting down to the next
+  one, opening it) and how long the run has taken.
+- Columns in the list can be resized: drag the edge of a column's name, or use the arrow keys on it.
+  Double-click the edge to go back to the automatic width. Widths are kept for each tracker.
 - The guide shows the installed version at the bottom.
 - A docked view: the panel can sit full height on the right side of the window and push the page over,
   instead of floating on top of it. Switch with the View button; drag its left edge to resize.
