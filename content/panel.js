@@ -637,10 +637,53 @@
 
   // How far a run got: "4 of 10 · +87 new" (or "Catching up · …").
   const runProgress = run => `${run.catchUp ? 'Catching up' : `${run.done} of ${run.total}`} · <span class="new">+${run.added} new</span>`;
+  // What the run is doing this second: "Collecting page 4", "Next page in 6 s", "Opening page 5"…
+  function stepText(run) {
+    const s = run.step;
+    if (!s) return 'Turning pages';
+    const n = s.page ? ` ${s.page}` : '';
+    const left = Math.max(0, Math.ceil((s.until - Date.now()) / 1000));
+    switch (s.what) {
+      case 'collect': return `Collecting page${n}`;
+      case 'check': return `Checking page${n} for updates`;
+      case 'wait': return s.page == null ? `Finishing in ${left} s` : `Next page in ${left} s`;
+      case 'skip': return `Skipping ahead in ${left} s`;
+      case 'open': return `Opening page${n}`;
+      case 'more': return 'Loading more';
+      default: return 'Turning pages';
+    }
+  }
+  // How long the run has been going: 0:42, 12:05, 1:02:05.
+  function elapsed(run) {
+    const t = Math.max(0, Math.floor((Date.now() - (run.startedAt || Date.now())) / 1000));
+    const h = Math.floor(t / 3600);
+    const m = Math.floor(t / 60) % 60;
+    const sec = String(t % 60).padStart(2, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+  }
+  // The countdown and the time so far move every second while a run goes and the panel shows it.
+  let ticker = 0;
+  function tick(on) {
+    if (on && !ticker) {
+      ticker = setInterval(() => {
+        const run = runStatus();
+        const box = S.open && panel.querySelector('.live');
+        if (!run || !run.running || !box) return tick(false);
+        const st = box.querySelector('.stp');
+        const el = box.querySelector('.el');
+        if (st) st.textContent = stepText(run);
+        if (el) el.textContent = elapsed(run);
+      }, 1000);
+    } else if (!on && ticker) {
+      clearInterval(ticker);
+      ticker = 0;
+    }
+  }
   // The header's line while a run goes (with Stop) or after it ended (until the next click in the panel).
   function runLine(run) {
     if (run.running) {
-      return `<span><b><span class="go" aria-hidden="true">▶&#xFE0E;</span> Turning pages</b> · ${runProgress(run)}</span>` +
+      return `<span><b><span class="go" aria-hidden="true">▶&#xFE0E;</span> <span class="stp">${stepText(run)}</span></b> · ${runProgress(run)}` +
+        ` · <span class="el" title="Time so far">${elapsed(run)}</span></span>` +
         '<button class="btn sm" data-act="turnstop">Stop</button>';
     }
     if (run.reason === 'done') {
@@ -804,6 +847,7 @@
     if (!r || !box) return;
     const run = runStatus();
     panel.querySelector('.bar [data-v=turn]')?.classList.toggle('on', !!(run && run.running));
+    tick(!!(run && run.running));
     let html;
     if (run) html = runLine(run);
     else {
