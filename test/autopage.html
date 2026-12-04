@@ -660,6 +660,43 @@
         PSF().picker.stop();
       });
 
+      await scenario('panel: column widths', async () => {
+        setup();
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        await until(() => $p('tr.names .cg'), 3000);
+        const g = $p('tr.names .cg');
+        const col = g.dataset.col;
+        const th = () => $p(`tr.names th[data-sort="${col}"]`);
+        const width = el => el.getBoundingClientRect().width;
+        const savedW = () => (((readLocal('ps:ui') || {}).colWidths || {}).t1 || {})[col];
+        const sortedBefore = th().classList.contains('sorted');
+        const w0 = width(th());
+        const b = g.getBoundingClientRect();
+        const x = b.left + b.width / 2;
+        const y = b.top + b.height / 2;
+        const PE = W().PointerEvent;
+        g.dispatchEvent(new PE('pointerdown', { bubbles: true, composed: true, button: 0, clientX: x, clientY: y }));
+        W().dispatchEvent(new PE('pointermove', { bubbles: true, clientX: x + 60, clientY: y }));
+        W().dispatchEvent(new PE('pointerup', { bubbles: true, clientX: x + 60, clientY: y }));
+        th().click(); // the click that ends a drag lands on the column's name
+        check('Columns: dragging the edge widens the column by the drag', Math.abs(width(th()) - (w0 + 60)) <= 2, [w0, width(th())]);
+        const cell = $p('tbody tr.row td:nth-child(1)');
+        check('Columns: its cells take the same width', cell && Math.abs(width(cell) - width(th())) <= 2, cell && [width(cell), width(th())]);
+        check('Columns: ending the drag does not sort', th().classList.contains('sorted') === sortedBefore, th().className);
+        await until(() => savedW(), 2000);
+        check('Columns: the width is saved for this tracker', Math.abs(savedW() - (w0 + 60)) <= 2, readLocal('ps:ui'));
+        const k = $p(`tr.names th[data-sort="${col}"] .cg`);
+        k.focus();
+        const KE = W().KeyboardEvent;
+        k.dispatchEvent(new KE('keydown', { key: 'ArrowRight', bubbles: true, composed: true }));
+        check('Columns: arrow keys on the edge resize by 16 px', Math.abs(width(th()) - (w0 + 76)) <= 2, [w0, width(th())]);
+        const ME = W().MouseEvent;
+        $p(`tr.names th[data-sort="${col}"] .cg`).dispatchEvent(new ME('dblclick', { bubbles: true, composed: true }));
+        await until(() => !savedW(), 2000);
+        check('Columns: double-click goes back to the automatic width', !savedW() && Math.abs(width(th()) - w0) <= 2, [w0, width(th()), readLocal('ps:ui')]);
+      });
+
       const out = document.getElementById('out');
       let fails = 0;
       for (const [name, ok, msg] of results) {
