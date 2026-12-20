@@ -2076,7 +2076,7 @@
     // Invisible until placeInitial() puts it in its spot: laid out (so it can be measured) but not shown.
     host.setAttribute('style', 'all:initial;position:fixed;z-index:2147483647;top:80px;left:0;display:block;visibility:hidden;');
     root = host.attachShadow({ mode: 'open' });
-    PS.fonts.load(path => chrome.runtime.getURL(path));
+    PS.fonts.load(PS.fonts.viaBackground);
     root.innerHTML = `<style>${STYLE}</style><div class="panel"></div><button class="pill" data-act="expand"></button>
       <div class="dgrip" role="separator" aria-orientation="vertical" aria-label="Panel width" tabindex="0"
         aria-valuemin="${PS.layout.MIN_DOCK}" title="Drag to resize (or ← →)"></div>`;
@@ -2260,6 +2260,13 @@
     expand: () => S.open && S.collapsed && expand(),
     toggle: () => (S.open ? hide() : show()),
     isOpen: () => S.open,
+    // The extension was reloaded or removed while this page stayed open: this copy can't reach it any more,
+    // so it takes away its panel and the docked margin (a copy opened after the reload starts clean).
+    teardown() {
+      setPush(0);
+      host?.remove();
+      S.open = false;
+    },
     // A turning-pages run started, moved on or ended (autopage.js): redraw the header line and the badge.
     runChanged() {
       if (!S.built || !S.open || S.view !== 'list') return;

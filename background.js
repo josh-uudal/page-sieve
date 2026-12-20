@@ -62,6 +62,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.type === 'ps:guide') openGuide(sender.tab);
   // A page asks which tab it is in, to keep its turning-pages run for that tab.
   if (msg && msg.type === 'ps:tab') sendResponse(sender.tab ? sender.tab.id : null);
+  // The panel's fonts, as base64: only the bundled font files, never another path.
+  if (msg && msg.type === 'ps:font' && /^fonts\/[\w-]+\.woff2$/.test(msg.path)) {
+    fetch(chrome.runtime.getURL(msg.path))
+      .then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then(buf => {
+        const bytes = new Uint8Array(buf);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        sendResponse(btoa(bin));
+      })
+      .catch(() => sendResponse(null));
+    return true; // answers after the fetch
+  }
 });
 
 // Content scripts keep a turning-pages run in session storage, which is closed to them by default.

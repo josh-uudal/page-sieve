@@ -3,18 +3,19 @@
 // A font that fails to load (site CSP, missing file) just leaves the fallback stack in place.
 (function (PS) {
   const FACES = [
-    ['PS Display', 'fonts/Fraunces-latin-opsz.woff2', '100 900'],
+    ['PS Display', 'fonts/Literata-latin-wght.woff2', '400 900'],
     ['PS Sans', 'fonts/InstrumentSans-latin-wght.woff2', '400 700'],
   ];
   let loading = null;
 
-  // urlFor turns a path inside the extension into a URL (chrome.runtime.getURL in the extension).
-  function load(urlFor) {
+  // sourceFor turns a path inside the extension into a URL, or into the file's bytes (an ArrayBuffer, or a promise of one).
+  function load(sourceFor) {
     if (loading) return loading;
     loading = Promise.all(
       FACES.map(async ([family, path, weight]) => {
         try {
-          const face = new FontFace(family, `url("${urlFor(path)}") format("woff2")`, { weight, display: 'swap' });
+          const src = await sourceFor(path);
+          const face = new FontFace(family, typeof src === 'string' ? `url("${src}") format("woff2")` : src, { weight, display: 'swap' });
           document.fonts.add(face);
           await face.load();
         } catch {}
@@ -23,5 +24,13 @@
     return loading;
   }
 
-  PS.fonts = { load };
+  // On web pages the bytes come through the background: the font files aren't web-accessible, so a site
+  // can't request them to find out the extension is installed.
+  async function viaBackground(path) {
+    const b64 = await chrome.runtime.sendMessage({ type: 'ps:font', path });
+    if (!b64) throw new Error('font not sent');
+    return Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+  }
+
+  PS.fonts = { load, viaBackground };
 })(window.__PS);

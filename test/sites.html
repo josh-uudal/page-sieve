@@ -136,6 +136,18 @@
         test('a work listed twice, another linked from a sidebar: each keyed by its own link', () =>
           eq(twice.items.map(i => new URL(i.key).pathname), twiceWant));
         test('…and the same with an icon picked first', () => eq(twiceSym.items.map(i => new URL(i.key).pathname), twiceWant));
+        // The same tracker on a search with one result: no other works to compare with, so the Symbols key around
+        // the icon must be told apart within the one work (it sits around each of its four icons).
+        const rest = works.slice(1);
+        const marks = rest.map(w => { const c = document.createComment(''); w.replaceWith(c); return c; });
+        let alone;
+        try {
+          alone = PS.sel.findCards(symFirst.card).map(c => PS.extract.item(c, { card: symFirst.card, fields: symFirst.fields }));
+        } finally {
+          marks.forEach((c, i) => c.replaceWith(rest[i]));
+        }
+        test('a one-result search with an icon picked first: keyed by the work link', () =>
+          eq(alone.map(i => i && new URL(i.key).pathname), [works[0].querySelector('h4.heading a').getAttribute('href')]));
         test('rating icon: every work, not just ones rated like the picked one', () => eq(t.raw('Rating'),
           ['Teen And Up Audiences', 'Explicit', 'General Audiences', 'Mature', 'Not Rated', 'Teen And Up Audiences', 'General Audiences', 'Explicit']));
         test('warnings icon', () => eq(t.raw('Warnings'), ['No Archive Warnings Apply', 'Creator Chose Not To Use Archive Warnings', 'No Archive Warnings Apply',

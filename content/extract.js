@@ -65,11 +65,24 @@
   }
   const own = (a, cardSel) => (shared(a, cardSel) ? null : hrefOf(a));
 
+  // With the only card on the page (a search with one result) there are no others to compare with: a link
+  // found more than once inside the card (the Symbols key around each of AO3's four icons) is passed over
+  // for the card's first link. Where a cover and a title share the work's link, that first link is it anyway.
+  function repeatedInLone(a, card, cardSel) {
+    if (!cardSel) return false;
+    try {
+      if (cardsFor(cardSel).cards.length !== 1) return false;
+      return card.querySelectorAll(`a[href="${CSS.escape(a.getAttribute('href'))}"]`).length > 1;
+    } catch {
+      return false;
+    }
+  }
+
   // Link that identifies the item: the link around/inside `el` that belongs to this card and isn't one most
   // cards carry (`cardSel` finds the tracker's cards; without it, any link of the card).
   function linkOf(el, card, cardSel) {
     const around = el.closest('a[href]');
-    if (around && (card.contains(around) || around.contains(card))) {
+    if (around && (card.contains(around) || around.contains(card)) && !(el !== card && repeatedInLone(around, card, cardSel))) {
       const h = own(around, cardSel);
       if (h) return h;
     }

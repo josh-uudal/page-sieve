@@ -16,9 +16,6 @@
       "description": "Show or hide the tracker panel"
     }
   },
-  "web_accessible_resources": [
-    { "resources": ["fonts/*.woff2"], "matches": ["http://*/*", "https://*/*"] }
-  ],
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],

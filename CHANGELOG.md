@@ -19,7 +19,7 @@
 - Dates written month-day-year with dashes (10-18-2025) are read as dates.
 
 ### Changed
-- New look: a plum and coral colour scheme in light and dark, with Fraunces and Instrument Sans fonts.
+- New look: a plum and coral colour scheme in light and dark, with Literata and Instrument Sans fonts.
   All text meets the WCAG AA contrast level.
 - A calmer list: the status sits under the tracker name with a Collecting dot you can click to pause,
   column filters show only when you click Filter, and active filters stay visible as removable chips.
@@ -36,6 +36,9 @@
   with no rating yet).
 - On AO3, picking a rating or other icon as the first field no longer collects just one work per
   search: the "Symbols key" link around every icon is no longer taken for the work's own link.
+  This now also works on a search with only one result.
+- Websites can no longer tell that Page Sieve is installed by asking for its font files.
+- Reloading or updating the extension while the panel is docked no longer leaves the page pushed over.
 
 ### Removed
 - The help view inside the panel, replaced by the guide page.
