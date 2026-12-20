@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
 ### Added
 - Turn pages: set a number of pages and Page Sieve turns them for you, a few seconds apart, and can
   continue where it stopped last time. If it can't find the Next link, point at it once and the tracker
@@ -52,5 +54,6 @@
 - Details read from the data the page already loaded, and infinite-scroll pages followed as they load.
 - CSV and JSON export.
 
-[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/josh-uudal/page-sieve/releases/tag/v0.2.0
 [0.1.0]: https://github.com/josh-uudal/page-sieve/releases/tag/v0.1.0
