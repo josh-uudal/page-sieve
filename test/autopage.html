@@ -35,6 +35,7 @@
       f.addEventListener('load', () => {
         try {
           const l = f.contentWindow.location;
+          if (l.href === 'about:blank') return; // setup() blanking the frame isn't a page the run turned to
           loads.push(l.pathname.split('/').pop() + l.search);
         } catch {}
       });
@@ -57,7 +58,12 @@
       const writeLocal = (k, v) => localStorage.setItem(SHIM + k, JSON.stringify(v));
       const lastRun = () => Object.values((readLocal('ps:runs') || {}).t1 || {})[0] || null;
 
-      function setup(over) {
+      // The frame goes blank first: a fixture page still open there would see the tracker change and collect its
+      // cards again right after they were cleared, so the next run would count them as old (0 new).
+      async function setup(over) {
+        if (f.contentWindow.location.href !== 'about:blank') {
+          await new Promise(r => { f.addEventListener('load', r, { once: true }); f.src = 'about:blank'; });
+        }
         writeLocal('ps:recipes', { t1: { ...TRACKER, ...over } });
         localStorage.removeItem(SHIM + 'ps:items:t1');
         localStorage.removeItem(SHIM + 'ps:runs');
@@ -95,7 +101,7 @@
       }
 
       await scenario('catalog: Turn 3', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         loads.length = 0;
         loads.push('catalog.html?pg=1');
@@ -113,7 +119,7 @@
       });
 
       await scenario('catalog: Turn 10', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         loads.length = 0;
         await AP().start('t1', 10, FAST);
@@ -124,7 +130,7 @@
       });
 
       await scenario('catalog: number is clamped', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=4');
         await AP().start('t1', 99, FAST);
         await until(ended);
@@ -138,7 +144,7 @@
       });
 
       await scenario('catalog: Continue (catch-up stops on page 1)', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await AP().start('t1', 2, FAST);
         await until(ended);
@@ -155,7 +161,7 @@
       });
 
       await scenario('catalog: Continue (catch-up reads on)', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await AP().start('t1', 2, FAST);
         await until(ended);
@@ -171,7 +177,7 @@
 
       // Back on page 1 by its plain address (no page number), as when following the search's own link.
       await scenario('catalog: Continue from the address without a page number', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await AP().start('t1', 2, FAST);
         await until(ended);
@@ -188,7 +194,7 @@
       });
 
       await scenario('catalog: Stop during the pause', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         loads.length = 0;
         await AP().start('t1', 3, { pace: [1500, 1500], wait: 1500 });
@@ -205,7 +211,7 @@
       });
 
       await scenario('catalog: leaving the search', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         loads.length = 0;
         await AP().start('t1', 5, { pace: [400, 400], wait: 1500 });
@@ -225,13 +231,13 @@
       });
 
       await scenario('infinite: scroll mode', async () => {
-        setup();
+        await setup();
         await open('fixtures/infinite.html?poll');
         await AP().start('t1', 3, FAST);
         await until(ended);
         const cards = W().document.querySelectorAll('#grid > article.series-card').length;
         check('Scroll Turn 3: 24 cards, done', cards === 24 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 3, added: 24 }), [cards, status()]);
-        setup();
+        await setup();
         await open('fixtures/infinite.html?poll');
         await AP().start('t1', 10, FAST);
         await until(ended, 15000);
@@ -240,17 +246,17 @@
       });
 
       await scenario('paging: early stops', async () => {
-        setup();
+        await setup();
         await open('fixtures/paging.html?kind=empty&p=1');
         await AP().start('t1', 5, FAST);
         await until(ended);
         check('Empty page 2: no cards', same(pick(status(), ['reason', 'pages', 'page']), { reason: 'nocards', pages: 1, page: 2 }), status());
-        setup();
+        await setup();
         await open('fixtures/paging.html?kind=blocked&p=1');
         await AP().start('t1', 5, FAST);
         await until(ended);
         check('Retry later page: blocked', same(pick(status(), ['reason', 'pages', 'page']), { reason: 'blocked', pages: 1, page: 2 }), [status(), W().location.search, PSF().app.pageStats]);
-        setup();
+        await setup();
         await open('fixtures/paging.html?kind=script');
         loads.length = 0;
         await AP().start('t1', 5, FAST);
@@ -263,7 +269,7 @@
       await scenario('paging: Next addresses with a cursor', async () => {
         const P2 = 'paging.html?kind=cursor&after=x7f2';
         const P3 = 'paging.html?kind=cursor&after=m3q9';
-        setup();
+        await setup();
         await open('fixtures/paging.html?kind=cursor');
         loads.length = 0;
         await AP().start('t1', 3, FAST);
@@ -274,7 +280,7 @@
         const [key] = Object.keys(runs);
         check('Cursor Turn 3: remembered under the search it started on',
           Object.keys(runs).length === 1 && /\?kind=cursor$/.test(key) && /after=m3q9$/.test(runs[key].lastUrl) && runs[key].lastPage === 3, runs);
-        setup();
+        await setup();
         await open('fixtures/paging.html?kind=cursor');
         await AP().start('t1', 2, FAST);
         await until(ended);
@@ -288,7 +294,7 @@
       });
 
       await scenario('paused tracker', async () => {
-        setup({ collecting: false });
+        await setup({ collecting: false });
         await open('fixtures/catalog.html?pg=1', false);
         loads.length = 0;
         await AP().start('t1', 2, FAST);
@@ -305,7 +311,7 @@
             await AP().onPage();
           } catch (e) { threw = threw || String(e); }
         };
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         loads.length = 0;
         const shim = W().chrome;
@@ -315,7 +321,7 @@
         shim.storage.session = session;
         await sleep(800);
         check('No session storage: start and onPage end quietly', threw === null && loads.length === 0 && status() === null, [threw, loads, status()]);
-        setup();
+        await setup();
         sessionStorage.setItem('psshim-tab', 'none'); // the page never learns its tab id
         await open('fixtures/catalog.html?pg=1');
         loads.length = 0;
@@ -328,7 +334,7 @@
       // A Stop, or a new start, that lands while the run is saving after the pause must not turn the page.
       await scenario('catalog: Stop while saving', async () => {
         for (const how of ['stop', 'start']) {
-          setup();
+          await setup();
           await open('fixtures/catalog.html?pg=1');
           loads.length = 0;
           const store = PSF().store;
@@ -351,7 +357,7 @@
       });
 
       await scenario('catalog: back/forward cache', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         loads.length = 0;
         await AP().start('t1', 3, { pace: [800, 800], wait: 1500 });
@@ -367,13 +373,13 @@
       });
 
       await scenario('address changes within the page', async () => {
-        setup();
+        await setup();
         await open('fixtures/infinite.html?poll&addr');
         await AP().start('t1', 3, FAST);
         await until(ended, 8000);
         const cards = W().document.querySelectorAll('#grid > article.series-card').length;
         check('Scroll that updates ?page=: carries on', /page=3/.test(W().location.search) && cards === 24 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 3, added: 24 }), [W().location.search, cards, status()]);
-        setup();
+        await setup();
         await open('fixtures/paging.html?kind=script&push');
         loads.length = 0;
         await AP().start('t1', 5, FAST);
@@ -382,7 +388,7 @@
       });
 
       await scenario('infinite: Continue', async () => {
-        setup();
+        await setup();
         await open('fixtures/infinite.html?poll');
         await AP().start('t1', 2, FAST);
         await until(ended);
@@ -415,7 +421,7 @@
       }
 
       await scenario('panel: Turn pages button', async () => {
-        setup({ pathPattern: '/test/fixtures/catalog.html' });
+        await setup({ pathPattern: '/test/fixtures/catalog.html' });
         await open('fixtures/catalog.html?pg=1');
         await openPanel();
         const b = turnBtn();
@@ -427,7 +433,7 @@
       });
 
       await scenario('panel: Start from the popover', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await openPanel();
         const start = AP().start;
@@ -469,7 +475,7 @@
       });
 
       await scenario('panel: clicks inside popovers', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await openPanel();
         turnBtn().click();
@@ -488,7 +494,7 @@
       });
 
       await scenario('panel: closing the panel stops the run', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await openPanel();
         loads.length = 0;
@@ -501,7 +507,7 @@
       });
 
       await scenario('panel: switching tracker stops the run', async () => {
-        setup();
+        await setup();
         writeLocal('ps:recipes', { ...readLocal('ps:recipes'), t2: { ...TRACKER, id: 't2', name: 'Other', created: 2 } });
         await open('fixtures/catalog.html?pg=1');
         await openPanel();
@@ -520,7 +526,7 @@
       });
 
       await scenario('panel: the popover while a run goes', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await openPanel();
         loads.length = 0;
@@ -539,7 +545,7 @@
       });
 
       await scenario('panel: editing the tracker stops the run', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await openPanel();
         loads.length = 0;
@@ -555,7 +561,7 @@
       });
 
       await scenario('panel: deleting the tracker stops the run', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await openPanel();
         loads.length = 0;
@@ -572,7 +578,7 @@
       });
 
       await scenario('panel: focus when a run ends by itself', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=4'); // the last page: the run ends there with no Next link
         await openPanel();
         await AP().start('t1', 2, { pace: [300, 300], wait: 800 });
@@ -585,7 +591,7 @@
       });
 
       await scenario('panel: a run on a new page is always shown', async () => {
-        setup();
+        await setup();
         writeLocal('ps:ui', { open: { [location.host]: false } }); // as when the panel was closed in another tab
         await open('fixtures/catalog.html?pg=1');
         loads.length = 0;
@@ -597,13 +603,13 @@
       });
 
       await scenario('pages on a site without trackers', async () => {
-        setup();
+        await setup();
         writeLocal('ps:recipes', {});
         sessionStorage.removeItem('psshim-tab-asks');
         await open('fixtures/catalog.html?pg=1', false);
         await sleep(400);
         check('No tracker for this site: the page never asks which tab it is in', !sessionStorage.getItem('psshim-tab-asks'), sessionStorage.getItem('psshim-tab-asks'));
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await until(() => sessionStorage.getItem('psshim-tab-asks'), 2000);
         check('With a tracker: it does', +sessionStorage.getItem('psshim-tab-asks') > 0, sessionStorage.getItem('psshim-tab-asks'));
@@ -614,7 +620,7 @@
 
       await scenario('paging: point at the Next link', async () => {
         const URL = 'fixtures/paging.html?kind=script&label=Onward';
-        setup();
+        await setup();
         await open(URL);
         await AP().start('t1', 5, FAST);
         await until(ended);
@@ -623,7 +629,7 @@
         const btn = W().document.querySelector('#pager button');
         const next = { sel: PSF().sel.pageSelector(btn), text: PSF().values.labelOf(btn) };
         check('Pointed selector: no :nth-of-type, finds the button', !/nth-of-type/.test(next.sel) && [...W().document.querySelectorAll(next.sel)].includes(btn) && next.text === 'Onward', next);
-        setup({ next });
+        await setup({ next });
         await open(URL);
         await AP().start('t1', 5, FAST);
         await until(ended, 8000);
@@ -631,7 +637,7 @@
       });
 
       await scenario('panel: Point at the Next link', async () => {
-        setup();
+        await setup();
         await open('fixtures/paging.html?kind=script&label=Onward');
         await openPanel();
         await AP().start('t1', 5, FAST);
@@ -661,7 +667,7 @@
       });
 
       await scenario('panel: column widths', async () => {
-        setup();
+        await setup();
         await open('fixtures/catalog.html?pg=1');
         await openPanel();
         await until(() => $p('tr.names .cg'), 3000);
@@ -695,6 +701,19 @@
         $p(`tr.names th[data-sort="${col}"] .cg`).dispatchEvent(new ME('dblclick', { bubbles: true, composed: true }));
         await until(() => !savedW(), 2000);
         check('Columns: double-click goes back to the automatic width', !savedW() && Math.abs(width(th()) - w0) <= 2, [w0, width(th()), readLocal('ps:ui')]);
+      });
+
+      await scenario('panel: the extension reloaded while docked', async () => {
+        await setup();
+        writeLocal('ps:ui', { layout: 'dock' });
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        const html = () => W().document.documentElement;
+        await until(() => html().style.marginRight, 2000);
+        check('Docked: the page gets a right margin', /px$/.test(html().style.marginRight), html().style.marginRight);
+        delete W().chrome.runtime.id; // what an extension reload does to the copy still running on this page
+        const gone = await until(() => !html().style.marginRight && !W().document.querySelector('ps-panel'), 3000);
+        check('Extension reloaded: the panel and the page margin go away', gone, [html().style.marginRight, !!W().document.querySelector('ps-panel')]);
       });
 
       const out = document.getElementById('out');

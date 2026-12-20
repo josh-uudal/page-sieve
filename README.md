@@ -212,7 +212,7 @@ on the page. Use Export CSV/JSON to keep a copy.
 - `content/main.js`: collects on page load / DOM changes / client-side navigation
 - `background.js`: toolbar icon, shortcut, and opening the guide
 - `guide.html`, `guide/`: the guide & playground page (`content.js` is the text, `catalog.js` the sample catalog)
-- `fonts/`: Fraunces (headings) and Instrument Sans (everything else), latin subsets, SIL Open Font License
+- `fonts/`: Literata (headings) and Instrument Sans (everything else), latin subsets, SIL Open Font License
 - `icons/`: `icon.svg` (48/128 px) and `icon-small.svg` (16 px) are the logo sources;
   `python icons/render.py` regenerates the PNGs
 - `scripts/release.py`: bumps the version, dates the changelog and tags a release

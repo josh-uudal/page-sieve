@@ -91,7 +91,14 @@
 
   // Client-side navigation (SPA sites) doesn't reload the content script; notice URL changes instead.
   let lastUrl = location.href;
-  setInterval(() => {
+  const tick = setInterval(() => {
+    // chrome.runtime.id goes away when the extension is reloaded or removed: this copy is cut off for good.
+    if (!chrome.runtime?.id) {
+      clearInterval(tick);
+      observer?.disconnect();
+      PS.panel.teardown();
+      return;
+    }
     if (location.href === lastUrl) return;
     lastUrl = location.href;
     app.pageStats = {};

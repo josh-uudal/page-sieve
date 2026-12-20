@@ -59,6 +59,7 @@
   const shim = {
     storage: { local, session, onChanged: { addListener: fn => changeListeners.push(fn) } },
     runtime: {
+      id: 'test', // gone once the extension is reloaded or removed (a test can delete it)
       onMessage: { addListener: fn => msgListeners.push(fn) },
       // Extension files are served from the project root, one level above test/.
       getURL: path => new URL('../' + path, HARNESS_SRC).href,
@@ -71,6 +72,19 @@
           return sessionStorage.getItem('psshim-tab') === 'none' ? null : 1;
         }
         if (msg && msg.type === 'ps:guide') window.open(shim.runtime.getURL('guide.html'), '_blank');
+        if (msg && msg.type === 'ps:font') {
+          // A font file as base64, as background.js sends it (null when it can't be read).
+          try {
+            const r = await fetch(shim.runtime.getURL(msg.path));
+            if (!r.ok) return null;
+            const bytes = new Uint8Array(await r.arrayBuffer());
+            let bin = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+            return btoa(bin);
+          } catch {
+            return null;
+          }
+        }
       },
     },
   };
