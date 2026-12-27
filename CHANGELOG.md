@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
 ### Added
 - The guide has a Reference: a topic list with small examples you can change to see what happens.
 - Color themes: choose Plum, Mono (black and white), Paper, Forest or Frost in the View menu, and keep it on Auto,
@@ -103,7 +105,8 @@
 - Details read from the data the page already loaded, and infinite-scroll pages followed as they load.
 - CSV and JSON export.
 
-[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/josh-uudal/page-sieve/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/josh-uudal/page-sieve/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/josh-uudal/page-sieve/releases/tag/v0.2.0
 [0.1.0]: https://github.com/josh-uudal/page-sieve/releases/tag/v0.1.0
