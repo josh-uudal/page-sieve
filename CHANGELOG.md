@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Added
 - Filters by field: pick a field, a comparison and a value, or tick values from a short list. Match all or Match any
   of them. Expressions still lets you type filters like `>4.5`.
@@ -85,6 +87,7 @@
 - Details read from the data the page already loaded, and infinite-scroll pages followed as they load.
 - CSV and JSON export.
 
-[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/josh-uudal/page-sieve/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/josh-uudal/page-sieve/releases/tag/v0.2.0
 [0.1.0]: https://github.com/josh-uudal/page-sieve/releases/tag/v0.1.0
