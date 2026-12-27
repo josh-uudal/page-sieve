@@ -37,7 +37,7 @@
       }
       return null;
     }
-    if (!/^-?[\d.,]+\s*[kmb]?$/i.test(s)) return null;
+    if (s.includes('..') || !/^-?[\d.,]+\s*[kmb]?$/i.test(s)) return null;
     const n = PS.values.parseNumber(s);
     return n == null ? null : { abs: n };
   }
@@ -164,7 +164,9 @@
     if (op === 'one' || op === 'all' || op === 'none') {
       return value.map(s => (op === 'none' ? '!' : '') + literal(s, true)).join(op === 'one' ? ' | ' : ' ');
     }
-    if (op === 'raw' || op === 'range') return value;
+    if (op === 'raw') return value;
+    // A space would split the number or range into separate conditions.
+    if (op === 'range') return value.replace(/\s+/g, '');
     if (!value.trim()) return '';
     switch (op) {
       case 'recent': return '<' + value.trim() + 'd';
@@ -174,7 +176,7 @@
       case 'contains': return literal(value, false);
       case 'exact': return literal(value, true);
       case 'excludes': return '!' + literal(value, false);
-      default: return op + value.trim();
+      default: return op + value.replace(/\s+/g, '');
     }
   }
 
@@ -183,9 +185,9 @@
     const raw = { col, op: 'raw', value: expr };
     const s = expr.trim();
     if (kind === 'number') {
-      const m = s.match(/^(>=|<=|!=|>|<|=)?\s*(-?[\d.,]+[kmb]?)$/i);
-      if (m) return { col, op: m[1] || '=', value: m[2] };
       if (/^-?[\d,]+(?:\.\d+)?\.\.-?[\d,]+(?:\.\d+)?$/.test(s)) return { col, op: 'range', value: s };
+      const m = !s.includes('..') && s.match(/^(>=|<=|!=|>|<|=)?\s*(-?[\d.,]+[kmb]?)$/i);
+      if (m) return { col, op: m[1] || '=', value: m[2] };
     }
     if (kind === 'date') {
       const m = s.match(/^([<>])\s*(\d+(?:\.\d+)?)d$/);
