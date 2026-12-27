@@ -184,7 +184,7 @@
     .tb[aria-pressed=true] .i, .tb.on .i { color: var(--acc); }
     .tb:disabled { opacity: .45; cursor: default; }
     .tb:disabled:hover { background: var(--soft); }
-    .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--fill); color: var(--fillfg); box-shadow: inset 0 0 0 1px var(--acc);
+    .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--num); color: var(--numfg); box-shadow: inset 0 0 0 1px var(--acc);
       font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
     .badge[hidden] { display: none; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 12px 10px; }
@@ -289,7 +289,7 @@
     .n { position: absolute; left: 0; top: 13px; display: grid; place-items: center; width: 22px; height: 22px;
       border-radius: 50%; font-size: 12px; font-weight: 700; color: var(--mut); box-shadow: inset 0 0 0 1.5px var(--control);
       font-variant-numeric: tabular-nums; }
-    .step.cur .n { background: var(--fill); color: var(--fillfg); box-shadow: inset 0 0 0 1.5px var(--acc); }
+    .step.cur .n { background: var(--num); color: var(--numfg); box-shadow: inset 0 0 0 1.5px var(--acc); }
     .step.done .n { background: var(--accsoft); color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
     .step.done .n .i { width: 12px; height: 12px; stroke-width: 2.25; }
     .hint { margin: 0 0 12px; color: var(--mut); font-size: 12.5px; max-width: 62ch; }

@@ -64,7 +64,9 @@
   const css = (selector = ':host', choice) => {
     const { theme, mode } = choice || {};
     const t = Object.hasOwn(themes, theme) ? themes[theme] : themes.plum;
-    const block = m => `${selector}{${vars(t[m])}--shadow:0 0 0 1px var(--control),${DROP[m]};--scheme:${m};}`;
+    // num / numfg: a number in a coloured circle, always light on dark.
+    const num = { light: '--num:var(--acc);--numfg:var(--bg);', dark: '--num:var(--accsoft);--numfg:var(--fg);' };
+    const block = m => `${selector}{${vars(t[m])}${num[m]}--shadow:0 0 0 1px var(--control),${DROP[m]};--scheme:${m};}`;
     if (mode === 'light' || mode === 'dark') return block(mode);
     return block('light') + `@media (prefers-color-scheme: dark){${block('dark')}}`;
   };

@@ -31,7 +31,7 @@
     .list-actions .view { margin-left:auto; }
     .bar [data-act=filters][aria-expanded=true] { background:var(--fg); color:var(--bg); }
     .bar [data-act=filters][aria-expanded=true] .i { color:inherit; }
-    .bar [data-act=filters][aria-expanded=true] .badge { background:var(--bg); color:var(--fg); box-shadow:none; }
+    .bar [data-act=filters][aria-expanded=true] .badge { background:light-dark(transparent,var(--bg)); color:light-dark(var(--bg),var(--fg)); box-shadow:inset 0 0 0 1px currentColor; }
     .builder, .chips { overflow:auto; max-height:45%; flex:none; }
     .builder { background:color-mix(in srgb,var(--soft) 55%,var(--bg)); padding:10px 12px; border-block:1px solid var(--line); }
     .builder .line, .resultbar, .modes, .checkline { display:flex; gap:6px; align-items:center; }
