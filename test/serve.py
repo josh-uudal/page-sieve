@@ -20,6 +20,11 @@ class NoCache(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # A test page asks for all its scripts at once; the default queue of 5 refuses some of them.
+    request_queue_size = 128
+
+
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 8766
 print(f"Serving {ROOT} at http://localhost:{port}/test/unit.html")
-http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(NoCache, directory=str(ROOT))).serve_forever()
+Server(("127.0.0.1", port), functools.partial(NoCache, directory=str(ROOT))).serve_forever()
