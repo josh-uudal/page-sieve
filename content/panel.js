@@ -573,7 +573,11 @@
     const key = r.id + JSON.stringify(r.fields.map(f => [f.name, f.attr, f.type, f.regex, f.formula]));
     if (cache.items === S.items && cache.key === key) return cache;
     const now = Date.now();
-    const rows = Object.values(S.items).map(it => ({ it, vals: PS.extract.shownItem(it, r, it.seenAt || it.firstSeen, now) }));
+    // The playground always shows the same relative labels. Real captures age from their last observation.
+    const sample = window.__PS_STORE_PREFIX === 'ps-guide:';
+    const rows = Object.values(S.items).map(it => ({
+      it, vals: PS.extract.shownItem(it, r, sample ? now : (it.seenAt || it.firstSeen), now),
+    }));
     const kinds = {};
     for (const f of r.fields) {
       kinds[f.name] =

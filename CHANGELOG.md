@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Dates in the guide's sample catalog no longer get older each time you come back.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

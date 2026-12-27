@@ -496,6 +496,12 @@
     test('formula: text column -> blank', () => eq(FV('{Status} * 2', row), null));
     test('formula: blank column -> blank', () => eq(FV('{Missing} + 1', row), null));
     test('formula: divide by zero -> blank', () => eq(FV('{Views} / {Zero}', row), null));
+    test('relative date formulas distinguish a live sample from an older capture', () => {
+      const item = { values: { Updated: { text: 'Updated 12 hours ago' } } };
+      const recipe = { fields: [{ name: 'Updated' }, { name: 'Age', formula: 'today - {Updated}' }] };
+      const age = seen => PS.extract.shownItem(item, recipe, seen, NOW).Age.display;
+      return eq([age(NOW), age(NOW - 24.28 * 864e5)], ['0.5', '24.78']);
+    });
     test('formula: dates count in days', () => eq(FV('today - {Updated}', row), 3));
     test('formula: date minus date', () => near(FV('{Updated} - {Started}', row), 9.5, 0.01));
     test('formula: display rounds, small ratios keep 3 digits', () =>
