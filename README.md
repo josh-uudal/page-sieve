@@ -2,12 +2,12 @@
 
 Not enough filters when searching? Try Page Sieve.
 
-Created this extension because I wanted to search novels in a more granular way (i.e., by ratings + readers, or by a derived calculated field)...
+Created this extension because I wanted to search novels in a more granular way (i.e., by ratings + readers, or by a calculated field)...
 
 <table>
   <tr>
-    <td><a href="docs/images/filters-on-page.png"><img src="docs/images/filters-on-page.png" alt="A filter for rating above 4 applied to a catalog: the panel lists the 4 matching titles and the other cards on the page are dimmed" width="520"></a></td>
-    <td><a href="docs/images/panel-list.png"><img src="docs/images/panel-list.png" alt="The Page Sieve panel: tracker name with a Collecting dot, search, Filter and On page buttons, an active filter chip, and the list of titles" width="260"></a></td>
+    <td><a href="docs/images/filters-on-page.png"><img src="docs/images/filters-on-page.png" alt="Guided filters for at least 10 chapters and a rating above 4 show four matching titles and dim the rest" width="520"></a></td>
+    <td><a href="docs/images/panel-list.png"><img src="docs/images/panel-list.png" alt="The compact list with two editable filter chips, four titles and their ratings" width="260"></a></td>
   </tr>
 </table>
 
@@ -62,8 +62,8 @@ Tabs that were already open before installing still work: clicking the icon inje
 
 <a href="docs/images/pick-card.png"><img src="docs/images/pick-card.png" alt="Picking a novel card on the page and choosing the fields to track" width="560"></a>
 
-In the list: click a column header to sort (numbers/dates high→low first, then low→high, then
-off; blank values always last), click the tracker name to switch trackers (each shows its item count
+Use the sort menu above the compact list and the arrow to change direction. **Table** shows resizable
+columns with clickable sort headers. Click the tracker name to switch trackers (each shows its item count
 and whether it collects on this page), click a row to open it, `×` to remove (it won't come back). The
 coral **Collecting** dot under the name pauses and resumes collecting. `⋯` has the guide, New / Edit
 tracker, Export CSV/JSON (exports what the filters show), Clear list and Delete tracker.
@@ -84,6 +84,16 @@ data, so nothing there touches your trackers.
 
 Values are read by meaning, not as plain text: `★ 4.6`, `Ch. 213`, `1.2M views` and
 `Updated 3 days ago` all sort as numbers or dates.
+
+The picker suggests names such as **Price**, **Salary**, **Rent** and **Beds** when the label or card
+provides enough context. You can edit the names before saving.
+
+Prices keep their currency and local formatting. For example, €1.249,95 sorts as 1249.95.
+For a pay range like $128k–$155k, sorting and numeric filters use the lower amount (128000).
+Enter thresholds as numbers such as 120000 or 120k. Compare listings in the same currency
+and pay period. Page Sieve does not convert currencies or annualize pay.
+
+Selected tags wrap in the filter editor. With three or more selections, open the count to see the choices.
 
 ## Turn pages
 
@@ -109,9 +119,10 @@ Values are read by meaning, not as plain text: `★ 4.6`, `Ch. 213`, `1.2M views
 
 ## Filters
 
-**Filter** shows a filter box under each column; the search box at the top searches all columns. Active
-filters stay visible as chips even with the boxes hidden, and `×` on a chip removes that filter. Filters
-are saved per tracker.
+Open **Filters → Add filter** and choose a field, comparison and value. Short lists of text values
+have checkboxes. **Match all** requires every rule. **Match any** accepts any one. Search narrows
+both modes. Collapse Filters to see editable chips. Use × on a chip to remove its rule.
+Filters are saved per tracker. **Expressions** lets you type the following directly.
 
 | Column type | Examples |
 |---|---|
@@ -122,16 +133,28 @@ are saved per tracker.
 
 Space = AND, ` | ` = OR (`Ongoing | Hiatus`). An incomplete regex turns the box red and hides nothing.
 
+**Tags.** Pick a tag inside a group or choose Tags in field settings. Page Sieve recognizes common
+group labels, tag links and recurring chips. Use Text to opt out. The compact list previews two tags
+with matches first. Expand a row to see the rest. Search checks every captured tag. In Filters,
+choose Has any, Has all or Excludes and search the checklist. To recover tags cut off in earlier
+versions, revisit the source pages while collecting.
+
+<a href="docs/images/tags-docked.png"><img src="docs/images/tags-docked.png" alt="The docked tag filter with Found Family selected and matching tags shown first" width="560"></a>
+
 **Filter the page itself:** **On page** (Show all / Dim / Hide) applies the same filters to the site's
 own cards: Dim fades the ones that don't match, Hide removes them from view. Items removed with ×
 count as not matching. Works on infinite-scroll pages and while collecting is paused. Clear the
 filters, pick Show all, or close the panel to restore the page.
 
-## Derived columns
+## Calculated fields
 
-A derived column is worked out from other columns instead of picked from the page. In ⋯ → Edit this
-tracker, click **Derived column** and write a formula (click a column name under the box to insert it).
-It starts as `{A} / {B}` from the first two number columns.
+Choose **Calculated field** next to the sort menu or beside **Add filter**. Name the field, enter
+a formula and check the sample values. Click a field name to insert it into the formula.
+**Save & filter** keeps existing rules and adds a numeric rule for the new field.
+Find saved formulas under **Calculated fields** in the filter field menu.
+Hover over a calculated value or its filter field to see the formula. Click the calculator beside
+the value, table heading or filter to keep the formula visible above the results. Press Escape to dismiss it.
+To edit a formula, use **⋯ → Edit this tracker**.
 
 | Formula | Gives |
 |---|---|
@@ -141,11 +164,11 @@ It starts as `{A} / {B}` from the first two number columns.
 | `{Updated} - {Started}` | days between two dates |
 
 `+ - * /` and parentheses work. Column names go in `{ }` (case doesn't matter). A cell is blank when a
-column it uses is blank or has no number, or when dividing by 0. Derived columns sort and filter like
-number columns, can use any picked column and the derived columns above them, and follow renames made in
+column it uses is blank or has no number, or when dividing by 0. Calculated fields sort and filter like
+number columns, can use any picked column and the calculated fields above them, and follow renames made in
 the editor.
 
-<!-- IMAGE: a derived column in the editor and in the list -->
+<!-- IMAGE: a calculated field in the editor and in the list -->
 
 ## Page data
 
@@ -157,7 +180,7 @@ In ⋯ → Edit this tracker, click **Page data**. It lists the fields the site 
 page, with values from the first card. Click a field to add it as a column. Each card is matched to its
 record automatically, by an id that appears in the card (like a contract number or the id in its link);
 the box says which one and how many cards matched. Page data columns have the usual Type and Extract
-settings, and derived columns can use them.
+settings, and calculated fields can use them.
 
 It works on sites that load their lists as data (`fetch` / `XMLHttpRequest` returning JSON), which most
 modern sites do. It only reads responses the site already received; it never sends requests of its own.
@@ -198,7 +221,7 @@ on the page. Use Export CSV/JSON to keep a copy.
 - `content/picker.js`: hover/click picker overlay
 - `content/selectors.js`: builds selectors that survive page changes (skips hashed class names)
 - `content/values.js`: turns text into sortable numbers/dates; per-field type + extract regex
-- `content/formula.js`: derived-column formulas (`{Views} / {Chapters}`)
+- `content/formula.js`: calculated field formulas (`{Views} / {Chapters}`)
 - `content/extract.js`: reads a card's fields; guesses column names
 - `content/netwatch.js`: runs in the page's own context and passes the JSON the site loads to the extension
 - `content/pagedata.js`: keeps those records and matches each card to its record (page data fields)
@@ -208,6 +231,7 @@ on the page. Use Export CSV/JSON to keep a copy.
 - `content/theme.js`: the colour tokens (palette `4C1E4F` `B5A886` `FEE1C7` `FA7E61` `F44174`), light and dark
 - `content/fonts.js`: loads the bundled fonts into the page under their own names
 - `content/layout.js`: docked panel sizes
+- `content/list.js`: compact rows and guided filter controls
 - `content/panel.js`: the panel (shadow DOM), floating or docked
 - `content/main.js`: collects on page load / DOM changes / client-side navigation
 - `background.js`: toolbar icon, shortcut, and opening the guide
@@ -221,13 +245,15 @@ on the page. Use Export CSV/JSON to keep a copy.
 
 Run `python test/serve.py` (serves this folder on port 8766 with caching off) and open:
 
-- `http://localhost:8766/test/unit.html`: unit tests for parsing, selectors, filters, derived-column formulas,
+- `http://localhost:8766/test/unit.html`: unit tests for parsing, selectors, filters, calculated field formulas,
   colour contrast, dock sizes and storage keys
 - `http://localhost:8766/test/sites.html`: picks cards and fields on pages shaped like AO3, NovelUpdates,
   Royal Road and Scribble Hub (`test/fixtures/sites/`, made-up content) the way the editor does, and checks every
   value and some filters. Covers AO3's square of icons (rating, warnings, category, complete), star ratings that
   only exist in a `title`, stats told apart only by position, and cards missing a stat. Each fixture page also
-  opens on its own with the real panel. `node test/fixtures/sites/generate.js` rebuilds them.
+  opens on its own with the real panel. `node test/fixtures/sites/generate.js` rebuilds the four fiction fixtures.
+  Four standalone synthetic fixtures (steam.html, shop.html, jobs.html and homes.html) exercise game listings,
+  product prices, salaries and monthly rents. They cover tag search, numeric cutoffs and combined filters offline.
 - `http://localhost:8766/guide.html`: the guide page, running on the same `chrome.*` shim
 - `http://localhost:8766/test/fixtures/catalog.html`: fake paged catalog that loads the real content
   scripts through a `chrome.*` shim (`test/harness.js`). Use the "Toggle panel" button in the top bar.
