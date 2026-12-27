@@ -779,6 +779,39 @@
         await sleep(350);
       });
 
+      await scenario('picker: keyboard only', async () => {
+        await setup();
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        const doc = W().document;
+        const key = (k, more) => (doc.activeElement || doc.body).dispatchEvent(new (W().KeyboardEvent)('keydown', { key: k, bubbles: true, cancelable: true, composed: true, ...more }));
+        const label = () => doc.querySelector('ps-overlay').shadowRoot.querySelector('.label').textContent;
+        const names = () => [...shadow().querySelectorAll('[data-role=fname]')].map(i => i.value);
+        PSF().panel.newTracker();
+        const link = doc.querySelector('#grid a.title');
+        link.focus();
+        link.dispatchEvent(new (W().FocusEvent)('focusin', { bubbles: true })); // a tab in the background sends none itself
+        await until(() => /12 similar/.test(label()), 2000);
+        check('Focused link outlines its whole card', /12 similar/.test(label()), label());
+        key('Enter');
+        check('Enter picks the card', PSF().picker.mode() === 'field', PSF().picker.mode());
+        key('Enter', { repeat: true });
+        check('Holding Enter does not pick a field', names().length === 0, names());
+        key('Enter');
+        check('The focused title is the first field', names().join() === 'Title', names());
+        const title = doc.activeElement;
+        let steps = 0;
+        do { key('ArrowRight'); await sleep(40); } while (!/"★/.test(label()) && ++steps < 15);
+        check('Right arrow reaches a part that is not a link', /"★/.test(label()) && doc.activeElement === title, [label(), steps]);
+        doc.dispatchEvent(new (W().MouseEvent)('mousemove', { bubbles: true, clientX: 5, clientY: 5 }));
+        await sleep(40);
+        check('A resting mouse leaves the highlight alone', /"★/.test(label()), label());
+        key('Enter');
+        check('Enter picks it', names().length === 2, names());
+        key('Escape');
+        check('Escape stops and moves focus into the panel', !PSF().picker.active() && shadow().activeElement === $p('[data-act=pickfields]'), PSF().picker.mode());
+      });
+
       await scenario('panel: invalid and unmatched search', async () => {
         await setup();
         await open('fixtures/catalog.html?pg=1');

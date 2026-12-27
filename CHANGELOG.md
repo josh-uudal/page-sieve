@@ -9,6 +9,8 @@
   lists cut off in earlier versions fill in when you revisit the page while collecting.
 - Calculated field, beside the sort menu and in Filters: write a formula and see it worked out on your items before
   saving. Hover over a calculated value, or click its calculator, to see the formula.
+- Picking works without a mouse: Tab to a card and press Enter, then use the left and right arrows to go through
+  its parts. Esc stops and takes you back to the panel.
 - The picker suggests names such as Price, Salary, Rent and Beds when a card gives enough context.
 
 ### Changed

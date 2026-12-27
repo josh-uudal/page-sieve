@@ -51,6 +51,7 @@ Tabs that were already open before installing still work: clicking the icon inje
    **Guide & playground** to try everything on a sample catalog first.)
 2. **Pick the card.** Hover anything in the list. The highlight snaps to the whole card it belongs to
    and outlines the similar cards. Use `↑`/`↓` to make the box bigger or smaller, then click.
+   Without a mouse, press `Tab` to reach a card, `←`/`→` to go through its parts and `Enter` to pick.
 3. **Pick fields.** Click the parts of any outlined card you want as columns: title first (its link
    identifies the item), then rating, chapters, views, status, cover image… Rename columns if the
    guessed name is wrong, and drag a field by its handle (or focus the handle and press `↑`/`↓`) to

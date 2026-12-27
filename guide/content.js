@@ -29,6 +29,8 @@
       ${table([
         ['Hover', 'Outlines what will be picked. Picking the card snaps to the whole card; picking fields follows the exact element.'],
         [`${c('↑')} / ${c('↓')}`, 'Make the highlight bigger (parent) or smaller (back toward what is under the mouse).'],
+        [c('Tab'), 'Without a mouse: highlight the next link or button on the page.'],
+        [`${c('←')} / ${c('→')}`, 'While picking fields: go through the parts of the card.'],
         [`Click or ${c('Enter')}`, 'Pick it. Field picking keeps going until you click Done picking.'],
         [c('Esc'), 'Stop picking.'],
       ])}

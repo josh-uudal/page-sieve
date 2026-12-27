@@ -821,6 +821,7 @@
         await PS.store.saveRecipe({ ...(current() || r), next });
         toast('Next link saved');
       },
+      onCancel: () => panel.querySelector('.bar [data-v=turn]')?.focus(),
     });
   }
 
@@ -1291,6 +1292,7 @@
       onCancel() {
         w.picking = null;
         renderWizard();
+        panel.querySelector('[data-act=pickcard]')?.focus();
       },
     });
     renderWizard();
@@ -1307,6 +1309,7 @@
       onCancel() {
         w.picking = null;
         renderWizard();
+        panel.querySelector('[data-act=pickfields]')?.focus();
       },
     });
     renderWizard();
