@@ -273,6 +273,15 @@
       return eq(['$90k–$145k', '$120k–$145k'].map(t => matches(P(t))), [false, true]);
     });
     test('money inference leaves ordinary decimals alone', () => eq(P('3.125').num, 3.125));
+    test('a rating beside a count is not one long number', () => eq(
+      ['5 100 votes', '4.5 120 ratings', 'Ch 12 100 comments', '$19.99 100 sold', '$5 100 sold'].map(t => P(t).num), [5, 4.5, 12, 19.99, 5]));
+    test('spaces still group thousands next to a currency', () => eq(
+      ['1 250 000 €', 'CHF 1 250', '₱1 250/mo', '1 200 – 1 500 €'].map(t => P(t).num), [1250000, 1250, 1250, 1200]));
+    test('a price before another detail is not a price range', () => eq(
+      ['$1,200 – 2 beds', '$20 – 3 left', '$20–$30 shipped'].map(t => P(t).num), [1200, 20, 20]));
+    test('unit prices keep their three decimals', () => eq(
+      ['$3.459/gal', '€1.459 per litre', '€1.850/mo'].map(t => P(t).num), [3.459, 1.459, 1850]));
+    test('minutes in a range are not millions', () => eq(['10-15m read', '3–5M views'].map(t => P(t).num), [10, 3e6]));
     test('annual pay, property rent and product price have different names', () => {
       const box = document.createElement('div');
       box.innerHTML = '<span>£65,000 per year</span><span itemprop="baseSalary">85000</span><span class="monthly-rent">€850</span><span>₱1,499</span>';

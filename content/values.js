@@ -56,12 +56,16 @@
   // Recognize common currency codes and Unicode currency symbols. Never infer
   // exchange rates. Keep the original label for display and search.
   const currency = /[\p{Sc}]|\b(?:USD|EUR|GBP|PHP|JPY|CNY|INR|CAD|AUD|NZD|HKD|SGD|CHF|BRL|KRW|MXN|ZAR|IDR|THB|MYR|AED|SEK|DKK|NOK)(?=\b|\d)/iu;
-  const amount = /(-?\d+(?:[.,'’]\d+| \d{3}(?!\d))*)\s*(?:([kmb])(?![a-z]))?/i;
+  const amount = /(-?\d+(?:[.,'’]\d+)*)\s*(?:([kmb])(?![a-z]))?/i;
+  // "1 250,75 EUR": spaces group thousands only when a currency, a unit, a range or the end follows. In
+  // "$5 100 sold" they separate two numbers.
+  const spaced = new RegExp(`(?<![\\d.,])\\d{1,3}(?: \\d{3})+(?=(?:[.,]\\d{1,2})?\\s*(?:$|[/–—-]|(?:to|per)\\b|${currency.source}))`, 'giu');
+  const unitPrice = /(?:\/|\bper)\s*(?:gal(?:lon)?|l|lit(?:er|re)|kwh|oz|lb|kg)\b/i;
   const scale = { k: 1e3, m: 1e6, b: 1e9 };
 
   function decimal(token, money) {
     // When both separators occur, the rightmost one marks the decimal.
-    let s = token.replace(/[ '’]/g, '');
+    let s = token.replace(/['’]/g, '');
     const comma = s.lastIndexOf(',');
     const dot = s.lastIndexOf('.');
     if (comma >= 0 && dot >= 0) {
@@ -74,7 +78,8 @@
     return Number(s);
   }
 
-  const scaledRange = /\d\s*(?:[–—-]|to)\s*\d+(?:[.,]\d+)?[kmb]\b/i;
+  // A lowercase m is left out: "10-15m" is minutes.
+  const scaledRange = /\d\s*(?:[–—-]|to)\s*\d+(?:[.,]\d+)?[kKMbB]\b/;
 
   function moneyRange(raw) {
     // Accept both "$90k–$120k" and shared units such as "€90–120k".
@@ -82,6 +87,8 @@
     if (parts.length !== 2) return null;
     const [a, b] = parts.map(s => s.match(amount));
     if (!a || !b) return null;
+    // "$1,200 – 2 beds": the second number is something else.
+    if (!b[2] && !currency.test(parts[1]) && !/^\s*(?:$|\/|per\b)/i.test(parts[1].slice(b.index + b[0].length))) return null;
     const unit = m => scale[m[2]?.toLowerCase()] || 1;
     const left = decimal(a[1], true);
     const right = decimal(b[1], true);
@@ -93,13 +100,14 @@
   function parseNumber(raw) {
     raw = clean(raw);
     const money = currency.test(raw);
+    if (money) raw = raw.replace(spaced, s => s.replace(/ /g, ''));
     if (money || scaledRange.test(raw)) {
       const range = moneyRange(raw);
       if (range) return range[0];
     }
     const m = raw.match(amount);
     if (!m) return null;
-    const n = decimal(m[1], money) * (scale[m[2]?.toLowerCase()] || 1);
+    const n = decimal(m[1], money && !unitPrice.test(raw)) * (scale[m[2]?.toLowerCase()] || 1);
     return Number.isFinite(n) ? n : null;
   }
 
