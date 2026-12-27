@@ -224,6 +224,11 @@
       return eq(['$90k–$145k', '$120k–$145k'].map(t => matches(P(t))), [false, true]);
     });
     test('money inference leaves ordinary decimals alone', () => eq(P('3.125').num, 3.125));
+    test('annual pay, property rent and product price have different names', () => {
+      const box = document.createElement('div');
+      box.innerHTML = '<span>£65,000 per year</span><span itemprop="baseSalary">85000</span><span class="monthly-rent">€850</span><span>₱1,499</span>';
+      return eq([...box.children].map(el => PS.extract.guessName(el, 2)), ['Salary', 'Salary', 'Rent', 'Price']);
+    });
     test('parseAs auto behaves like parse', () => eq(PA('Ch. 213', { type: 'auto' }).num, 213));
     test('parseAs with no settings', () => eq(PA('★ 4.6', {}).num, 4.6));
     test('extract regex uses the first capture group', () => eq([PA('Vol. 3 Ch. 45', { regex: 'Ch\\.\\s*(\\d+)' }).num, PA('Vol. 3 Ch. 45', { regex: 'Ch\\.\\s*(\\d+)' }).raw], [45, '45']));

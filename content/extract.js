@@ -178,6 +178,23 @@
     ['like', 'Likes'], ['comment', 'Comments'], ['word', 'Words'], ['review', 'Reviews'], ['reader', 'Readers'],
   ];
 
+  // Prefer an explicit field label. Use card context only for ambiguous amounts.
+  function listingName(el, text) {
+    const hint = ['class', 'id', 'itemprop', 'aria-label', 'data-field'].map(k => el.getAttribute(k))
+      .join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ').toLowerCase();
+    if (/\b(salary|compensation|wage|pay|base salary)\b/.test(hint)) return 'Salary';
+    if (/\b(rent|rental price)\b/.test(hint)) return 'Rent';
+    if (/\b(beds?|bedrooms?)\b/.test(hint) || /^\d+\s*(beds?|bedrooms?|bd)$/i.test(text)) return 'Beds';
+    if (/\bprice\b/.test(hint)) return 'Price';
+    if (/^(remote|hybrid|on[- ]site)$/i.test(text)) return 'Status';
+    if (!/\d/.test(text) || !PS.values.currency.test(text)) return '';
+    if (/\b(salary|annual|yearly|hourly|per (year|hour))\b|\/\s*(yr|year|hr|hour)\b/i.test(text) ||
+        el.closest('.job-card, .job-listing, [itemtype$="/JobPosting"]')) return 'Salary';
+    if (/\brent\b/i.test(text) || (/(?:\/|per )\s*(?:mo|month)\b/i.test(text) &&
+        el.closest('.property, .rental, .listing, [itemtype$="/Apartment"]'))) return 'Rent';
+    return 'Price';
+  }
+
   // A sensible default column name for a picked element.
   function guessName(el, index) {
     if (el.tagName === 'IMG') return 'Cover';
@@ -189,6 +206,8 @@
       m = PS.values.clean(textOf(prev)).match(/^([A-Za-z][A-Za-z ]{1,18}):$/);
       if (m) return m[1].trim();
     }
+    const listing = listingName(el, t);
+    if (listing) return listing;
     const hay = [
       el.getAttribute('class'), el.getAttribute('itemprop'), el.getAttribute('aria-label'),
       el.parentElement && el.parentElement.getAttribute('class'),
