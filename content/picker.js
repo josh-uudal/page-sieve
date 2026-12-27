@@ -114,9 +114,18 @@
     div.style.height = r.height + 'px';
   }
 
+  // Centred in the part of the window the docked panel leaves free (all of it when too little is left).
+  function placeTip() {
+    const edge = document.querySelector('ps-panel.docked')?.getBoundingClientRect().left;
+    const free = edge >= 240 ? edge : innerWidth;
+    tip.style.left = free / 2 + 'px';
+    tip.style.maxWidth = free - 24 + 'px';
+  }
+
   function draw() {
     frame = 0;
     if (!host) return;
+    placeTip();
     const vh = innerHeight;
     const vw = innerWidth;
     const list = [];
@@ -237,6 +246,7 @@
     const move = st.scope ? '<kbd>←</kbd><kbd>→</kbd> next part' : '<kbd>Tab</kbd> next link';
     tip.innerHTML = `<b>${st.hint}</b><span>${move}</span><span><kbd>↑</kbd><kbd>↓</kbd> bigger / smaller</span><span><kbd>Enter</kbd> pick</span><span><kbd>Esc</kbd> stop</span>`;
     tip.style.display = 'flex';
+    placeTip();
     if (!cursorStyle) {
       cursorStyle = document.createElement('style');
       cursorStyle.textContent = 'html[data-ps-picking], html[data-ps-picking] * { cursor: crosshair !important; }';

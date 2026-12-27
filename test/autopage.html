@@ -794,6 +794,18 @@
         check('Saving a calculated field keeps the Next link', saved && same(readLocal('ps:recipes').t1.next, next), readLocal('ps:recipes').t1);
       });
 
+      await scenario('picker: the tip stays clear of the docked panel', async () => {
+        await setup();
+        writeLocal('ps:ui', { layout: 'dock' });
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        PSF().panel.newTracker();
+        const tip = W().document.querySelector('ps-overlay').shadowRoot.querySelector('.tip').getBoundingClientRect();
+        const edge = $p('.panel').getBoundingClientRect().left;
+        check('Docked: the whole tip is beside the panel', tip.width > 0 && tip.left >= 0 && tip.right <= edge, [tip.left, tip.right, edge]);
+        PSF().picker.stop();
+      });
+
       await scenario('picker: keyboard only', async () => {
         await setup();
         await open('fixtures/catalog.html?pg=1');
