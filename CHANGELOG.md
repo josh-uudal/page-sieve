@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+- Prices keep their currency and local format (€1.249,95 sorts as 1249.95), and a pay range like $128k–$155k
+  sorts and filters by its lower amount.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

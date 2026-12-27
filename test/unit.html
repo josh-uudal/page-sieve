@@ -211,6 +211,19 @@
 
     // ---- per-field settings: type + extract regex ----
     const PA = (text, field) => PS.values.parseAs(text, field, NOW);
+    test('local currency grouping and decimals', () => eq(
+      ['€1.249,95', '₱12,499.50', '1 250,75 EUR', '¥45,000', '₹1,20,000', "CHF 2’340.50", '€1.850/mo'].map(t => P(t).num),
+      [1249.95, 12499.5, 1250.75, 45000, 120000, 2340.5, 1850]));
+    test('salary uses the lower endpoint with shared or explicit units', () => eq(
+      ['$110–145k', 'USD 120k - 150k', '£85,000 to £95,000', '€95.000–€110.000', '$145K–$120K', '90–125k'].map(t => P(t).num),
+      [110000, 120000, 85000, 95000, 120000, 90000]));
+    test('numeric salary keeps the full source range', () => eq(PA('$90k–$120k', { type: 'number' }).display, '$90k–$120k'));
+    test('currency is visible in number mode', () => eq(PA('€1.199,50', { type: 'number' }).display, '€1.199,50'));
+    test('salary minimum is inclusive and excludes lower starting pay', () => {
+      const matches = PS.filters.compile('>=120k', 'number').test;
+      return eq(['$90k–$145k', '$120k–$145k'].map(t => matches(P(t))), [false, true]);
+    });
+    test('money inference leaves ordinary decimals alone', () => eq(P('3.125').num, 3.125));
     test('parseAs auto behaves like parse', () => eq(PA('Ch. 213', { type: 'auto' }).num, 213));
     test('parseAs with no settings', () => eq(PA('★ 4.6', {}).num, 4.6));
     test('extract regex uses the first capture group', () => eq([PA('Vol. 3 Ch. 45', { regex: 'Ch\\.\\s*(\\d+)' }).num, PA('Vol. 3 Ch. 45', { regex: 'Ch\\.\\s*(\\d+)' }).raw], [45, '45']));

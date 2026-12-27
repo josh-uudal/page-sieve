@@ -53,17 +53,54 @@
     return null;
   }
 
+  // Recognize common currency codes and Unicode currency symbols. Never infer
+  // exchange rates. Keep the original label for display and search.
+  const currency = /[\p{Sc}]|\b(?:USD|EUR|GBP|PHP|JPY|CNY|INR|CAD|AUD|NZD|HKD|SGD|CHF|BRL|KRW|MXN|ZAR|IDR|THB|MYR|AED|SEK|DKK|NOK)(?=\b|\d)/iu;
+  const amount = /(-?\d+(?:[.,'’]\d+| \d{3}(?!\d))*)\s*(?:([kmb])(?![a-z]))?/i;
+  const scale = { k: 1e3, m: 1e6, b: 1e9 };
+
+  function decimal(token, money) {
+    // When both separators occur, the rightmost one marks the decimal.
+    let s = token.replace(/[ '’]/g, '');
+    const comma = s.lastIndexOf(',');
+    const dot = s.lastIndexOf('.');
+    if (comma >= 0 && dot >= 0) {
+      s = comma > dot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    } else if (comma >= 0) {
+      s = /,\d{3}$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+    } else if (money && /^-?[1-9]\d{0,2}(?:\.\d{3})+$/.test(s)) {
+      s = s.replace(/\./g, '');
+    }
+    return Number(s);
+  }
+
+  const scaledRange = /\d\s*(?:[–—-]|to)\s*\d+(?:[.,]\d+)?[kmb]\b/i;
+
+  function moneyRange(raw) {
+    // Accept both "$90k–$120k" and shared units such as "€90–120k".
+    const parts = raw.split(/\s*(?:[–—]|\bto\b|(?<=[\dkm\s])-(?=\s*[\p{Sc}\d]))\s*/iu);
+    if (parts.length !== 2) return null;
+    const [a, b] = parts.map(s => s.match(amount));
+    if (!a || !b) return null;
+    const unit = m => scale[m[2]?.toLowerCase()] || 1;
+    const left = decimal(a[1], true);
+    const right = decimal(b[1], true);
+    const shared = !a[2] && b[2] && left < 1000 && right < 1000;
+    const bounds = [left * (shared ? unit(b) : unit(a)), right * unit(b)];
+    return bounds.every(Number.isFinite) ? bounds.sort((x, y) => x - y) : null;
+  }
+
   function parseNumber(raw) {
-    const m = raw.match(/(-?\d[\d,]*(?:\.\d+)?)\s*([kmb])?(?![a-z])/i);
+    raw = clean(raw);
+    const money = currency.test(raw);
+    if (money || scaledRange.test(raw)) {
+      const range = moneyRange(raw);
+      if (range) return range[0];
+    }
+    const m = raw.match(amount);
     if (!m) return null;
-    let s = m[1];
-    // "1,234" is a thousands separator, "4,5" is a decimal comma.
-    s = /,\d{3}(?!\d)/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
-    let n = parseFloat(s);
-    if (isNaN(n)) return null;
-    const mult = { k: 1e3, m: 1e6, b: 1e9 }[(m[2] || '').toLowerCase()];
-    if (mult) n *= mult;
-    return n;
+    const n = decimal(m[1], money) * (scale[m[2]?.toLowerCase()] || 1);
+    return Number.isFinite(n) ? n : null;
   }
 
   function parse(text, now = Date.now()) {
@@ -109,7 +146,7 @@
     if (type === 'text') return { raw, num: null, kind: 'text', display: raw };
     if (type === 'number') {
       const n = parseNumber(raw);
-      return { raw, num: n, kind: 'number', display: n == null ? raw : fmt(n) };
+      return { raw, num: n, kind: 'number', display: n == null || currency.test(raw) || scaledRange.test(raw) ? raw : fmt(n) };
     }
     if (type === 'date') return { raw, num: parseDate(raw, now), kind: 'date', display: raw };
     return { ...parse(raw, now), display: raw };
@@ -123,5 +160,5 @@
     return clean(el.getAttribute('aria-label')) || clean(el.getAttribute('title')) || text;
   }
 
-  PS.values = { labelOf, clean, parse, parseAs, parseNumber, parseDate, DAY };
+  PS.values = { currency, labelOf, clean, extractRe, parse, parseAs, parseNumber, parseDate, DAY };
 })(window.__PS);
