@@ -154,10 +154,25 @@
     });
   }
 
+  // Not tags themselves: a heading ("Genres:"), a separator, or a link to the rest of the list ("+5 more").
+  const notTag = s => /^(?:tags?|genres?|keywords?):?$/i.test(s) || /^[,;|·•]+$/.test(s) || moreLink.test(s);
+  const moreLink = /^(?:\+\s*\d+(?:\s+more)?|\d+\s+more|more|(?:show|see|view)\s+(?:more|less|all)(?:\s+(?:tags?|genres?))?)[\s.…»›>]*$/i;
+
   function tagHint(el) {
     const hint = ['class', 'id', 'itemprop', 'aria-label', 'data-field'].map(k => el.getAttribute(k)).join(' ');
     return !/required-tags|genre.rank|tag.count/i.test(hint) && (tagName.test(hint) ||
       el.matches('[rel~="tag"],[data-tag]') || /(?:^|[/#?&])(?:genres?|tags?|tagsAdd)[/=~-]/i.test(el.getAttribute('href') || ''));
+  }
+
+  // A class like "theme-light" or "tag-fantasy" can sit on a wrapper around the whole card. In a real group the
+  // parts are alike (same element and a class in common) or are tag links.
+  function alikeParts(node) {
+    let parts = Array.from(node.children);
+    while (parts.length === 1 && parts[0].childElementCount) parts = Array.from(parts[0].children);
+    parts = parts.filter(c => !c.matches('br,script,style,button,input,label[for]') && !notTag(tagText(textOf(c))));
+    const first = parts[0];
+    return parts.every(c => tagHint(c) || Array.from(c.querySelectorAll('a')).some(tagHint) ||
+      (c.tagName === first.tagName && (c.className === first.className || Array.from(c.classList).some(x => first.classList.contains(x)))));
   }
 
   // Limit the climb to a local group. Never promote a whole card, a stats row or an author list.
@@ -172,7 +187,7 @@
           Array.from(inputs).every(c => c.type === 'checkbox' && (c.hidden || c.offsetWidth === 0)))) break;
       const children = Array.from(node.children);
       if (!node.matches('a') &&
-          (tagHint(node) || (children.length >= 2 && children.every(c => tagHint(c) || c.querySelector('a[rel~="tag"]'))))) {
+          ((tagHint(node) && (node === el || alikeParts(node))) || (children.length >= 2 && children.every(c => tagHint(c) || c.querySelector('a[rel~="tag"]'))))) {
         found = node;
         if (children.length > 1) break;
       }
@@ -181,11 +196,18 @@
   }
 
   function tagValues(el) {
-    const links = Array.from(el.querySelectorAll('a, [rel~="tag"], [data-tag]'));
-    const parts = links.length ? links : Array.from(el.children).filter(c => !c.matches('br,script,style,button'));
-    const labels = parts.map(c => tagText(textOf(c))).filter(s => s && !/^(?:tags?|genres?|keywords?):?$/i.test(s) && !/^[,;|·•]+$/.test(s));
-    if ((links.length || labels.length > 1) && labels.length) return uniqueTags(labels);
-    return uniqueTags(splitTags(textOf(el)));
+    const LINK = 'a, [rel~="tag"], [data-tag]';
+    const label = c => tagText(textOf(c));
+    const isTag = c => label(c) && !notTag(label(c));
+    const links = Array.from(el.querySelectorAll(LINK)).filter(isTag);
+    const children = Array.from(el.children).filter(c => !c.matches('br,script,style,button,input,label[for]') && isTag(c));
+    // Plain labels beside links are tags when they outnumber them. Fewer are counts or notes.
+    const plain = children.filter(c => !c.matches(LINK) && !c.querySelector(LINK));
+    const parts = links.length && plain.length <= links.length ? links : children;
+    if (links.length || parts.length > 1) return uniqueTags(parts.map(label));
+    const more = Array.from(el.querySelectorAll('*')).find(c => moreLink.test(label(c)));
+    const text = textOf(el);
+    return uniqueTags(splitTags(more ? text.replace(textOf(more), '') : text));
   }
 
   // Unlabelled chips need corroboration: short sibling labels, reused across at least two cards.

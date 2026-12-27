@@ -91,6 +91,27 @@
       card.innerHTML = '<p>A list, in a sentence, is ordinary text.</p>';
       return eq(PS.extract.detectTags(card, card.firstChild, [card]), null);
     });
+    const cardOf = html => {
+      const card = document.createElement('article');
+      card.innerHTML = html;
+      return card;
+    };
+    test('a wrapper with a theme or tag class is not a tag group', () => eq(
+      [['theme-light', '.r'], ['tag-fantasy', '.t'], ['theme-light', '.t']].map(([cls, sel]) => {
+        const card = cardOf(`<div class="post ${cls}"><div class="body"><a class="t" href="/x">A Title</a><span class="r">4.5</span><span class="s">Ongoing</span></div></div>`);
+        return PS.extract.detectTags(card, card.querySelector(sel), [card]);
+      }), [null, null, null]));
+    test('groups with a heading, a more link or one tag are still found', () => eq(
+      ['<b>Genres:</b><a class="g" href="/x">Fantasy</a><a class="g" href="/y">Drama</a>', '<i class="g">Fantasy</i><i class="g">Drama</i><a href="#">+5 more</a>',
+        '<i class="g">Fantasy</i>'].map(html => {
+        const card = cardOf(`<div class="tags">${html}</div>`);
+        return PS.extract.detectTags(card, card.querySelector('.g'), [card]) === card.firstChild;
+      }), [true, true, true]));
+    test('more links and counts are not tags and never replace them', () => eq(
+      ['<i>Fantasy</i><i>Drama</i><a href="#">more</a>', '<a href="/tag/f">Fantasy</a><a href="/tag/d">Drama</a><a href="#">+5 more</a>',
+        '<i>Fantasy</i><i>Drama</i><a href="/tag/r">Romance</a>', '<a href="/tag/f">Fantasy</a><i>(12)</i><a href="/tag/d">Drama</a><i>(3)</i>',
+        '<i>Fantasy</i><a href="#">Show all</a>', 'Fantasy, Drama <a href="#">more…</a>'].map(html => PS.extract.field(cardOf(`<div class="tags">${html}</div>`), tagField).tags),
+      [['Fantasy', 'Drama'], ['Fantasy', 'Drama'], ['Fantasy', 'Drama', 'Romance'], ['Fantasy', 'Drama'], ['Fantasy'], ['Fantasy', 'Drama']]));
     test('page data keeps tags with embedded commas', () => {
       const rec = PS.data.flatten({ tags: ['One, Two', 'Three'] });
       return eq(PS.data.arrayValues(rec, 'tags'), ['One, Two', 'Three']);
