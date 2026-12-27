@@ -4,8 +4,8 @@
 
 ### Added
 - The guide has a Reference: a topic list with small examples you can change to see what happens.
-- Color themes: choose Plum, Paper, Forest or Frost in the View menu, and keep it on Auto, Light or Dark. The choice
-  applies on every site and in the guide.
+- Color themes: choose Plum, Mono (black and white), Paper, Forest or Frost in the View menu, and keep it on Auto,
+  Light or Dark. The choice applies on every site and in the guide.
 
 ### Changed
 - The guide is now five hands-on exercises. Guided highlights the next thing to click and checks your work as you go.

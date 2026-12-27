@@ -137,7 +137,7 @@
     .pop .seg button { flex: 1; justify-content: center; min-height: 32px; padding: 0; border-radius: 7px; color: var(--mut); font-weight: 600; }
     .pop .seg button:hover { background: none; color: var(--fg); }
     .pop .seg [aria-checked=true] { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px var(--control); }
-    .pop .looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+    .pop .looks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
     .pop .looks button { flex-direction: column; gap: 5px; padding: 7px 0 5px; font-size: 12px; }
     .looks i { width: 30px; height: 30px; border-radius: 8px; box-shadow: 0 0 0 1px var(--control); }
     .looks [aria-checked=true] { color: var(--acc); font-weight: 700; }
@@ -368,7 +368,7 @@
 
     /* docked: full height on the right, resized from the left edge */
     :host(.docked) .panel { height: 100%; max-height: none; max-width: none; border-radius: 0; resize: none;
-      box-shadow: -1px 0 0 var(--control), -12px 0 32px -16px rgba(42,16,48,.25); }
+      box-shadow: -1px 0 0 var(--control), -12px 0 32px -16px color-mix(in srgb, var(--fg) 25%, transparent); }
     :host(.docked) .hd { cursor: default; }
     .dgrip { display: none; }
     :host(.docked) .dgrip { display: block; position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; z-index: 5;
