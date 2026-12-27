@@ -779,6 +779,29 @@
         await sleep(350);
       });
 
+      await scenario('panel: invalid and unmatched search', async () => {
+        await setup();
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        const rows = () => shadow().querySelectorAll('.entry').length;
+        const search = $p('[data-role=filter]');
+        const type = value => {
+          search.value = value;
+          search.dispatchEvent(new (W().Event)('input', { bubbles: true }));
+        };
+        const err = $p('#' + search.getAttribute('aria-describedby'));
+        type('/[a-/');
+        check('Invalid search is explained under the box', rows() === 12 && /not applied/.test(err.textContent) && search.getAttribute('aria-invalid') === 'true' &&
+          err.getBoundingClientRect().top - search.getBoundingClientRect().bottom < 12, [rows(), err.textContent]);
+        type('/[a-z]/');
+        check('The message clears once it is valid', !err.textContent && search.getAttribute('aria-invalid') === 'false', err.textContent);
+        type('nonexistent-zzzz');
+        check('No matches offers Clear search', !rows() && /Clear search/.test($p('.nohits').textContent), $p('.nohits').textContent);
+        $p('[data-act=undo-filter]').click();
+        check('Clear search restores the list', rows() === 12, rows());
+        await sleep(350);
+      });
+
       await scenario('panel: column widths', async () => {
         await setup();
         await open('fixtures/catalog.html?pg=1');

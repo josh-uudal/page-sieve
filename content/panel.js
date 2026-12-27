@@ -237,7 +237,6 @@
     .ft b { color: var(--fg); font-weight: 650; }
     .ft .lg { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
     .ft .lg::before { content: ""; width: 3px; height: 12px; border-radius: 2px; background: var(--fill); }
-    .ft .err { color: var(--rose); flex-basis: 100%; }
     .link { border: 0; background: none; color: var(--acc); cursor: pointer; padding: 0; font-size: 12.5px; font-weight: 600; }
     .link:hover { text-decoration: underline; text-underline-offset: 2px; }
 
@@ -906,8 +905,9 @@
       <div class="pop" data-pop="turn" role="dialog" aria-label="Turn pages" style="top:96px" ${S.pop === 'turn' ? '' : 'hidden'}>${turnPop()}</div>
       <div class="bar">
         <label class="search">${icon('search')}<input type="search" data-role="filter"
-          value="${esc(S.filter)}" title="${esc(TIP.text)}" spellcheck="false" autocomplete="off" aria-label="Search all columns"></label>
+          value="${esc(S.filter)}" title="${esc(TIP.text)}" spellcheck="false" autocomplete="off" aria-label="Search all columns" aria-describedby="search-error"></label>
         <button class="tb" data-act="filters" aria-expanded="${S.showFilters}" title="Filter by field">${icon('tune')}Filters<span class="badge" hidden></span></button>
+        <div class="search-error" id="search-error" role="status"></div>
         <div class="list-actions"><button class="tb" data-act="pop" data-v="page" aria-haspopup="menu" aria-expanded="${S.pop === 'page'}"
           title="Apply your filters to the cards on the page itself">${icon('eye')}<span class="k">On page</span><span data-role="pagelabel"></span></button>
         <button class="tb${isRunning() ? ' on' : ''}" data-act="pop" data-v="turn" aria-haspopup="dialog" aria-expanded="${S.pop === 'turn'}"
@@ -975,6 +975,7 @@
     search.placeholder = 'Search all columns';
     search.setAttribute('aria-invalid', !!S.errors['*']);
     search.classList.toggle('bad', !!S.errors['*']);
+    panel.querySelector('#search-error').textContent = S.errors['*'] ? 'Invalid pattern. Search not applied.' : '';
     const badge = panel.querySelector('.tb .badge');
     badge.textContent = count;
     badge.hidden = !count;
@@ -1072,7 +1073,6 @@
       '<div><button class="link" data-act="undo-filter">' + (S.filter ? 'Clear search' : 'Remove last filter') +
       '</button><button class="link" data-act="clearf">Clear all</button></div>' : '<strong>No items yet</strong>Open a matching page to collect items.';
     panel.querySelector('.ft').innerHTML =
-      (S.errors['*'] ? '<span class="err" role="status">Search skipped. Check the pattern.</span>' : '') +
       (pageNote ? '<span>' + pageNote + '</span>' : '') +
       (here.size ? '<span class="lg">This page</span>' : '');
   }

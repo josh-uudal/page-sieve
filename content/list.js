@@ -73,6 +73,8 @@
     .checkline input { width:16px; height:16px; accent-color:var(--acc); flex:none; }
     .checkline small { color:var(--mut); margin-left:auto; }
     .rule-error, .search-error { color:var(--rose); font-size:12px; }
+    .search-error { flex:0 0 100%; }
+    .search-error:empty { margin-bottom:-6px; }
     .builder .end { margin-top:8px; }
     .builder .end select { margin-left:auto; }
     .builder .end select, .resultbar select { background:var(--bg); color:var(--mut); border:0; border-radius:6px; padding:4px; font-size:12px; font-weight:600; }
