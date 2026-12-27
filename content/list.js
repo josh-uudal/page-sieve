@@ -31,12 +31,13 @@
     .list-actions .view { margin-left:auto; }
     .bar [data-act=filters][aria-expanded=true] { background:var(--fg); color:var(--bg); }
     .bar [data-act=filters][aria-expanded=true] .i { color:inherit; }
+    .bar [data-act=filters][aria-expanded=true] .badge { background:var(--bg); color:var(--fg); box-shadow:none; }
     .builder, .chips { overflow:auto; max-height:45%; flex:none; }
     .builder { background:color-mix(in srgb,var(--soft) 55%,var(--bg)); padding:10px 12px; border-block:1px solid var(--line); }
     .builder .line, .resultbar, .modes, .checkline { display:flex; gap:6px; align-items:center; }
     .modes { padding:3px; border-radius:8px; gap:0; background:var(--hover); }
     .modes button { border:0; cursor:pointer; color:var(--mut); background:none; font-size:12px; padding:5px 9px; font-weight:600; border-radius:6px; }
-    .modes button[aria-pressed=true] { background:var(--bg); color:var(--fg); box-shadow:0 1px 3px #42192c22; }
+    .modes button[aria-pressed=true] { background:var(--bg); color:var(--fg); box-shadow:0 0 0 1px var(--control); }
     .modes button:hover, .modes button:focus-visible { color:var(--fg); }
     .rule { display:grid; align-items:center; grid-template-columns:1fr 1.13fr 1fr 25px; gap:5px; margin:8px 0 0; }
     .formula-btn { display:inline-flex; align-items:center; vertical-align:middle; gap:4px; background:transparent;
@@ -77,7 +78,7 @@
     .search-error:empty { margin-bottom:-6px; }
     .builder .end { margin-top:8px; }
     .builder .end select { margin-left:auto; }
-    .builder .end select, .resultbar select { background:var(--bg); color:var(--mut); border:0; border-radius:6px; padding:4px; font-size:12px; font-weight:600; }
+    .builder .end select, .resultbar select { background:var(--bg); color:var(--mut); border-radius:6px; padding:4px; font-size:12px; font-weight:600; }
     .builder .example { font-size:12px; color:var(--mut); margin-top:8px; }
     .chip button.edit { height:auto; padding:4px 0; min-width:0; flex:1; display:block; width:auto; white-space:normal; overflow-wrap:anywhere; text-align:left; border-radius:5px; color:var(--fg); }
     .chip.bad .edit { color:var(--rose); }

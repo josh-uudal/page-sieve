@@ -1,13 +1,13 @@
 // Colour tokens for the panel and guide, from the palette 4C1E4F · B5A886 · FEE1C7 · FA7E61 · F44174.
-// Coral (fill) and sand are for fills and lines only: they're too light to carry text on the light theme.
+// Coral (fill) is for fills only: it is too light to carry text on the light theme.
 (function (PS) {
   const light = {
-    control: '#946F7D', bg: '#FFF8F1', soft: '#FBEBDC', hover: '#F6E0CC', line: '#EEDCCB', fg: '#4C1E4F', mut: '#745968',
-    acc: '#B03F27', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#FDE3D6', rose: '#C21F55', sand: '#B5A886', ok: '#366B40',
+    control: '#946F7D', bg: '#FFF8F1', soft: '#FBEBDC', hover: '#F6E0CC', line: '#CDAF97', fg: '#4C1E4F', mut: '#745968',
+    acc: '#B03F27', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#FDE3D6', rose: '#C21F55', ok: '#366B40',
   };
   const dark = {
-    control: '#9B7F92', bg: '#1D0F20', soft: '#2A1730', hover: '#35203B', line: '#3A2440', fg: '#FEE1C7', mut: '#B5A886',
-    acc: '#FA7E61', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#3A1E2A', rose: '#F7688F', sand: '#B5A886', ok: '#9BCB8E',
+    control: '#9B7F92', bg: '#1D0F20', soft: '#2A1730', hover: '#35203B', line: '#583B60', fg: '#FEE1C7', mut: '#B5A886',
+    acc: '#FA7E61', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#3A1E2A', rose: '#F7688F', ok: '#9BCB8E',
   };
 
   // WCAG 2 contrast ratio between two #rrggbb colours.
