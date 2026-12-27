@@ -1787,6 +1787,7 @@
       join: w.join || null,
       collecting: old ? old.collecting : true,
       created: old ? old.created : Date.now(),
+      ...(old?.next && { next: old.next }), // the Next link pointed at for turning pages
     };
     // Saved and known to the page before the list is drawn: drawing it earlier picked the site's
     // first tracker, because the new one wasn't in the list yet.

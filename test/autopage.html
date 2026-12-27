@@ -779,6 +779,21 @@
         await sleep(350);
       });
 
+      await scenario('panel: a calculated field keeps the pointed Next link', async () => {
+        const next = { sel: '#pager > a', text: 'Next' };
+        await setup({ next });
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        $p('[data-act=quickcalc]').click();
+        for (const [id, value] of [['#calc-name', 'Twice'], ['#calc-formula', '2 * 2']]) {
+          $p(id).value = value;
+          $p(id).dispatchEvent(new (W().Event)('input', { bubbles: true }));
+        }
+        $p('[data-act=wsave]').click();
+        const saved = await until(() => readLocal('ps:recipes').t1.fields.length === 2, 2000);
+        check('Saving a calculated field keeps the Next link', saved && same(readLocal('ps:recipes').t1.next, next), readLocal('ps:recipes').t1);
+      });
+
       await scenario('picker: keyboard only', async () => {
         await setup();
         await open('fixtures/catalog.html?pg=1');

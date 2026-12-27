@@ -30,6 +30,7 @@
 - A space after a comparison no longer changes the result: `> 3.5` and `>3.5` now mean the same. `|` works without
   spaces around it.
 - A search pattern that can't be read is explained right under the search box.
+- Editing a tracker no longer forgets the Next link you pointed at.
 - A filter that can't be read is skipped, explained beside its field, and no longer counted as active.
 
 ## [0.2.0] - 2026-12-20
