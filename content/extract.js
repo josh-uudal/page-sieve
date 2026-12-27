@@ -139,6 +139,86 @@
     return abs(!src || src.startsWith('data:') ? lazy || src : src);
   }
 
+  // Keep tag boundaries from the page. A comma inside a linked label is part of the tag.
+  const tagName = /(?:^|[\s_.:-])(?:tags?|genres?|keywords?|tropes?|themes?|categories)(?:$|[\s_.:-])/i;
+  const tagText = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+  const splitTags = text => String(text).replace(/^\s*(?:tags?|genres?|keywords?|tropes?|themes?|categories)\s*:\s*/i, '')
+    .split(/[,;|·•、，\n]+/).map(tagText).filter(Boolean);
+  function uniqueTags(values) {
+    const seen = new Set();
+    return values.filter(s => {
+      const key = s.toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  function tagHint(el) {
+    const hint = ['class', 'id', 'itemprop', 'aria-label', 'data-field'].map(k => el.getAttribute(k)).join(' ');
+    return !/required-tags|genre.rank|tag.count/i.test(hint) && (tagName.test(hint) ||
+      el.matches('[rel~="tag"],[data-tag]') || /(?:^|[/#?&])(?:genres?|tags?|tagsAdd)[/=~-]/i.test(el.getAttribute('href') || ''));
+  }
+
+  // Limit the climb to a local group. Never promote a whole card, a stats row or an author list.
+  function tagGroup(card, el) {
+    let node = el;
+    let found = null;
+    for (let i = 0; i < 4 && node && node !== card; i++, node = node.parentElement) {
+      if (node.matches('.required-tags,nav,footer') || node.querySelector('img, time, h1, h2, h3, h4')) break;
+      // Collapsed tag lists can have a hidden checkbox to show the remaining chips.
+      const inputs = node.querySelectorAll('input');
+      if (inputs.length && !(tagHint(node) && node.querySelector('a[href]') &&
+          Array.from(inputs).every(c => c.type === 'checkbox' && (c.hidden || c.offsetWidth === 0)))) break;
+      const children = Array.from(node.children);
+      if (!node.matches('a') &&
+          (tagHint(node) || (children.length >= 2 && children.every(c => tagHint(c) || c.querySelector('a[rel~="tag"]'))))) {
+        found = node;
+        if (children.length > 1) break;
+      }
+    }
+    return found;
+  }
+
+  function tagValues(el) {
+    const links = Array.from(el.querySelectorAll('a, [rel~="tag"], [data-tag]'));
+    const parts = links.length ? links : Array.from(el.children).filter(c => !c.matches('br,script,style,button'));
+    const labels = parts.map(c => tagText(textOf(c))).filter(s => s && !/^(?:tags?|genres?|keywords?):?$/i.test(s) && !/^[,;|·•]+$/.test(s));
+    if ((links.length || labels.length > 1) && labels.length) return uniqueTags(labels);
+    return uniqueTags(splitTags(textOf(el)));
+  }
+
+  // Unlabelled chips need corroboration: short sibling labels, reused across at least two cards.
+  // This bounded sample is taken once when picking, not during every collection.
+  function detectTags(card, el, cards) {
+    const group = tagGroup(card, el);
+    if (group) return group;
+    if (/^\s*(tags?|genres?|keywords?|tropes?|themes?|categories)\s*:/i.test(textOf(el))) return el;
+    for (const candidate of [el, el.parentElement]) {
+      if (!candidate || candidate === card || !card.contains(candidate)) break;
+      if (candidate.closest('nav,.required-tags') || /author|stats|metadata|pagination|breadcrumb/i.test(candidate.className)) continue;
+      const first = candidate.firstElementChild;
+      if (!first || candidate.children.length < 2 || !first.matches('a,span,li') ||
+          !Array.from(candidate.children).every(c => c.tagName === first.tagName && !c.querySelector('img,time'))) continue;
+      const labels = tagValues(candidate);
+      const short = arr => arr.length >= 2 && arr.every(s => s.length <= 48 && !/\d/.test(s));
+      if (!short(labels)) continue;
+      const sel = PS.sel.fieldSelector(card, candidate, cards.slice(0, 12));
+      for (const other of cards.slice(0, 12)) {
+        if (other === card) continue;
+        const peer = PS.sel.resolve(other, sel);
+        if (!peer) continue;
+        const values = tagValues(peer);
+        if (short(values) && values.some(v => labels.includes(v)) && values.some(v => !labels.includes(v))) return candidate;
+      }
+    }
+    return null;
+  }
+
+  function isTags(f) {
+    return f.type === 'tags' || ((!f.type || f.type === 'auto') && !f.regex && /^(?:tags?|genres?|keywords?|tropes?|themes?|categories)(?: \d+)?$/i.test(f.name));
+  }
+
   // What gets stored: the element's text as captured ({ text }) or an image URL ({ src }).
   // Parsing into numbers/dates happens when the list is shown (PS.values.parseAs), so changing a
   // field's type or extract regex later also applies to items saved earlier.
@@ -149,6 +229,10 @@
       const src = imageSrc(el);
       return src ? { src } : null;
     }
+    if (isTags(f)) {
+      const tags = tagValues(tagGroup(card, el) || el);
+      return tags.length ? { tags } : null;
+    }
     const text = PS.values.clean(textOf(el));
     return text ? { text } : null;
   }
@@ -158,7 +242,20 @@
   function shown(v, f, seenAt) {
     if (!v) return null;
     if (v.src || v.kind === 'image') return { kind: 'image', src: v.src || v.raw, raw: '' };
-    const text = v.text ?? v.raw;
+    if (isTags(f)) {
+      let tags = v.tags || uniqueTags(splitTags(v.text ?? v.raw ?? ''));
+      if (f.regex) {
+        const re = PS.values.extractRe(f.regex);
+        if (re) tags = uniqueTags(tags.map(s => {
+          const match = re.exec(s);
+          return match ? tagText(match[1] ?? match[0]) : '';
+        }));
+      }
+      if (!tags.length) return null;
+      const raw = tags.join(', ');
+      return { tags, raw, display: raw, kind: 'tags', num: null };
+    }
+    const text = v.tags ? v.tags.join(', ') : v.text ?? v.raw;
     return PS.values.parseAs(starFill(text) || text, f, seenAt);
   }
 
@@ -190,7 +287,10 @@
       if (isPicked(f)) out[f.name] = field(card, f);
       else if (isData(f)) {
         if (rec === undefined) rec = PS.data.recordFor(card, join);
-        if (rec) out[f.name] = rec[f.data] != null ? { text: rec[f.data] } : null;
+        if (rec) {
+          const labels = isTags(f) && PS.data.arrayValues(rec, f.data);
+          out[f.name] = labels ? { tags: uniqueTags(labels.map(tagText)) } : rec[f.data] != null ? { text: rec[f.data] } : null;
+        }
       }
     }
     return out;
@@ -200,7 +300,7 @@
     const values = capture(card, recipe.fields, recipe.join);
     // The key field (normally the title; else the first text field) supplies the item link; the card's
     // own link is the fallback.
-    const text = recipe.fields.filter(f => f.attr !== 'src' && isPicked(f));
+    const text = recipe.fields.filter(f => f.attr !== 'src' && isPicked(f) && !isTags(f));
     const first = text.find(f => f.key) || text[0];
     const firstEl = first && PS.sel.resolve(card, first.sel);
     const url = (firstEl && linkOf(firstEl, card, recipe.card)) || linkOf(card, card, recipe.card);
@@ -262,5 +362,5 @@
     return index === 0 ? 'Title' : 'Field ' + (index + 1);
   }
 
-  PS.extract = { field, capture, item, shown, shownValues, shownItem, isCalc, isData, isPicked, guessName, textOf };
+  PS.extract = { field, capture, item, shown, shownValues, shownItem, isCalc, isData, isPicked, guessName, textOf, isTags, detectTags };
 })(window.__PS);

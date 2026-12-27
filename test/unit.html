@@ -62,8 +62,56 @@
     const eq = (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? true : { got: a, want: b });
     const near = (a, b, tol) => (Math.abs(a - b) <= tol ? true : { got: a, want: b });
 
-    // ---- theme ----
     const T = PS.theme;
+    test('control boundaries contrast with both panel backgrounds', () =>
+      eq([T.light, T.dark].every(t => [t.bg, t.soft, t.hover].every(bg => T.contrast(t.control, bg) >= 3)), true));
+
+    // ---- multi-valued fields ----
+    const tagField = { name: 'Tags', type: 'tags', attr: 'text', sel: '.tags' };
+    const tagCard = document.createElement('article');
+    const longTags = Array.from({ length: 80 }, (_, i) => 'Adventure number ' + i).concat(['Found Family', 'One, Two', 'Slow Burn']);
+    tagCard.innerHTML = '<div class="tags">' + longTags.map(s => '<span class="tag">' + s + '</span>').join('') + '</div>';
+    const capturedTags = PS.extract.field(tagCard, tagField);
+    const tagCell = PS.extract.shown(capturedTags, tagField);
+    test('selecting one chip resolves its whole group', () =>
+      eq(PS.extract.detectTags(tagCard, tagCard.querySelector('.tag'), [tagCard]) === tagCard.firstChild, true));
+    test('tag extraction keeps every value past 300 characters and internal commas', () =>
+      eq([tagCell.tags.length, tagCell.tags.at(-2), tagCell.raw.endsWith('Slow Burn')], [83, 'One, Two', true]));
+    test('type Text opts out of tag detection', () => eq(PS.extract.isTags({ name: 'Tags', type: 'text' }), false));
+    test('recognizes unlabelled repeated chips with overlapping vocabularies', () => {
+      const cards = ['Mystery', 'Comedy'].map(s => {
+        const card = document.createElement('article');
+        card.innerHTML = '<div class="pills"><span>Fantasy</span><span>' + s + '</span></div>';
+        return card;
+      });
+      return eq(PS.extract.detectTags(cards[0], cards[0].querySelector('span'), cards) === cards[0].firstChild, true);
+    });
+    test('one plain label and prose do not imply tags', () => {
+      const card = document.createElement('article');
+      card.innerHTML = '<p>A list, in a sentence, is ordinary text.</p>';
+      return eq(PS.extract.detectTags(card, card.firstChild, [card]), null);
+    });
+    test('page data keeps tags with embedded commas', () => {
+      const rec = PS.data.flatten({ tags: ['One, Two', 'Three'] });
+      return eq(PS.data.arrayValues(rec, 'tags'), ['One, Two', 'Three']);
+    });
+    test('plain legacy tags split on delimiters while preserving phrases', () =>
+      eq(PS.extract.shown({ text: 'Genres: Fantasy, Slow Burn; Action | Fantasy' }, tagField).tags, ['Fantasy', 'Slow Burn', 'Action']));
+    test('global search and expressions reach hidden tags', () => {
+      const hit = (q, expr) => PS.filters.rowMatcher({ Tags: expr }, q, { Tags: 'tags' }).test({ Tags: tagCell });
+      return eq([hit('"Slow Burn"', ''), hit('!"Slow Burn"', ''), hit('', '="Found Family" ="Slow Burn"'),
+        hit('', '!="Slow Burn"'), hit('', '="Burn"'), hit('', '/^Slow Burn$/i')], [true, false, true, false, false, true]);
+    });
+    test('has any, all and excludes operate on distinct tags and round-trip to expressions', () => {
+      const match = (op, value) => {
+        const rule = { col: 'Tags', op, value };
+        return [[rule], { Tags: PS.filters.expression(rule) }].map(r =>
+          PS.filters.rowMatcher(r, '', { Tags: 'tags' }).test({ Tags: tagCell }));
+      };
+      return eq([match('all', ['found family', 'One, Two']), match('one', ['Mystery', 'Slow Burn']),
+        match('all', ['Mystery', 'Slow Burn']), match('none', ['Slow Burn'])], [[true,true],[true,true],[false,false],[false,false]]);
+    });
+    // ---- theme ----
     test('theme: light text pairs >= 4.5', () => eq(['fg', 'mut', 'acc', 'rose', 'ok'].every(k => T.contrast(T.light[k], T.light.bg) >= 4.5 && T.contrast(T.light[k], T.light.soft) >= 4.5), true));
     test('theme: dark text pairs >= 4.5', () => eq(['fg', 'mut', 'acc', 'rose', 'ok'].every(k => T.contrast(T.dark[k], T.dark.bg) >= 4.5 && T.contrast(T.dark[k], T.dark.soft) >= 4.5), true));
     // Text also sits on hover and accent-tint surfaces (pressed buttons, filter chips, examples).
@@ -292,6 +340,32 @@
     // ---- one matcher for the list and the page ----
     const RM = (cols, search, kinds) => PS.filters.rowMatcher(cols, search, kinds, NOW);
     const kindsRT = { Title: 'text', Rating: 'number', Cover: 'image' };
+    test('comparisons accept a space without silently turning into equality', () =>
+      eq([F('> 4', 'number', '4'), F('>= 4', 'number', '4.2'), F('< 7d', 'date', '2 days ago')], [false, true, true]));
+    test('OR works with or without spaces and ignores pipes inside phrases', () =>
+      eq([F('Ongoing|Hiatus', 'text', 'Hiatus'), F('"A|B"', 'text', 'A'), F('/a|b/i', 'text', 'B')], [true, false, true]));
+    test('Match any keeps search mandatory and ignores bad comparisons', () => {
+      const m = PS.filters.rowMatcher([
+        { col: 'Rating', op: '>=', value: '4' },
+        { col: 'Rating', op: '<', value: '2' },
+        { col: 'Rating', op: 'raw', value: '>abc' },
+      ], 'tower', kindsRT, NOW, true);
+      const hit = (n, title = 'Tower') => m.test({ Rating: V(n), Title: V(title) });
+      return eq([m.count, !!m.errors[2], hit('1'), hit('3'), hit('5'), hit('5', 'Valley')], [2, true, true, false, true, false]);
+    });
+    test('guided choices match complete labels including spaces and punctuation', () => {
+      const selected = ['On hold', 'A|B', 'The "One"'];
+      const hits = op => {
+        const m = RM([{ col: 'Title', op, value: selected }], '', kindsRT);
+        return [...selected, 'On hold again', 'B'].map(s => m.test({ Title: V(s) }));
+      };
+      return eq([hits('one'), hits('none')], [[true,true,true,false,false], [false,false,false,true,true]]);
+    });
+    test('guided day and range filters compile like typed rules', () => {
+      const m = RM([{ col: 'Rating', op: 'range', value: '3..4' }, { col: 'Age', op: 'recent', value: '7' }],
+        '', { Rating: 'number', Age: 'date' });
+      return eq(['3 days ago', '10 days ago'].map(t => m.test({ Rating: V('3.5'), Age: V(t) })), [true, false]);
+    });
     test('rowMatcher: column filter', () => {
       const m = RM({ Rating: '>4' }, '', kindsRT);
       return eq([m.test({ Title: V('A'), Rating: V('★ 4.5') }), m.test({ Title: V('B'), Rating: V('★ 3') })], [true, false]);

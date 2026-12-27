@@ -88,6 +88,33 @@
     }
 
     const SITES = [
+      // Synthetic catalog layouts. Check the picker and filters without any site requests.
+      ...[
+        ['Game store', 'steam', 'Price', [14.99, 24.99, 9.99, 19.99, 34.99, 4.99], 'Co-op', '<20', 'Rating', '>=4.8', 2],
+        ['Headphones', 'shop', 'Price', [129.99, 49.95, 89.5, 249, 69, 159], 'Noise cancelling', '<150', 'Rating', '>=4.7', 3],
+        ['Job board', 'jobs', 'Salary', [110000, 128000, 95000, 145000, 88000, 118000], 'Design systems', '>=120000', 'Status', 'Remote', 3],
+        ['Rentals', 'homes', 'Rent', [1850, 1250, 2400, 1650, 2150, 1450], 'Pet friendly', '<2000', 'Beds', '>=2', 4],
+      ].map(([name, id, field, numbers, tag, limit, secondary, condition, count]) => [name, id + '.html', () => {
+        const card = $('.cards > *');
+        const chip = $('.tags > *', card);
+        const t = track($('.title', card), [
+          ['Title', $('.title', card)], ['Image', $('img', card)], [field, $('.amount', card)],
+          [secondary, $('.rating, .detail', card)], ['Tags', chip],
+        ]);
+        test('six cards with distinct URLs', () => eq([t.cards.length, new Set(t.items.map(it => it.url)).size], [6, 6]));
+        test('images stay attached to each row', () => eq(t.rows.filter(r => r.Image?.kind === 'image').length, 6));
+        test('one chip selects the group', () => eq(PS.extract.detectTags(card, chip, t.cards) === $('.tags', card), true));
+        test('all 19 tags captured', () => eq(t.rows.flatMap(r => r.Tags.tags).length, 19));
+        test('automatic amount and detail names', () => eq([
+          PS.extract.guessName($('.amount', card), 2),
+          PS.extract.guessName($('.rating, .detail', card), 3),
+        ], [field, secondary]));
+        test('numeric values in source order', () => eq(t.num(field), numbers));
+        test('hidden tag matches both search and exact filter', () =>
+          eq([t.count({}, tag), t.count({ Tags: '="' + tag + '"' })], [3, 3]));
+        test('numeric cutoff with tag', () => eq(t.count({ [field]: limit, Tags: '="' + tag + '"' }), 2));
+        test('secondary field filter', () => eq(t.count({ [secondary]: condition }), count));
+      }]),
       ['AO3 works index', 'ao3.html', () => {
         const works = $$('li.blurb');
         const t = track(works[0].querySelector('span.rating'), [
@@ -104,6 +131,9 @@
           ['Updated', works[0].querySelector('p.datetime')],
         ]);
         test('hovering an icon in the square snaps to the whole work', () => eq(PS.sel.snapToCard(works[2].querySelector('span.category')) === works[2], true));
+        test('AO3: tags are distinct from the rating icon square', () => eq([
+          PS.extract.detectTags(works[0], works[0].querySelector('ul.tags a.tag'), works) === works[0].querySelector('ul.tags'),
+          PS.extract.detectTags(works[0], works[0].querySelector('span.rating'), works) === null], [true, true]));
         test('finds all 8 works', () => eq(t.cards.length, 8));
         test('one item per work (keyed by the title link)', () => eq(new Set(t.items.map(i => i.key)).size, 8));
         // Every icon in the square sits in the same "Symbols key" help link: picked first, it must not key the works.
@@ -198,6 +228,8 @@
           ['Updated', stats[4]],
           ['Genres', boxes[0].querySelector('.search_genre')],
         ]);
+        test('NovelUpdates: a genre link selects all genres', () => eq(
+          PS.extract.detectTags(boxes[0], boxes[0].querySelector('.search_genre a'), boxes) === boxes[0].querySelector('.search_genre'), true));
         test('finds all 6 series', () => eq(t.cards.length, 6));
         test('rating "KR (3.5)" reads as 3.5', () => eq(t.num('Rating'), [3.5, 3.5, 4.3, 3.9, 4.6, 4.1]));
         test('same-class stats told apart by position: chapters', () => eq(t.num('Chapters'), [17, 45, 312, 88, 1204, 156]));
@@ -220,15 +252,35 @@
         const cols = items[0].querySelectorAll('.stats > div');
         const t = track(items[0].querySelector('.fiction-title a'), [
           ['Title', items[0].querySelector('.fiction-title a')],
+          ['Tags', items[0].querySelector('.fiction-tag')],
           ['Followers', cols[0].querySelector('span')],
           ['Rating', cols[1].querySelector('span.star')],
           ['Views', cols[3].querySelector('span')],
           ['Chapters', cols[4].querySelector('span')],
           ['Updated', cols[5].querySelector('time')],
         ]);
+        test('Royal Road: individual tag link resolves the group', () => eq(
+          PS.extract.detectTags(items[0], items[0].querySelector('.fiction-tag'), items) === items[0].querySelector('.tags'), true));
         test('finds all 5 fictions', () => eq(t.cards.length, 5));
+        test('legacy single-link selector reads the whole group, even with a hidden toggle', () =>
+          eq(t.rows.map(row => row.Tags.tags), [['Fantasy', 'Adventure'], ['LitRPG', 'Comedy'], ['Sci-fi', 'War'], ['Fantasy', 'Slice of Life'], ['Drama']]));
+        test('second tag is searchable and filterable', () => eq([t.count({}, 'Adventure'), t.count({ Tags: '="Slice of Life"' })], [1, 1]));
         test('stars store scores without stylesheet text', () => eq(t.raw('Rating').every(s => s && !/[{}%]/.test(s)), true));
         test('star rating from labels or scoped CSS percentage', () => eq(t.num('Rating'), [4.52, 4.71, 3.98, 4.85, 4.1]));
+        test('20 synthetic works preserve all 191 tags, including collapsed links', () => {
+          const counts = Array.from({ length: 20 }, (_, i) => {
+            const card = items[0].cloneNode(true);
+            const group = card.querySelector('.tags');
+            for (let n = 2; n < (i < 11 ? 10 : 9); n++) {
+              const extra = group.querySelector('a').cloneNode(true);
+              extra.hidden = true;
+              extra.textContent = 'Hidden tag ' + n;
+              group.append(extra);
+            }
+            return PS.extract.field(card, { name: 'Tags', sel: 'a.fiction-tag', type: 'auto' }).tags.length;
+          });
+          eq(counts.reduce((sum, count) => sum + count, 0), 191);
+        });
         test('homepage star and wrapper use the published rating even when the fill differs', () => {
           const wrapper = document.createElement('div');
           wrapper.setAttribute('aria-label', 'Rating: 4.44 out of 5');
@@ -256,6 +308,11 @@
           style.textContent = '.star-123-overall-other:after{width:40%}';
           eq([named, labelled, zero, invalid, PS.extract.textOf(star)], ['Rating', '4.52', '0', '', '']);
         });
+        test('a search box still prevents promotion to a tag list', () => {
+          const card = items[0].cloneNode(true);
+          card.querySelector('.show-tags').type = 'search';
+          eq(PS.extract.detectTags(card, card.querySelector('.fiction-tag'), [card]) === card.querySelector('.tags'), false);
+        });
         test('followers', () => eq(t.num('Followers'), [12345, 3210, 845, 27900, 96]));
         test('views (4th of six same-looking stats)', () => eq(t.num('Views'), [2345678, 880450, 120004, 6104220, 18230]));
         test('chapters', () => eq(t.num('Chapters'), [123, 64, 31, 288, 9]));
@@ -277,6 +334,8 @@
           ['Chapters', st[3]],
           ['Readers', st[4]],
         ]);
+        test('Scribble Hub: adjacent spans remain distinct tags', () => eq(
+          PS.extract.field(boxes[0], { name: 'Genres', sel: '.fic_genre' }).tags, ['Fantasy','Slice of Life']));
         test('finds all 4 series', () => eq(t.cards.length, 4));
         test('unrated series: rating blank, not its views', () => eq(t.raw('Rating'), ['4.5', '4.2', null, '4.8']));
         test('views stay views when an earlier stat is missing', () => eq(t.num('Views'), [1.2e6, 640000, 12000, 2.9e6]));

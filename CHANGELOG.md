@@ -3,15 +3,29 @@
 ## [Unreleased]
 
 ### Added
+- Filters by field: pick a field, a comparison and a value, or tick values from a short list. Match all or Match any
+  of them. Expressions still lets you type filters like `>4.5`.
+- Tags: pick one tag and the whole group is collected. Search them, or filter by Has any, Has all or Excludes. Tag
+  lists cut off in earlier versions fill in when you revisit the page while collecting.
+- Calculated field, beside the sort menu and in Filters: write a formula and see it worked out on your items before
+  saving. Hover over a calculated value, or click its calculator, to see the formula.
 - The picker suggests names such as Price, Salary, Rent and Beds when a card gives enough context.
 
 ### Changed
+- The list now shows compact rows. The Table button brings back the resizable columns.
+- Filter chips can be clicked to edit them.
+- "Derived column" is now called "Calculated field".
+- When nothing matches, the list says so and offers to undo the last filter or clear the search.
+- Search and filter boxes have clearer borders in both themes.
 - Prices keep their currency and local format (€1.249,95 sorts as 1249.95), and a pay range like $128k–$155k
   sorts and filters by its lower amount.
 
 ### Fixed
 - Royal Road star ratings that exist only as a drawn star are read as a score instead of a piece of styling.
   Ratings already collected that way are corrected too.
+- A space after a comparison no longer changes the result: `> 3.5` and `>3.5` now mean the same. `|` works without
+  spaces around it.
+- A filter that can't be read is skipped, explained beside its field, and no longer counted as active.
 
 ## [0.2.0] - 2026-12-20
 

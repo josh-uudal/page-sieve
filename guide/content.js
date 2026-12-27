@@ -39,9 +39,10 @@
       ${table([
         ['Tracker name', 'Switch trackers. Each shows its item count, its page pattern, and "This page" if it collects here.'],
         ['Collecting dot', 'Click to pause collecting while you browse; click again to resume.'],
-        ['Column header', 'Sort. Numbers and dates start high→low (newest first), text starts A→Z. A third click turns sorting off. Blank cells always go last.'],
+        ['List / Table', 'Switch between compact rows and resizable columns. Pick a sort field above the results and use the arrow to reverse it.'],
+        ['Table header', 'Sort. Numbers and dates start high→low (newest first), text starts A→Z. A third click turns sorting off. Blank cells always go last.'],
         ['Search box', 'Searches every column at once, with the same syntax as a text column.'],
-        ['Filter', 'Shows a filter box under each column. Active filters stay visible as chips; × on a chip removes it.'],
+        ['Filters', 'Add rules by field. Collapse Filters to see active rules as chips. Click a chip to edit it or × to remove it.'],
         ['On page', `Applies your filters to the site's own cards. See <a href="#page">Filter the page</a>.`],
         ['Row', "Opens the item in a new tab. × removes it, and it won't be added again."],
         ['Bar on a row', 'That item is on the page you are looking at.'],
@@ -51,10 +52,18 @@
       ${tryit('remove', 5, 'remove a title you\'re not interested in: hover its row in the panel and click ×.')}`],
 
     ['filter', 'Filter the list', `
-      <p>Each column reads what you type the way its values work. A column counts as a <b>number</b> column when most
+      <p>Open <b>Filters</b> and click <b>Add filter</b>. Choose a field, a comparison and a value. For example, choose <b>Rating</b>, <b>At least</b> and <b>4</b>. For short lists like Status, tick one or more values.</p>
+      <h3>Tags</h3>
+      <p>Choose <b>Tags</b>, then open <b>Choose</b> to search for tags and tick as many as you like.
+      <b>Has any</b> accepts one or more of them, <b>Has all</b> requires every selected tag and <b>Excludes</b>
+      hides items with any selected tag. Add another rule to combine inclusions and exclusions.</p>
+      <p>Try searching for <b>Parallel Worlds</b>. The preview shows matches first. Click <b>+ more</b> to reveal the rest.
+      Search and filters always use the full captured list.</p>
+      <p><b>Match all</b> requires every rule. <b>Match any</b> accepts any one rule. Search always narrows the results. Filters are saved per tracker.</p>
+      <p>Switch to <b>Expressions</b> for the examples below. Each column reads what you type the way its values work. A column counts as a <b>number</b> column when most
       cells contain a number (${c('★ 4.6')}, ${c('Ch. 213')}, ${c('1.2M views')}, ${c('1,234')}), as a <b>date</b> column
       when most cells are dates (${c('3 days ago')}, ${c('Oct 12, 2025')}), otherwise as <b>text</b>. You can force a type in
-      Field settings. All column filters must match. Filters are saved per tracker.
+      Field settings.
       <b>Click any coral example to try it on the playground.</b></p>
       <h3>Numbers</h3>
       ${table([
@@ -84,7 +93,7 @@
         [ex('/^the \\w+ dragon/i', '*'), 'regular expression (see Regex)'],
         [ex('!/dragon|tower/i', '*'), "doesn't match the regex"],
         [ex('empty', 'Rating') + ' ' + ex('!empty', 'Rating'), 'cell is blank / has a value'],
-        [ex('Ongoing | Hiatus', 'Status'), '<code>|</code> with spaces around it = OR'],
+        [ex('Ongoing | Hiatus', 'Status'), '<code>|</code> means OR'],
         [ex('>3 <4', 'Rating'), 'space = AND'],
       ])}
       <p class="mut">A filter turns red while its regex is unfinished, and it hides nothing until the regex is valid.</p>
@@ -116,10 +125,14 @@
       <p>If it stops with "no Next link" on a site that does have one, click <b>Point at the Next link</b> (in that
       line, or in the Turn pages menu) and then click the site's Next link or button once. The tracker remembers it.</p>`],
 
-    ['calc', 'Derived columns', `
-      <p>A derived column is worked out from other columns instead of picked from the page. In <b>⋯ → Edit this
-      tracker</b>, click <b>Derived column</b> and write a formula; click a column name under the box to insert it. It
-      sorts and filters like any number column.</p>
+    ['calc', 'Calculated fields', `
+      <p>Choose <b>Calculated field</b> beside the sort menu or beside <b>Add filter</b>.
+      Name the field, insert field names into your formula and check the preview.
+      <b>Save &amp; filter</b> adds a numeric filter and keeps your existing rules.
+      Saved formulas appear under <b>Calculated fields</b> in the filter field menu.
+      Hover over a calculated value or filter field to see the formula. Click the calculator
+      beside the value, table heading or filter to keep it visible. Press Escape to dismiss it.
+      Use <b>⋯ → Edit this tracker</b> to change a formula.</p>
       ${table([
         [c('{Readers} / {Rating}'), 'readers per rating point'],
         [c('{Follows} / {Views} * 100'), 'follows as a percentage of views'],
@@ -129,13 +142,14 @@
       ])}
       <p>Column names go in ${c('{ }')}; case doesn't matter. A cell is blank when a column it uses is blank or has no
       number, or when dividing by 0. Renaming a column in the editor updates the formulas that use it.</p>
-      ${tryit('calc', 4, `add a derived column to the playground tracker, like ${c('today - {Updated}')}.`,
+      ${tryit('calc', 4, `add a calculated field to the playground tracker, like ${c('today - {Updated}')}.`,
         '<button class="btn" data-act="edittracker">Open the editor</button>')}`],
 
     ['fields', 'Field settings', `
       <p>In <b>⋯ → Edit this tracker</b>, the sliders button next to a field opens its settings. Changes apply to items
       you already collected too.</p>
       ${table([
+        ['<b>Type</b> Tags', 'Pick a tag or its group. Page Sieve looks for named groups, tag links and repeated labels. Set Tags manually for a missed list or Text for a mistaken match. Revisit old pages to capture previously shortened lists.'],
         ['<b>Type</b> Auto', 'Shows the text as it is; sorts and filters by the number or date inside it if there is one.'],
         ['<b>Type</b> Number', `Shows just the number: ${c('Ch. 213')} → ${c('213')}, ${c('1.2M views')} → ${c('1,200,000')}.`],
         ['<b>Type</b> Date', `Treats the value as a date (${c('3 days ago')}, ${c('2025-03-01')}) for sorting and date filters.`],
@@ -172,7 +186,7 @@
       only appear when you click a row. In <b>⋯ → Edit this tracker</b>, <b>Page data</b> lists the fields the site
       loaded for the cards on the page. Click one to add it as a column.</p>
       <p>Cards are matched to their data automatically, by an id that shows up in the card (a contract number, or the id
-      in its link). Page data columns have the usual Type and Extract settings, and derived columns can use them.</p>
+      in its link). Page data columns have the usual Type and Extract settings, and calculated fields can use them.</p>
       <p class="mut">It reads only what the site already loaded, as JSON, and sends no requests of its own. If nothing
       shows up, reload the page or go to the next page so the site loads its list again. (The sample catalog here has
       no page data.)</p>`],

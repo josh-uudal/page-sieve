@@ -13,13 +13,19 @@
   const listeners = [];
 
   // Nested objects become dotted paths; lists of plain values are joined with ", ".
+  // Preserve element boundaries for tag fields without changing the flat string index.
+  const arrays = new WeakMap();
   function flatten(obj, prefix = '', out = {}, depth = 0) {
     for (const [k, v] of Object.entries(obj || {})) {
       const path = prefix + k;
       if (v == null || v === '') continue;
       if (Array.isArray(v)) {
         const plain = v.filter(x => x != null && typeof x !== 'object');
-        if (plain.length && plain.length === v.length) out[path] = plain.join(', ');
+        if (plain.length && plain.length === v.length) {
+          out[path] = plain.join(', ');
+          if (!arrays.has(out)) arrays.set(out, new Map());
+          arrays.get(out).set(path, plain);
+        }
       } else if (typeof v === 'object') {
         if (depth < 2) flatten(v, path + '.', out, depth + 1);
       } else {
@@ -144,6 +150,7 @@
   PS.data = {
     add,
     flatten,
+    arrayValues: (record, path) => arrays.get(record)?.get(path),
     recordFor,
     detectJoin,
     paths,

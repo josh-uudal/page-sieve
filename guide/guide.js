@@ -57,11 +57,17 @@
     { name: 'Readers', sel: '.readers', attr: 'text' },
     { name: 'Status', sel: '.status', attr: 'text' },
     { name: 'Updated', sel: '.updated', attr: 'text' },
+    { name: 'Tags', sel: '.tags', attr: 'text', type: 'tags' },
   ];
 
   // First visit (or after Reset): one tracker for the sample catalog, panel open and docked.
   async function seed() {
     const recipes = await PS.store.getRecipes();
+    // Upgrade only the untouched sample from the previous guide.
+    const sample = recipes[RECIPE_ID];
+    if (sample && JSON.stringify(sample.fields) === JSON.stringify(FIELDS.slice(0, -1))) {
+      await PS.store.saveRecipe({ ...sample, fields: FIELDS });
+    }
     if (Object.keys(recipes).length) return;
     await PS.store.saveRecipe({
       id: RECIPE_ID, host: location.host, pathPattern: '/**', name: 'Sample catalog', card: 'article.book',

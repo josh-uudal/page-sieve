@@ -27,6 +27,24 @@
     return 'data:image/svg+xml,' + encodeURIComponent(svg);
   }
 
+  const TAGS = [
+    ['Fantasy', 'Adventure', 'Slow Burn', 'Found Family', 'Magic Academy', 'Political Intrigue', 'Time Travel',
+      'Friends to Lovers', 'Secret Identity', 'Alternate Universe', 'Hurt/Comfort', 'Character Development',
+      'Worldbuilding', 'Mystery', 'Coming of Age', 'Second Chances', 'Unreliable Narrator', 'Supernatural',
+      'Unexpected Friendship', 'Enemies to Allies', 'Hidden Powers', 'Parallel Worlds'],
+    ['Fantasy', 'Dragons', 'Adventure', 'Found Family', 'Slow Burn'],
+    ['Game World', 'Adventure', 'Time Loop', 'Magic Academy'],
+    ['Slice of Life', 'Comedy', 'Fantasy', 'Office Life', 'Slow Burn'],
+    ['Action', 'Fantasy', 'Martial Arts'],
+    ['Time Travel', 'Adventure', 'Survival', 'Second Chances', 'Mystery'],
+    ['Romance', 'Political Intrigue', 'Fantasy', 'Slow Burn'],
+    ['Slice of Life', 'Cooking', 'Found Family'],
+    ['Martial Arts', 'Coming of Age', 'Adventure'],
+    ['Cooking', 'Fantasy', 'Dragons', 'Adventure', 'Found Family'],
+    ['Slice of Life', 'Romance', 'Slow Burn', 'Small Town'],
+    ['Fantasy', 'Mystery', 'Magic Academy', 'Time Travel', 'Secret Identity', 'Found Family'],
+  ];
+
   window.GUIDE_BOOKS = BOOKS;
   window.renderGuideCatalog = function (box) {
     box.innerHTML = BOOKS.map(
@@ -37,6 +55,7 @@
           <a class="title" href="#book-${i + 1}">${esc(title)}</a>
           <div class="meta"><span class="origin">${origin}</span><span class="rating">★ ${rating}</span><span class="readers">${readers.toLocaleString('en-US')} readers</span></div>
           <div class="meta"><span class="status">${status}</span><span class="updated">Updated ${updated}</span></div>
+          <div class="tags">${TAGS[i].map(tag => `<span>${esc(tag)}</span>`).join(' ')}</div>
         </div>
       </article>`,
     ).join('');

@@ -28,7 +28,8 @@
         fields: [{ name: 'Title', sel: 'a.title', attr: 'text', key: true }],
         collecting: true, created: 1,
       };
-      const FAST = { pace: [30, 60], wait: 1500 };
+      // Record the iframe load before the next navigation, including on a cold cache.
+      const FAST = { pace: [180, 220], wait: 1500 };
 
       const f = document.getElementById('f');
       const loads = []; // each load in the frame: file name + query
@@ -487,7 +488,9 @@
         $p('[data-act=pop][data-v=page]').click();
         await until(() => $p('.pop[data-pop=page]:not([hidden])'), 2000);
         const page = $p('.pop[data-pop=page]');
-        check('On page popover: still at its fixed spot', page.style.top === '96px' && !page.style.left, [page.style.top, page.style.left]);
+        const trigger = $p('[data-act=pop][data-v=page]');
+        check('On page popover: anchored below its button', page.offsetTop === trigger.offsetTop + trigger.offsetHeight + 6 &&
+          page.offsetLeft + page.offsetWidth <= $p('.panel').clientWidth, [page.style.top, page.style.left]);
         page.querySelector('.h').click();
         await sleep(100);
         check('On page popover: clicking its header text still closes it', page.hidden, page.outerHTML.slice(0, 120));
@@ -666,10 +669,121 @@
         PSF().picker.stop();
       });
 
+      await scenario('panel: compact list and hybrid filters', async () => {
+        await setup();
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        const click = act => $p('[data-act=' + act + ']').click();
+        const rows = () => shadow().querySelectorAll('.entry').length;
+        const type = value => {
+          const input = $p('[data-role=cf]');
+          input.value = value;
+          input.dispatchEvent(new (W().Event)('input', { bubbles: true }));
+        };
+        check('Compact list by default', rows() === 12, rows());
+        click('filters');
+        click('add-rule');
+        const title = $p('.entry strong').textContent;
+        type(title);
+        check('Guided contains narrows the list', rows() === 1, rows());
+        click('advanced');
+        check('Expressions preserve the guided value', $p('[data-role=cf]').value === '"' + title + '"', $p('[data-role=cf]').value);
+        type('/[/');
+        check('Bad filter is skipped, explained and uncounted', rows() === 12 && $p('.badge').hidden && $p('.rule-error').textContent, rows());
+        type('nonexistent-zzzz');
+        check('No matches offers recovery', !rows() && !$p('.nohits').hidden, rows());
+        click('undo-filter');
+        check('Undo restores the list', rows() === 12, rows());
+        click('guided');
+        click('add-rule');
+        type(title);
+        click('filters');
+        click('edit-rule');
+        check('Chip reopens the editor', $p('[data-role=cf]').value === title, rows());
+        click('clearf');
+        check('Clear returns focus to search', shadow().activeElement === $p('[data-role=filter]'), rows());
+        await sleep(350);
+      });
+
+      await scenario('panel: calculated field shortcuts', async () => {
+        await setup({ fields: [...TRACKER.fields, { name: 'Rating', sel: '.rating', attr: 'text' }] });
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        const click = act => $p('[data-act=' + act + ']').click();
+        const fill = (selector, value) => {
+          const el = $p(selector);
+          el.value = value;
+          el.dispatchEvent(new (W().Event)('input', { bubbles: true }));
+        };
+        click('quickcalc');
+        check('Name focused and blank formula blocked', shadow().activeElement === $p('#calc-name') && $p('[data-act=wsave]').disabled);
+        click('wcancel');
+        check('Cancel returns to shortcut', shadow().activeElement === $p('[data-act=quickcalc]'));
+        click('filters');
+        click('add-rule');
+        fill('[data-role=cf]', 'a');
+        click('quickcalc');
+        fill('#calc-name', 'rating');
+        fill('#calc-formula', '{Rating} * 2');
+        check('Reject duplicate name ignoring case', $p('[data-act=wsave]').disabled);
+        fill('#calc-name', 'Double rating');
+        fill('#calc-formula', '{Unknown} * 2');
+        check('Unknown reference explained', $p('#calc-feedback.bad') && $p('[data-act=wsave]').disabled);
+        fill('#calc-formula', '{Rating} * 2');
+        check('Valid formula shows a preview', !$p('[data-act=wsave]').disabled && $p('#calc-feedback strong'));
+        click('wsave');
+        await until(() => $p('optgroup[label="Calculated fields"]'), 3000);
+        const inputs = shadow().querySelectorAll('[data-role=cf]');
+        check('Existing rule preserved and new rule focused', inputs.length === 2 && inputs[0].value === 'a' && shadow().activeElement === inputs[1]);
+        check('Calculated field selected in numeric rule', shadow().querySelectorAll('[data-role=rulefield]')[1].value === 'Double rating');
+        const inspect = $p('.rule [data-act=inspect]');
+        check('Filter hover exposes the formula', inspect.title.includes('{Rating} * 2'));
+        inspect.click();
+        const info = $p('#formula-info');
+        check('Formula stays visible without losing rules', !info.hidden && info.querySelector('code').textContent === '{Rating} * 2' && inputs[0].value === 'a');
+        click('closeformula');
+        check('Closing formula restores keyboard focus', info.hidden && shadow().activeElement === inspect);
+        click('clearf');
+        const value = $p('.entry [data-act=inspect]');
+        check('Compact value exposes the same formula', value && value.title === inspect.title);
+        click('view');
+        const header = $p('th [data-act=inspect]');
+        header.click();
+        check('Formula button does not sort the column', !$p('#formula-info').hidden && !header.closest('th').classList.contains('sorted'));
+        await sleep(350);
+      });
+
+      await scenario('panel: searchable tags', async () => {
+        await setup({ fields: [...TRACKER.fields, { name: 'Tags', type: 'tags', sel: '.genres', attr: 'text' }] });
+        await open('fixtures/catalog.html?pg=1');
+        await openPanel();
+        const click = name => $p('[data-act=' + name + ']').click();
+        const fill = (el, value, event = 'input') => {
+          el.value = value;
+          el.dispatchEvent(new (W().Event)(event, { bubbles: true }));
+        };
+        check('Tags: preview keeps two visible', $p('.tagline')?.querySelectorAll('.tag').length === 2, $p('.tagline')?.innerText);
+        click('filters');
+        click('add-rule');
+        fill($p('[data-role=rulefield]'), 'Tags', 'change');
+        $p('summary').click();
+        const choices = [...shadow().querySelectorAll('[data-role=choice]')];
+        const a = choices[0].value, b = choices[1].value;
+        fill($p('.findtag'), a);
+        $p('[data-role=choice]').click();
+        fill($p('.findtag'), b);
+        $p('[data-role=choice]').click();
+        fill($p('.findtag'), '');
+        check('Tags: searching again keeps prior choices', shadow().querySelectorAll('[data-role=choice]:checked').length === 2, [a,b]);
+        check('Tags: preview leads with a match', !!$p('.tagline .tag.hit:first-child'), $p('.tagline')?.innerText);
+        await sleep(350);
+      });
+
       await scenario('panel: column widths', async () => {
         await setup();
         await open('fixtures/catalog.html?pg=1');
         await openPanel();
+        $p('[data-act=view]').click();
         await until(() => $p('tr.names .cg'), 3000);
         const g = $p('tr.names .cg');
         const col = g.dataset.col;

@@ -10,9 +10,13 @@
     items: {},
     sort: { col: null, dir: 0 },
     filter: '', // top box: all columns
-    colFilters: {}, // { [column]: expression }
+    expanded: new Map(), // item key -> expanded tag columns
+    rules: [], // ordered { col, op, value } filters
+    any: false,
+    advanced: false,
+    table: false,
     filtersFor: null, // recipe id the filters above belong to
-    errors: {}, // { [column | '*']: message } from the last filter compile
+    errors: {}, // { [rule index | '*']: message } from the last filter compile
     pageMode: 'off', // apply filters to the site's own cards: 'off' | 'dim' | 'hide' (per tracker)
     pageResult: null, // { hidden, total } from the last time cards were hidden/dimmed
     removedKeys: new Set(), // items removed with × — hidden on the page too when pageMode is on
@@ -24,7 +28,7 @@
     dockPush: true, // docked: shrink the page instead of covering it (per site)
     pos: null, // floating spot { x, y }
     floatSize: null, // floating size { w, h }
-    showFilters: false, // the per-column filter row is shown
+    showFilters: false, // the filter editor is expanded
     tmenu: false, // the tracker switcher is open
     counts: {}, // { [recipe id]: item count } for the tracker switcher
     // { id, card, cards, fields: [{ name, sel, attr, type, regex, key }], name, pattern, picking, open: Set<field> }
@@ -176,7 +180,7 @@
     .badge[hidden] { display: none; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 12px 10px; }
     .chips[hidden] { display: none; }
-    .chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 26px; padding: 0 3px 0 10px;
+    .chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 26px; padding: 0 3px 0 10px;
       border-radius: 99px; background: var(--accsoft); font-size: 12px; font-weight: 550; }
     .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .chip b { color: var(--acc); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -186,6 +190,7 @@
     .chip button:hover { background: var(--bg); color: var(--fg); }
     .chip button .i { width: 12px; height: 12px; stroke-width: 2; }
 
+    ${PS.list.css}
     /* table */
     .tw { flex: 1; overflow: auto; border-top: 1px solid var(--line); }
     .tw table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -207,16 +212,7 @@
     .tw tr.names th:hover .cg::after { opacity: 1; }
     .cg:hover::after, .cg:focus-visible::after, .cg.on::after { opacity: 1; background: var(--acc); }
     .cg:focus-visible { outline: none; }
-    .tw tr.hint th { padding: 7px 16px 2px; font-weight: 400; color: var(--mut); white-space: normal; cursor: default; }
-    .tw tr.hint code { color: var(--fg); }
-    .tw tr.flt th { padding: 4px 3px 8px; font-weight: 400; box-shadow: inset 0 -1px var(--line); }
-    .tw tr.flt th:first-child { padding-left: 12px; }
-    .tw tr.flt input { width: 100%; min-width: 50px; height: 28px; padding: 0 8px; font-size: 12px;
-      border: 1px solid transparent; border-radius: 7px; background: var(--soft); transition: background .12s, border-color .12s; }
-    .tw tr.flt input:hover { background: var(--hover); }
-    .tw tr.flt input:focus { background: var(--bg); border-color: var(--acc); }
-    .tw tr.flt input.set:not(:focus) { background: var(--accsoft); color: var(--acc); font-weight: 650; }
-    input.bad, .tw tr.flt input.bad, .search input.bad { border-color: var(--rose) !important; color: var(--rose) !important; }
+    input.bad, .search input.bad { border-color: var(--rose) !important; color: var(--rose) !important; }
     .tw th.x, .tw td.x { width: 40px; padding: 0 8px 0 2px; }
     .tw td { height: 52px; padding: 6px 8px; border-bottom: 1px solid var(--line); max-width: 220px; overflow: hidden;
       text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
@@ -265,6 +261,18 @@
     .btn.ghost:hover { background: var(--hover); color: var(--fg); }
 
     /* wizard */
+    .calculation { padding-top:14px; }
+    .calculation label.lb { margin-top:18px; color:var(--fg); font-weight:600; }
+    .calculation label.lb + input { border-color:var(--control); height:38px; }
+    .calculation #calc-formula { font:13px var(--mono); }
+    .calculation .hint { margin:9px 0; }
+    .calculation .ref { min-height:32px; height:auto; max-width:100%; overflow-wrap:anywhere; background:var(--soft); }
+    .calc-preview { padding:14px; margin-top:20px; border-radius:10px; background:var(--soft); }
+    #calc-feedback { margin-top:6px; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+    #calc-feedback div { display:flex; justify-content:space-between; gap:12px; padding:7px 0; }
+    #calc-feedback div + div { border-top:1px solid var(--line); }
+    #calc-feedback strong { color:var(--acc); }
+    #calc-feedback.bad { color:var(--rose); }
     .wiz { flex: 1; overflow: auto; padding: 0 16px 8px; }
     .step { position: relative; padding: 14px 0 18px 34px; }
     .step + .step { border-top: 1px solid var(--line); }
@@ -389,6 +397,7 @@
     up: '<path d="M8 13V3.5M4 7.5l4-4 4 4"/>',
     down: '<path d="M8 3v9.5M4 8.5l4 4 4-4"/>',
     check: '<path d="M3.5 8.5l3 3 6-7"/>',
+    star: '<path d="M8 1l2.1 4.5 5 .6-3.7 3.4.95 5L8 12l-4.35 2.5.95-5L.9 6.1l5-.6Z"/>',
     list: '<path d="M6 4.5h7M6 8h7M6 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01"/>',
     plus: '<path d="M8 3.5v9M3.5 8h9"/>',
     grip: '<path d="M6 3.5h.01M10 3.5h.01M6 8h.01M10 8h.01M6 12.5h.01M10 12.5h.01" stroke-width="2.4"/>',
@@ -397,10 +406,11 @@
   };
   const icon = name => `<svg class="i" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name]}</svg>`;
 
+  const listUI = PS.list.create(esc, icon);
   const TIP = {
-    number: 'Number filter:  >4.5   <=100   10..50   10..   213   !=0   >=1.2M\nAlso: /regex/   empty   !empty\nSpace = AND, " | " = OR. Full guide: ? button.',
-    date: 'Date filter:  <7d (newer than 7 days)   >1m (older than a month)   1d..2w   >2025-01-01\nUnits: h d w m y\nAlso: /regex/   empty   !empty. Full guide: ? button.',
-    text: 'Text filter:  word (contains)   !word (not)   "a phrase"   ="Exact"   /regex/i   !/regex/\nempty   !empty   Space = AND, " | " = OR. Full guide: ? button.',
+    number: 'Number filter:  >4.5   <=100   10..50   10..   213   !=0   >=1.2M\nAlso: /regex/   empty   !empty\nSpace = AND, " | " = OR. See Guide in the More menu.',
+    date: 'Date filter:  <7d (newer than 7 days)   >1m (older than a month)   1d..2w   >2025-01-01\nUnits: h d w m y\nAlso: /regex/   empty   !empty. See Guide in the More menu.',
+    text: 'Text filter:  word (contains)   !word (not)   "a phrase"   ="Exact"   /regex/i   !/regex/\nempty   !empty   Space = AND, " | " = OR. See Guide in the More menu.',
   };
 
   // ---------- data ----------
@@ -428,7 +438,10 @@
     if (S.filtersFor !== S.recipeId) {
       const ui = await PS.store.getUI();
       const saved = (ui.filters && ui.filters[S.recipeId]) || {};
-      S.colFilters = { ...(saved.cols || {}) };
+      S.expanded.clear();
+      S.rules = saved.rules || Object.entries(saved.cols || {}).map(([col, expr]) =>
+        PS.filters.guided(col, expr, derived(r).kinds[col]));
+      S.any = !!saved.any;
       S.filter = saved.global || '';
       S.pageMode = (ui.pageMode && ui.pageMode[S.recipeId]) || 'off';
       S.colW = { ...((ui.colWidths && ui.colWidths[S.recipeId]) || {}) };
@@ -448,11 +461,11 @@
       root.appendChild(st);
     }
     const r = current();
-    st.textContent = (r ? orderedCols(r) : [])
+    st.textContent = (r && S.table ? orderedCols(r) : [])
       .map((f, i) => {
         const w = S.colW && S.colW[f.name];
         const n = i + 1;
-        return w ? `.tw tr.names > :nth-child(${n}), .tw tr.flt > :nth-child(${n}), .tw tbody td:nth-child(${n}) { width: ${w}px; min-width: ${w}px; max-width: ${w}px; }` : '';
+        return w ? `.tw tr.names > :nth-child(${n}), .tw tbody td:nth-child(${n}) { width: ${w}px; min-width: ${w}px; max-width: ${w}px; }` : '';
       })
       .join(' ');
   }
@@ -515,14 +528,14 @@
 
   // Hide or dim the site's cards that fail the current filters (and items removed with ×).
   // Off while the tracker editor is open, on pages the tracker doesn't cover, and when the panel is closed.
-  function applyToPage() {
+  function applyToPage(matcher) {
     const r = current();
     if (!S.open || S.view === 'wizard' || !r || S.pageMode === 'off' || !PS.app.matches(r)) {
       PS.pageFilter.clear();
       S.pageResult = null;
       return;
     }
-    const m = PS.filters.rowMatcher(S.colFilters, S.filter, derived(r).kinds);
+    const m = matcher || PS.filters.rowMatcher(S.rules, S.filter, derived(r).kinds, Date.now(), S.any);
     if (!m.active && !S.removedKeys.size) {
       PS.pageFilter.clear();
       S.pageResult = null;
@@ -541,15 +554,17 @@
     );
   }
 
-  let saveTimer;
+  const saveTimers = new Map();
+  const columnExpressions = () => Object.fromEntries(S.rules.map(rule => [rule.col, PS.filters.expression(rule)]));
   function saveFilters() {
-    clearTimeout(saveTimer);
     const id = S.recipeId;
-    const data = { cols: { ...S.colFilters }, global: S.filter };
-    saveTimer = setTimeout(async () => {
+    clearTimeout(saveTimers.get(id));
+    const data = { rules: structuredClone(S.rules), any: S.any, global: S.filter };
+    saveTimers.set(id, setTimeout(async () => {
+      saveTimers.delete(id);
       const ui = await PS.store.getUI();
       await PS.store.setUI({ filters: { ...(ui.filters || {}), [id]: data } });
-    }, 400);
+    }, 250));
   }
 
   // Items with values parsed per the tracker's field settings, plus each column's kind.
@@ -565,10 +580,12 @@
       kinds[f.name] =
         f.attr === 'src' ? 'image'
         : PS.extract.isCalc(f) ? 'number'
+        : PS.extract.isTags(f) ? 'tags'
         : f.type && f.type !== 'auto' ? f.type
         : PS.filters.columnKind(rows.map(x => x.vals[f.name]));
     }
-    cache = { items: S.items, key, rows, kinds };
+    const calculated = new Map(r.fields.filter(PS.extract.isCalc).map(f => [f.name, f]));
+    cache = { items: S.items, key, rows, kinds, calculated };
     return cache;
   }
 
@@ -576,7 +593,7 @@
     const r = current();
     if (!r) return { list: [], total: 0, kinds: {} };
     const d = derived(r);
-    const m = PS.filters.rowMatcher(S.colFilters, S.filter, d.kinds);
+    const m = PS.filters.rowMatcher(S.rules, S.filter, d.kinds, Date.now(), S.any);
     S.errors = m.errors;
     let list = m.active ? d.rows.filter(x => m.test(x.vals)) : d.rows;
     const { col, dir } = S.sort;
@@ -596,10 +613,8 @@
         return (numeric ? av - bv : collator.compare(av, bv)) * dir;
       });
     }
-    return { list, total: d.rows.length, kinds: d.kinds };
+    return { list, total: d.rows.length, kinds: d.kinds, count: m.count, matcher: m };
   }
-
-  const activeFilterCount = () => Object.values(S.colFilters).filter(v => v && v.trim()).length + (S.filter.trim() ? 1 : 0);
 
   // ---------- export ----------
 
@@ -684,10 +699,10 @@
     else if (focusBack && was) panel.querySelector(`[data-act=pop][data-v="${was}"]`)?.focus();
   }
 
-  // The Turn pages popover opens just under its button (which wraps onto a second toolbar row in a narrow panel).
+  // Anchor each toolbar popover below its button at every panel width.
   function placePop() {
-    const pop = S.pop === 'turn' && panel.querySelector('.pop[data-pop=turn]');
-    const btn = S.pop === 'turn' && panel.querySelector('.bar [data-act=pop][data-v=turn]');
+    const pop = ['turn', 'page'].includes(S.pop) && panel.querySelector(`.pop[data-pop=${S.pop}]`);
+    const btn = pop && panel.querySelector(`.bar [data-act=pop][data-v=${S.pop}]`);
     if (!pop || !btn) return;
     pop.style.top = btn.offsetTop + btn.offsetHeight + 6 + 'px';
     pop.style.left = Math.max(10, Math.min(btn.offsetLeft, panel.clientWidth - pop.offsetWidth - 10)) + 'px';
@@ -862,20 +877,9 @@
     }
     const r = current();
     if (S.pop === 'turn' && !PS.app.matches(r)) S.pop = null;
-    const { kinds } = visibleRows();
+    const d = derived(r);
+    const { kinds } = d;
     const cols = orderedCols(r);
-    const filterRows = !S.showFilters
-      ? ''
-      : `<tr class="hint"><th colspan="${cols.length + 1}">Numbers <code>&gt;4.5</code> <code>10..50</code> · dates <code>&lt;7d</code> ·
-          text <code>word</code> <code>!word</code> · <button class="link" data-act="guide">full guide</button></th></tr>
-        <tr class="flt">${cols
-          .map(f => {
-            const k = kinds[f.name];
-            if (k === 'image') return '<th aria-hidden="true"></th>';
-            return `<th><input data-role="cf" data-col="${esc(f.name)}" value="${esc(S.colFilters[f.name] || '')}"
-              aria-label="Filter ${esc(f.name)}" title="${esc(TIP[k])}" spellcheck="false" autocomplete="off"></th>`;
-          })
-          .join('')}<th class="x"></th></tr>`;
     panel.innerHTML =
       header(
         `<div class="who"><button class="tsel" data-act="tmenu" aria-haspopup="listbox" aria-expanded="${S.tmenu}" title="Switch tracker">
@@ -903,20 +907,27 @@
       <div class="bar">
         <label class="search">${icon('search')}<input type="search" data-role="filter"
           value="${esc(S.filter)}" title="${esc(TIP.text)}" spellcheck="false" autocomplete="off" aria-label="Search all columns"></label>
-        <button class="tb" data-act="filters" aria-pressed="${S.showFilters}" title="Filter each column">${icon('filter')}Filter<span class="badge" hidden></span></button>
-        <button class="tb" data-act="pop" data-v="page" aria-haspopup="menu" aria-expanded="${S.pop === 'page'}"
+        <button class="tb" data-act="filters" aria-expanded="${S.showFilters}" title="Filter by field">${icon('tune')}Filters<span class="badge" hidden></span></button>
+        <div class="list-actions"><button class="tb" data-act="pop" data-v="page" aria-haspopup="menu" aria-expanded="${S.pop === 'page'}"
           title="Apply your filters to the cards on the page itself">${icon('eye')}<span class="k">On page</span><span data-role="pagelabel"></span></button>
         <button class="tb${isRunning() ? ' on' : ''}" data-act="pop" data-v="turn" aria-haspopup="dialog" aria-expanded="${S.pop === 'turn'}"
           ${PS.app.matches(r) ? 'title="Turn the pages of this search for you"' : 'disabled title="This tracker doesn&#39;t collect on this page"'}>${icon('turn')}Turn pages</button>
+        <button class="tb view" data-act="view" title="Switch results view">${S.table ? 'List' : 'Table'}</button></div>
       </div>
+      ${listUI.editor(S, d)}
       <div class="chips" hidden></div>
-      <div class="tw"><table>
-        <thead>
+      <div id="formula-info" class="formula-info" hidden>
+        <div role="status"><b></b><code tabindex="0"></code></div>
+        <button class="ib" data-act="closeformula" aria-label="Close formula">${icon('close')}</button>
+      </div>
+      ${listUI.resultsBar(d, S.showFilters)}
+      <div class="tw${S.table ? '' : ' compact'}"><table>
+        <thead${S.table ? '' : ' hidden'}>
           <tr class="names">${cols.map(f => `<th data-sort="${esc(f.name)}" class="${kinds[f.name] === 'number' ? 'num' : ''}"></th>`).join('')}<th class="x"></th></tr>
-          ${filterRows}
         </thead>
-        <tbody></tbody></table></div>
+        <tbody></tbody></table><div class="nohits" hidden></div></div>
       <div class="ft"></div>`;
+    S.editor = { choices: d.choices };
     renderData();
     placePop();
   }
@@ -953,77 +964,86 @@
     const r = current();
     renderPill();
     if (!r || !panel.querySelector('tbody')) return;
-    const { list, total, kinds } = visibleRows();
-    applyToPage();
+    const { list, total, kinds, count, matcher } = visibleRows();
+    S.matcher = matcher;
+    applyToPage(matcher);
 
     renderLive();
 
     // Toolbar: search placeholder, filter count, page mode.
-    const n = activeFilterCount();
     const search = panel.querySelector('input[data-role=filter]');
-    search.placeholder = `Search ${total} item${total === 1 ? '' : 's'}`;
+    search.placeholder = 'Search all columns';
+    search.setAttribute('aria-invalid', !!S.errors['*']);
     search.classList.toggle('bad', !!S.errors['*']);
     const badge = panel.querySelector('.tb .badge');
-    badge.textContent = n;
-    badge.hidden = !n;
+    badge.textContent = count;
+    badge.hidden = !count;
     panel.querySelector('[data-role=pagelabel]').textContent = PAGE_LABEL[S.pageMode];
-    panel.querySelector('[data-v=page]').classList.toggle('on', S.pageMode !== 'off' && n > 0);
+    panel.querySelector('[data-v=page]').classList.toggle('on', S.pageMode !== 'off' && (count > 0 || (!!S.filter.trim() && !S.errors['*'])));
     for (const b of panel.querySelectorAll('[data-act=pagemode]')) {
       b.classList.toggle('cur', b.dataset.v === S.pageMode);
       b.setAttribute('aria-checked', b.dataset.v === S.pageMode);
     }
     panel.querySelector('[data-role=nrows]').textContent = `${list.length} row${list.length === 1 ? '' : 's'}`;
 
-    // Active filters as chips (column filters in column order, then the search box).
-    const chips = orderedCols(r)
-      .filter(f => (S.colFilters[f.name] || '').trim())
-      .map(f => [f.name, f.name, S.colFilters[f.name].trim()]);
-    if (S.filter.trim()) chips.push(['*', 'Any', S.filter.trim()]);
     const chipBox = panel.querySelector('.chips');
-    chipBox.hidden = !chips.length;
-    chipBox.innerHTML = chips.length
-      ? chips
-          .map(([col, name, expr]) => `<span class="chip${S.errors[col] ? ' bad' : ''}"><span>${esc(name)} <b>${esc(expr)}</b></span>
-            <button data-act="unchip" data-col="${esc(col)}" aria-label="Remove ${esc(name)} filter">${icon('close')}</button></span>`)
-          .join('') + '<button class="link" data-act="clearf">Clear</button>'
-      : '';
+    chipBox.innerHTML = listUI.chips(S, derived(r));
+    chipBox.hidden = !chipBox.innerHTML;
+    panel.querySelector('[data-role=count]').textContent = list.length + ' of ' + total + (total === 1 ? ' item' : ' items');
+    panel.querySelector('[data-role=sort]').value = S.sort.col || '';
+    const direction = panel.querySelector('[data-act=direction]');
+    direction.hidden = !S.sort.dir;
+    direction.innerHTML = icon(S.sort.dir > 0 ? 'up' : 'down');
+    direction.title = S.sort.dir > 0 ? 'Ascending. Switch to descending' : 'Descending. Switch to ascending';
+    direction.setAttribute('aria-label', direction.title);
+    S.rules.forEach((rule, i) => {
+      const error = S.errors[i];
+      const msg = panel.querySelector('#error' + i);
+      if (!msg) return;
+      msg.textContent = error ? 'Skipped. ' + error : '';
+      const control = msg.previousElementSibling.querySelector('input[data-role=cf], summary');
+      control.classList.toggle('bad', !!error);
+      control.setAttribute('aria-invalid', !!error);
+      if (S.advanced || rule.op === 'raw') control.title = TIP[kinds[rule.col]] || '';
+    });
 
     // Header names + sort arrows (updated in place so the filter inputs keep focus), each with the edge
     // that sets its width.
+    const sortFocus = root.activeElement?.closest?.('.sortname')?.parentElement;
     const gripFocus = root.activeElement && root.activeElement.matches && root.activeElement.matches('.cg') && root.activeElement.dataset.col;
-    for (const th of panel.querySelectorAll('th[data-sort]')) {
+    for (const th of panel.querySelectorAll('thead:not([hidden]) th[data-sort]')) {
       const name = th.dataset.sort;
       const sorted = S.sort.col === name && S.sort.dir;
       const arr = sorted ? `<span class="arr">${icon(S.sort.dir > 0 ? 'up' : 'down')}</span>` : '';
-      th.innerHTML = esc(name) + arr +
+      th.innerHTML = '<button class="sortname">' + esc(name) + arr + '</button>' +
         `<span class="cg" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${esc(name)} column width"
           title="Drag to resize · double-click for the automatic width" data-col="${esc(name)}"></span>`;
       const calc = r.fields.find(f => f.name === name && PS.extract.isCalc(f));
+      if (calc) th.querySelector('.sortname').insertAdjacentHTML('afterend', listUI.formulaButton(calc));
       th.title = `Sort by ${name} (${kinds[name] || 'text'})` + (calc ? `
 = ${calc.formula}` : '');
       th.classList.toggle('sorted', !!sorted);
       th.classList.toggle('num', kinds[name] === 'number');
     }
+    sortFocus?.querySelector('.sortname')?.focus();
     if (gripFocus) colGrip(gripFocus)?.focus();
-    applyWidths();
-    for (const inp of panel.querySelectorAll('input[data-role=cf]')) {
-      const k = kinds[inp.dataset.col];
-      const err = S.errors[inp.dataset.col];
-      inp.classList.toggle('bad', !!err);
-      inp.classList.toggle('set', !!inp.value.trim()); // filled boxes are tinted (there are no placeholders)
-      inp.title = err || (k ? TIP[k] : '');
-    }
-
+    if (S.table || root.querySelector('style.colw')?.textContent) applyWidths();
     const cols = orderedCols(r);
     const here = PS.app.pageKeys;
+    const compact = !S.table && listUI.compactRow(cols, kinds, matcher);
     const focusedRow = root.activeElement && root.activeElement.closest && root.activeElement.closest('tr.row');
     const focusKey = focusedRow && focusedRow.dataset.key;
     const focusRm = focusKey && root.activeElement.matches('.rm');
     panel.querySelector('tbody').innerHTML = list
       .map(x => {
+        const cls = here.has(r.id + '|' + x.it.key) ? 'row here' : 'row';
+        const start = `<tr class="${cls}" tabindex="0" data-key="${esc(x.it.key)}">`;
+        const remove = `<button class="rm" data-act="rm" title="Remove (won't be added again)" aria-label="Remove">${icon('close')}</button>`;
+        if (compact) return start + compact(x.vals, remove, S.expanded.get(x.it.key)) + '</tr>';
         const cells = cols
           .map(f => {
             const v = x.vals[f.name];
+            if (PS.extract.isCalc(f)) return `<td class="num" title="${esc(f.name + ' = ' + f.formula)}">${esc(v?.display ?? v?.raw ?? '')}</td>`;
             if (!v) return '<td></td>';
             if (v.kind === 'image') return `<td><img src="${esc(v.src)}" loading="lazy" referrerpolicy="no-referrer" alt=""></td>`;
             const k = kinds[f.name];
@@ -1032,26 +1052,29 @@
             return `<td class="${k === 'number' && num ? 'num' : ''}" title="${esc(shown)}">${esc(shown)}</td>`;
           })
           .join('');
-        const cls = here.has(r.id + '|' + x.it.key) ? 'row here' : 'row';
-        return `<tr class="${cls}" tabindex="0" data-key="${esc(x.it.key)}">${cells}<td class="x"><button class="rm" data-act="rm" title="Remove (won't be added again)" aria-label="Remove">${icon('close')}</button></td></tr>`;
+        return start + cells + '<td class="x">' + remove + '</td></tr>';
       })
       .join('');
+    if (inspection) {
+      const field = inspection.id === r.id && r.fields.find(f => PS.extract.isCalc(f) && f.name === inspection.name);
+      showFormula(field || null, inspection.origin);
+    }
     if (focusKey) {
       const row = panel.querySelector(`tr.row[data-key="${CSS.escape(focusKey)}"]`);
       if (row) (focusRm ? row.querySelector('.rm') : row).focus();
     }
 
-    // Footer: counts, sort order, what the page filter did.
-    const { col, dir } = S.sort;
-    const arrow = dir > 0 ? '↑' : '↓';
     const pr = S.pageResult;
-    const errs = Object.entries(S.errors).map(([c, m]) => `<span class="err">${c === '*' ? 'Search' : esc(c)}: ${esc(m)}</span>`);
+    const pageNote = pr?.hidden ? pr.hidden + (S.pageMode === 'hide' ? ' hidden' : ' dimmed') + ' on page' : '';
+    const empty = panel.querySelector('.nohits');
+    empty.hidden = list.length > 0;
+    empty.innerHTML = total ? '<strong>No matching items</strong>' + (pageNote || 'Your collected items are still here.') +
+      '<div><button class="link" data-act="undo-filter">' + (S.filter ? 'Clear search' : 'Remove last filter') +
+      '</button><button class="link" data-act="clearf">Clear all</button></div>' : '<strong>No items yet</strong>Open a matching page to collect items.';
     panel.querySelector('.ft').innerHTML =
-      `<span>${list.length === total ? `<b>${total}</b> item${total === 1 ? '' : 's'}` : `<b>${list.length}</b> of ${total}`}</span>` +
-      (col && dir ? `<span>· ${esc(col)} ${arrow}</span>` : '') +
-      (pr && pr.hidden ? `<span>· ${pr.hidden} ${S.pageMode === 'hide' ? 'hidden' : 'dimmed'} on page</span>` : '') +
-      (here.size ? '<span class="lg">This page</span>' : '') +
-      errs.join('');
+      (S.errors['*'] ? '<span class="err" role="status">Search skipped. Check the pattern.</span>' : '') +
+      (pageNote ? '<span>' + pageNote + '</span>' : '') +
+      (here.size ? '<span class="lg">This page</span>' : '');
   }
 
   // ---------- tracker switcher ----------
@@ -1147,7 +1170,12 @@
     const r = current();
     if (!r || S.view === 'wizard' || (col !== '*' && !r.fields.some(f => f.name === col))) return false;
     if (col === '*') S.filter = expr;
-    else S.colFilters[col] = expr;
+    else {
+      const rule = PS.filters.guided(col, expr, derived(r).kinds[col]);
+      const i = S.rules.findIndex(x => x.col === col);
+      if (i < 0) S.rules.push(rule);
+      else S.rules[i] = rule;
+    }
     S.view = 'list';
     saveFilters();
     render();
@@ -1168,7 +1196,7 @@
 
   // ---------- wizard ----------
 
-  function startWizard(recipe) {
+  function startWizard(recipe, quick = null) {
     stopForEdit();
     const cards = recipe ? PS.sel.findCards(recipe.card) : [];
     S.wiz = recipe
@@ -1196,12 +1224,22 @@
           picking: null,
           open: new Set(),
         };
+    if (quick) {
+      S.wiz.quick = quick;
+      const d = derived(recipe);
+      S.wiz.preview = d.rows.slice(0, 3).map(row => row.vals);
+      S.wiz.previewKey = recipe.fields.find(f => f.key)?.name;
+      // A title starting with a street number can look numeric.
+      S.wiz.inputs = recipe.fields.filter(f => !isTitle(f) && ['number', 'date'].includes(d.kinds[f.name])).map(f => f.name);
+      S.wiz.fields.push({ name: '', formula: '' });
+    }
     S.view = 'wizard';
     S.pop = null;
     S.tmenu = false;
     S.collapsed = false;
     PS.pageFilter.clear(); // every card visible while picking
     render();
+    if (quick) return panel.querySelector('#calc-name').focus();
     showWizMarks();
     if (!recipe) pickCard();
   }
@@ -1209,9 +1247,11 @@
   function endWizard() {
     PS.picker.stop();
     PS.picker.clearMatches();
+    const quick = S.wiz?.quick;
     S.wiz = null;
     S.view = 'list';
     render();
+    if (quick) panel.querySelector('[data-act=quickcalc]')?.focus();
   }
 
   const picked = w => w.fields.filter(PS.extract.isPicked);
@@ -1275,11 +1315,15 @@
     if (!card) return;
     const img = el.tagName !== 'IMG' && !PS.extract.textOf(el).trim() && el.querySelector('img');
     if (img) el = img;
+    const group = el.tagName === 'IMG' ? null : PS.extract.detectTags(card, el, w.cards);
+    if (group) el = group;
     const sel = PS.sel.fieldSelector(card, el, w.cards);
     const attr = el.tagName === 'IMG' ? 'src' : 'text';
     if (w.fields.some(f => f.sel === sel && f.attr === attr)) return;
-    const name = uniqueName(PS.extract.guessName(el, picked(w).length));
-    w.fields.push({ name, sel, attr, type: 'auto', regex: '' });
+    const guess = PS.extract.guessName(el, picked(w).length);
+    const name = uniqueName(group && guess !== 'Genres' ? 'Tags' : guess);
+    w.fields.push({ name, sel, attr, type: group ? 'tags' : 'auto', regex: '' });
+    if (group) w.open.add(w.fields.at(-1));
     withKey(w.fields);
     showWizMarks();
     renderWizard();
@@ -1288,8 +1332,9 @@
   // The field whose link identifies each item is marked `key`, so moving fields around doesn't change
   // which one it is. Older trackers didn't mark it: it was the first text field, so that one gets it.
   function withKey(fields) {
+    for (const f of fields) if (f.key && PS.extract.isTags(f)) delete f.key;
     if (!fields.some(f => f.key && PS.extract.isPicked(f) && f.attr !== 'src')) {
-      const first = fields.find(f => PS.extract.isPicked(f) && f.attr !== 'src');
+      const first = fields.find(f => PS.extract.isPicked(f) && f.attr !== 'src' && !PS.extract.isTags(f));
       if (first) first.key = true;
     }
     return fields;
@@ -1308,14 +1353,16 @@
     return w.cards.slice(0, 3).map(c => PS.extract.shownValues(PS.extract.capture(c, w.fields, w.join), w.fields, now, now));
   }
 
-  // A derived column, started as {A} / {B} from the first two number columns.
+  const isTitle = f => /^(title|name)$/i.test(f.name) && f.type !== 'number';
+
+  // A calculated field, started as {A} / {B} from the first two number columns.
   function addCalc() {
     const w = S.wiz;
     const rows = sampleRows();
-    const nums = w.fields.filter(f => !PS.extract.isCalc(f) && f.attr !== 'src' && rows.some(v => v[f.name] && v[f.name].kind === 'number'));
+    const nums = w.fields.filter(f => !isTitle(f) && !PS.extract.isCalc(f) && f.attr !== 'src' && rows.some(v => v[f.name] && v[f.name].kind === 'number'));
     const [a, b] = nums;
     const formula = a && b ? `{${a.name}} / {${b.name}}` : '';
-    w.fields.push({ name: uniqueName(a && b ? `${a.name} / ${b.name}` : 'Derived'), formula });
+    w.fields.push({ name: uniqueName(a && b ? `${a.name} / ${b.name}` : 'Calculated field'), formula });
     w.open.add(w.fields[w.fields.length - 1]);
     renderWizard();
     const inp = panel.querySelector(`input[data-role=fformula][data-i="${w.fields.length - 1}"]`);
@@ -1325,7 +1372,7 @@
     }
   }
 
-  // Columns a derived column can use: every picked text column, and derived columns above it.
+  // Columns a calculated field can use: every picked text column, and calculated fields above it.
   const refNames = i =>
     S.wiz.fields.filter((g, j) => g.attr !== 'src' && (!PS.extract.isCalc(g) || j < i)).map(g => g.name);
 
@@ -1417,7 +1464,7 @@
     panel.querySelector(`.fitem[data-uid="${uid(f)}"] .grip`).focus();
   }
 
-  // Renaming a column keeps the derived columns that use it working.
+  // Renaming a column keeps the calculated fields that use it working.
   function renameRefs(from, to) {
     const low = from.trim().toLowerCase();
     S.wiz.fields.forEach((f, j) => {
@@ -1461,12 +1508,14 @@
     }
     const err = regexError(f.regex);
     if (err) return `<span class="note err">⚠ ${esc(err)} — ignored until fixed</span>`;
+    if (PS.extract.isTags(f)) return '<span class="note">Each tag is searchable. Extract runs per tag. Choose Text to read this as a single value.</span>';
     if (f.regex) return '<span class="note">Keeps the first ( group ), or the whole match. No match = blank cell.</span>';
     return '<span class="note">Optional. Example: <code>Ch\\.\\s*(\\d+)</code> keeps 45 from "Vol. 3 Ch. 45".</span>';
   }
 
-  // Derived columns depend on the others, so every column's samples are refreshed.
+  // Calculated fields depend on the others, so every column's samples are refreshed.
   function updateFieldPreview(i) {
+    if (S.wiz.quick) return previewCalculation(S.wiz);
     S.wiz.fields.forEach((g, j) => {
       const s = panel.querySelector(`.samples[data-i="${j}"]`);
       if (s) s.textContent = s.title = samples(g);
@@ -1489,8 +1538,8 @@
 
   function fieldsHtml(moving) {
     const w = S.wiz;
-    const types = ['auto', 'number', 'text', 'date'];
-    const typeLabel = { auto: 'Auto', number: 'Number', text: 'Text', date: 'Date' };
+    const types = ['auto', 'number', 'text', 'date', 'tags'];
+    const typeLabel = { auto: 'Auto', number: 'Number', text: 'Text', date: 'Date', tags: 'Tags' };
     return w.fields
       .map((f, i) => {
         if (PS.extract.isCalc(f)) return calcRow(f, i, moving);
@@ -1574,9 +1623,55 @@
     refreshData();
   }
 
+  // The list shortcut edits one new formula without exposing the card picker.
+  function renderCalculation(w) {
+    const i = w.fields.length - 1;
+    const f = w.fields[i];
+    const refs = w.inputs.length || w.preview.length ? w.inputs : refNames(i);
+    const chips = refs.map(name => `<button class="ref" data-act="fref" data-i="${i}" data-name="${esc(name)}">${esc(name)}</button>`);
+    panel.innerHTML = header('<span class="ttl">Calculated field</span>') + `
+      <div class="wiz calculation">
+        <p class="hint">Use a formula to add a number you can sort and filter by.</p>
+        <label class="lb" for="calc-name">Field name</label>
+        <input id="calc-name" aria-describedby="calc-feedback" data-role="fname" data-i="${i}" value="${esc(f.name)}" placeholder="Name this field" autocomplete="off">
+        <label class="lb" for="calc-formula">Formula</label>
+        <input id="calc-formula" data-role="fformula" data-i="${i}" value="${esc(f.formula)}" aria-describedby="calc-help calc-feedback" autocomplete="off" spellcheck="false">
+        <p class="hint" id="calc-help">${chips.length ? 'Select a field to insert it.' : 'No numeric or date fields detected.'} Use +, -, *, / and parentheses. Dates count in days.</p>
+        <div class="refs">${chips.join('')}</div>
+        <div class="calc-preview" aria-live="polite"><b>Preview</b><div id="calc-feedback"></div></div>
+      </div>
+      <div class="actions"><button class="btn" data-act="wcancel">Cancel</button>
+        <button class="btn primary" data-act="wsave">${w.quick === 'filter' ? 'Save &amp; filter' : 'Save field'}</button></div>`;
+    previewCalculation(w);
+  }
+
+  function previewCalculation(w) {
+    const f = w.fields.at(-1);
+    const name = f.name.trim();
+    const duplicate = w.fields.slice(0, -1).some(g => g.name.toLowerCase() === name.toLowerCase());
+    const error = duplicate ? 'That field name is already in use.' : formulaError(f, w.fields.length - 1);
+    const ready = !!(name && f.formula.trim() && !error);
+    const feedback = panel.querySelector('#calc-feedback');
+    feedback.classList.toggle('bad', !!error);
+    feedback.textContent = error || (!name ? 'Enter a field name.' : !f.formula.trim() ? 'Enter a formula to see sample values.' : 'No saved items to preview.');
+    if (ready && w.preview.length) {
+      const now = Date.now();
+      feedback.innerHTML = w.preview.map((vals, i) => {
+        const title = vals[w.previewKey]?.raw || 'Item ' + (i + 1);
+        const value = PS.formula.value(f.formula, vals, now)?.display ?? '—';
+        return '<div><span>' + esc(title) + '</span><strong>' + esc(value) + '</strong></div>';
+      }).join('');
+    }
+    panel.querySelector('[data-act=wsave]').disabled = !ready || !!w.saving;
+    panel.querySelector('#calc-name').setAttribute('aria-invalid', String(duplicate));
+    panel.querySelector('#calc-formula').setAttribute('aria-invalid', String(!!error && !duplicate));
+    return ready;
+  }
+
   function renderWizard() {
     const w = S.wiz;
     if (!w) return;
+    if (w.quick) return renderCalculation(w);
     const n = w.cards.length;
     const cardDone = !!w.card && n > 0;
     const fieldsDone = picked(w).length > 0;
@@ -1594,7 +1689,7 @@
       w.picking === 'field'
         ? '<button class="btn sm primary" data-act="stoppick">Done picking</button> <span class="ok live">Click parts of any outlined card</span>'
         : `<button class="btn sm" data-act="pickfields">${fieldsDone ? 'Pick more fields' : 'Pick fields'}</button>
-           <button class="btn sm" data-act="addcalc"${fieldsDone ? '' : ' disabled'} title="A column worked out from other columns, like {Views} / {Chapters}">${icon('calc')}Derived column</button>
+           <button class="btn sm" data-act="addcalc"${fieldsDone ? '' : ' disabled'} title="Create a formula using other fields, like {Views} / {Chapters}">${icon('calc')}Calculated field</button>
            <button class="btn sm${w.dataOpen ? ' on' : ''}" data-act="datatoggle"${cardDone ? '' : ' disabled'} aria-expanded="${w.dataOpen}" title="Details the site loaded for each card but doesn't show">${icon('data')}Page data</button>`;
 
     panel.innerHTML =
@@ -1613,7 +1708,7 @@
           ${num(2)}<h3>Pick the fields to track</h3>
           <p class="hint">Click parts of any outlined card: the title first (its link identifies the item), then
           rating, chapters, status… Rename columns here, drag ${icon('grip').replace('class="i"', 'class="i inl"')} to reorder them; the sliders button
-          sets a field's type or an extract regex. <b>Derived column</b> adds one worked out from the others, like views per chapter.</p>
+          sets a field's type or an extract regex. <b>Calculated field</b> adds one worked out from the others, like views per chapter.</p>
           <div class="fields">${fieldsHtml()}</div>
           <div class="row2">${fieldBtn}</div>
           ${w.dataOpen ? dataBox() : ''}
@@ -1645,7 +1740,7 @@
     const set = open
       ? `<div class="fset" data-i="${i}">
           <label>Formula</label>
-          <input data-role="fformula" data-i="${i}" value="${esc(f.formula)}" placeholder="{Views} / {Chapters}"
+          <input aria-label="Formula" data-role="fformula" data-i="${i}" value="${esc(f.formula)}" placeholder="{Views} / {Chapters}"
             spellcheck="false" autocomplete="off" class="${err ? 'bad' : ''}">
           <span class="refs">${chips}</span>
           ${fieldNote(f, i)}
@@ -1653,7 +1748,7 @@
       : '';
     return `<div class="${fitemClass(f, moving)}" data-uid="${uid(f)}"><div class="field calc">
         ${grip(f, i)}
-        <input data-role="fname" data-i="${i}" value="${esc(f.name)}" title="Column name">
+        <input data-role="fname" data-i="${i}" value="${esc(f.name)}" aria-label="Calculated field name" title="Calculated field name">
         <span class="samples" data-i="${i}" title="${esc(s)}">${esc(s)}</span>
         <button class="ib on" data-act="fset" data-i="${i}" title="Formula" aria-label="Formula" aria-expanded="${open}">${icon('calc')}</button>
         <button class="ib" data-act="fdel" data-i="${i}" title="Remove column" aria-label="Remove column">${icon('close')}</button>
@@ -1668,6 +1763,8 @@
   async function saveWizard() {
     const w = S.wiz;
     if (!w || w.saving || !w.card || !w.fields.length) return;
+    if (w.quick && !previewCalculation(w)) return;
+    if (w.quick) panel.querySelector('[data-act=wsave]').disabled = true;
     w.saving = true; // a second click on Save would make a second tracker
     const old = w.id && recipes().find(r => r.id === w.id);
     const recipe = {
@@ -1678,7 +1775,7 @@
       card: w.card,
       fields: withKey(w.fields).map(f =>
         PS.extract.isCalc(f)
-          ? { name: f.name.trim() || 'Derived', formula: f.formula.trim() }
+          ? { name: f.name.trim() || 'Calculated field', formula: f.formula.trim() }
           : { ...f, name: f.name.trim() || 'Field', regex: (f.regex || '').trim() },
       ),
       join: w.join || null,
@@ -1693,7 +1790,14 @@
     S.recipeId = recipe.id;
     if (!old) S.sort = { col: null, dir: 0 };
     await loadItems();
+    const filter = w.quick === 'filter';
+    if (filter) {
+      S.showFilters = true;
+      S.rules.push(listUI.fresh(derived(recipe), recipe.fields.at(-1).name));
+      saveFilters();
+    }
     endWizard();
+    if (filter) focusRule(S.rules.length - 1);
   }
 
   async function setActive(id) {
@@ -1702,6 +1806,39 @@
   }
 
   // ---------- events ----------
+
+  function focusRule(i) {
+    const row = panel.querySelectorAll('.rule')[i];
+    (row?.querySelector('input[data-role=cf], summary') || panel.querySelector('[data-act=add-rule]'))?.focus();
+  }
+
+  function rebuildRules(i) {
+    saveFilters();
+    render();
+    if (S.showFilters) focusRule(i);
+    else panel.querySelector('[data-act=filters]')?.focus();
+  }
+
+  let inspection = null;
+
+  function showFormula(field, origin) {
+    const box = panel.querySelector('#formula-info');
+    if (!box) return;
+    inspection = field ? { id: S.recipeId, name: field.name, origin } : null;
+    box.hidden = !field;
+    box.querySelector('b').textContent = field?.name || '';
+    box.querySelector('code').textContent = field?.formula || '';
+    for (const button of panel.querySelectorAll('[data-act=inspect]')) {
+      button.setAttribute('aria-expanded', String(button.dataset.col === field?.name));
+    }
+  }
+
+  function closeFormula() {
+    const origin = inspection?.origin;
+    showFormula(null);
+    if (origin?.isConnected) origin.focus({ preventScroll: true });
+    else panel.querySelector('[data-act=quickcalc]')?.focus();
+  }
 
   async function onClick(e) {
     // A click on a column's edge (or the one that ends dragging it) only sets its width.
@@ -1768,20 +1905,75 @@
       case 'turnstop':
         await PS.autopage?.stop();
         return panel.querySelector('.bar [data-v=turn]')?.focus();
-      case 'filters': {
-        S.showFilters = !S.showFilters;
-        PS.store.setUI({ showFilters: S.showFilters });
+      case 'view':
+        S.table = !S.table;
+        PS.store.setUI({ table: S.table });
         render();
-        if (S.showFilters) panel.querySelector('input[data-role=cf]')?.focus();
-        else panel.querySelector('[data-act=filters]')?.focus();
+        return panel.querySelector('[data-act=view]')?.focus();
+      case 'tags': {
+        const row = t.closest('tr.row');
+        const key = row.dataset.key;
+        const col = t.dataset.col;
+        const expanded = S.expanded.get(key) || new Set();
+        if (expanded.has(col)) expanded.delete(col);
+        else expanded.add(col);
+        if (expanded.size) S.expanded.set(key, expanded);
+        else S.expanded.delete(key);
+        const parent = t.closest('.tagline');
+        const tags = PS.extract.shownItem(S.items[key], r)[col]?.tags;
+        if (tags) {
+          parent.outerHTML = listUI.tagLine(tags, col, S.matcher, expanded.has(col));
+          row.querySelector(`[data-act=tags][data-col="${CSS.escape(col)}"]`)?.focus({ preventScroll: true });
+        }
         return;
       }
-      case 'unchip':
-        if (t.dataset.col === '*') S.filter = '';
-        else delete S.colFilters[t.dataset.col];
-        saveFilters();
+      case 'more-choices': {
+        const box = t.closest('details');
+        const list = box.querySelector('.checklist');
+        const first = list.querySelectorAll('input').length;
+        const i = +t.dataset.i;
+        list.innerHTML = listUI.checklist(S.rules[i], i, S.editor, box.querySelector('.findtag')?.value, +t.dataset.limit);
+        list.querySelectorAll('input')[first]?.focus();
+        return;
+      }
+      case 'direction':
+        S.sort.dir *= -1;
+        return renderData();
+      case 'advanced':
+      case 'guided':
+        S.advanced = act === 'advanced';
+        if (!S.advanced) {
+          const { kinds } = derived(r);
+          S.rules = S.rules.map(rule => rule.op === 'raw' ? PS.filters.guided(rule.col, rule.value, kinds[rule.col]) : rule);
+        }
         render();
-        return panel.querySelector('input[data-role=filter]')?.focus();
+        return panel.querySelector('[data-act=' + act + ']')?.focus();
+      case 'filters':
+      case 'edit-rule':
+        S.showFilters = act === 'edit-rule' || !S.showFilters;
+        PS.store.setUI({ showFilters: S.showFilters });
+        render();
+        if (S.showFilters) return focusRule(+(t.dataset.i || 0));
+        return panel.querySelector('[data-act=filters]')?.focus();
+      case 'add-rule': {
+        const d = derived(r);
+        const cols = listUI.names(d);
+        const col = cols.find(c => !S.rules.some(rule => rule.col === c)) || cols[0];
+        if (!col) return;
+        S.rules.push(listUI.fresh(d, col));
+        render();
+        return panel.querySelectorAll('[data-role=rulefield]')[S.rules.length - 1]?.focus();
+      }
+      case 'remove-rule':
+        S.rules.splice(+t.dataset.i, 1);
+        return rebuildRules(+t.dataset.i);
+      case 'undo-filter':
+        if (S.filter) S.filter = '';
+        else {
+          const i = S.rules.findLastIndex((rule, i) => !S.errors[i] && PS.filters.expression(rule).trim());
+          if (i >= 0) S.rules.splice(i, 1);
+        }
+        return rebuildRules(0);
       case 'pagemode':
         S.pageMode = t.dataset.v;
         savePageMode();
@@ -1792,12 +1984,24 @@
       case 'guide':
         return openGuide();
       case 'clearf':
-        S.colFilters = {};
+        S.rules = [];
         S.filter = '';
+        S.any = false;
         saveFilters();
-        return render();
+        render();
+        return panel.querySelector('input[data-role=filter]')?.focus();
       case 'new':
         return startWizard(null);
+      case 'inspect': {
+        if (inspection?.name === t.dataset.col) return showFormula(null);
+        const field = r.fields.find(f => PS.extract.isCalc(f) && f.name === t.dataset.col);
+        if (field) showFormula(field, t);
+        return;
+      }
+      case 'closeformula':
+        return closeFormula();
+      case 'quickcalc':
+        return r && startWizard(r, S.showFilters ? 'filter' : 'list');
       case 'edit':
         return r && startWizard(r);
       case 'csv':
@@ -1879,13 +2083,28 @@
       saveFilters();
       renderData();
     } else if (role === 'cf') {
-      S.colFilters[e.target.dataset.col] = e.target.value;
+      const rule = S.rules[i];
+      if (S.advanced) rule.op = 'raw';
+      rule.value = e.target.value;
+      saveFilters();
+      renderData();
+    } else if (role === 'findtag') {
+      const list = e.target.closest('details').querySelector('.checklist');
+      list.innerHTML = listUI.checklist(S.rules[i], i, S.editor, e.target.value);
+      list.scrollTop = 0;
+    } else if (role === 'choice') {
+      const box = e.target.closest('details');
+      const values = S.rules[i].value.filter(v => v.toLowerCase() !== e.target.value.toLowerCase());
+      if (e.target.checked) values.push(e.target.value);
+      S.rules[i].value = values;
+      box.querySelector('summary span').textContent = listUI.choiceLabel(values);
       saveFilters();
       renderData();
     } else if (role === 'fname') {
       // The name before this edit; formulas using it are updated when the edit is done (onChange).
       if (!S.wiz.renaming || S.wiz.renaming.i !== i) S.wiz.renaming = { i, from: S.wiz.fields[i].name };
       S.wiz.fields[i].name = e.target.value;
+      if (S.wiz.quick) previewCalculation(S.wiz);
     } else if (role === 'fregex') {
       S.wiz.fields[i].regex = e.target.value;
       updateFieldPreview(i);
@@ -1903,6 +2122,31 @@
 
   async function onChange(e) {
     const role = e.target.dataset.role;
+    const i = +e.target.dataset.i;
+    const value = e.target.value;
+    if (role === 'sort') {
+      const kind = derived(current()).kinds[value];
+      S.sort = { col: value || null, dir: !value ? 0 : kind === 'text' || kind === 'tags' ? 1 : -1 };
+      return renderData();
+    }
+    if (role === 'match') {
+      S.any = value === 'any';
+      saveFilters();
+      return renderData();
+    }
+    if (role === 'rulefield') {
+      S.rules[i] = listUI.fresh(derived(current()), value);
+      return rebuildRules(i);
+    }
+    if (role === 'ruleop') {
+      const rule = S.rules[i];
+      const multi = ['one', 'all', 'none'].includes(value);
+      if (value === 'raw') rule.value = PS.filters.expression(rule);
+      else if (multi !== Array.isArray(rule.value) || rule.op === 'raw') rule.value = multi ? [] : '';
+      rule.op = value;
+      return rebuildRules(i);
+    }
+    if (role === 'fname' && S.wiz?.quick) return;
     if (role === 'fname' && S.wiz && S.wiz.renaming) {
       const { i, from } = S.wiz.renaming;
       S.wiz.renaming = null;
@@ -2130,6 +2374,22 @@
     });
     root.addEventListener('keydown', e => {
       if (onColGripKey(e)) return;
+      if (inspection && S.view === 'list' && e.key === 'Escape' && !S.pop && !e.target.closest('details[open]')) {
+        e.preventDefault();
+        return closeFormula();
+      }
+      if (S.wiz?.quick && e.key === 'Escape' && !S.pop) {
+        e.preventDefault();
+        return endWizard();
+      }
+      if (e.key === 'Escape' && e.target.closest('.builder')) {
+        const details = e.target.closest('details[open]');
+        if (details) {
+          details.open = false;
+          return details.querySelector('summary').focus();
+        }
+        return panel.querySelector('[data-act=filters]').click();
+      }
       if (S.pop && e.key === 'Escape') {
         e.preventDefault();
         return setPop(null, true);
@@ -2203,6 +2463,7 @@
     if (opening) {
       S.collapsed = !!ui.collapsed;
       S.showFilters = !!ui.showFilters;
+      S.table = !!ui.table;
       S.layout = ui.layout === 'dock' ? 'dock' : 'float';
       S.dockWidth = ui.dockWidth || PS.layout.DEFAULT_DOCK;
       S.dockPush = (ui.dockPush || {})[location.host] !== false;
@@ -2256,7 +2517,7 @@
     newTracker: () => startWizard(null),
     editTracker: () => current() && startWizard(current()),
     // What the guide's "Try it" steps check.
-    state: () => ({ open: S.open, collapsed: S.collapsed, view: S.view, recipeId: S.recipeId, colFilters: { ...S.colFilters }, filter: S.filter, pageMode: S.pageMode }),
+    state: () => ({ open: S.open, collapsed: S.collapsed, view: S.view, recipeId: S.recipeId, colFilters: columnExpressions(), filter: S.filter, pageMode: S.pageMode }),
     expand: () => S.open && S.collapsed && expand(),
     toggle: () => (S.open ? hide() : show()),
     isOpen: () => S.open,
@@ -2307,9 +2568,15 @@
       if (!S.open || S.view !== 'list') return;
       pickRecipe();
       await loadItems();
+      // A storage notification after Save & filter can redraw the focused input.
+      const active = root.activeElement;
+      const rule = active?.matches('[data-role=cf]') ? S.rules[active.dataset.i] : null;
+      const shortcut = active?.matches('[data-act=quickcalc]');
       const note = panel.querySelector('.toast'); // a toast shown by the save that caused this stays up
       render();
       if (note) panel.appendChild(note);
+      if (rule && S.rules.includes(rule)) focusRule(S.rules.indexOf(rule));
+      else if (shortcut) panel.querySelector('[data-act=quickcalc]')?.focus();
     },
   };
 })(window.__PS);
