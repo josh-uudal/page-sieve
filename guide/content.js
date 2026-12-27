@@ -1,19 +1,15 @@
 // The guide's text (moved here from the old in-panel help). Examples are buttons: clicking one puts it
-// in the playground's filter for that column ("*" = the search box). Try-it boxes are checked by guide.js.
+// in the playground's filter for that column ("*" = the search box).
 (function () {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const ex = (expr, col) => `<button class="ex" data-col="${esc(col)}" data-v="${esc(expr)}" title="Try it on the playground">${esc(expr)}</button>`;
   const c = s => `<code>${esc(s)}</code>`;
   const table = list => `<div class="ht">${list.map(([a, b]) => `<div class="k">${a}</div><div>${b}</div>`).join('')}</div>`;
-  const tryit = (id, n, text, button) =>
-    `<div class="tryit" data-try="${id}"><span class="num">${n}</span><div><b>Try it:</b> ${text}</div>${button || ''}</div>`;
-
   // [id, nav title, html]
   window.GUIDE_SECTIONS = [
     ['start', 'Quick start', `
       <p class="lead">Page Sieve collects the details you pick from catalog pages into one list you can sort and
-      filter, across every page you visit. The panel on the right is the real thing, working on the sample catalog
-      next to it. Nothing you do here touches your own trackers.</p>
+      filter, across every page you visit. Close Reference to practice with the sample catalog. Your own trackers stay separate.</p>
       <ol>
         <li>Open a catalog, search or browse page and click the toolbar icon, then <b>New tracker</b>.</li>
         <li><b>Pick the card:</b> hover over any item. The highlight snaps to the whole card and the similar cards get a
@@ -21,9 +17,7 @@
         <li><b>Pick fields:</b> click the title first, then rating, chapters, status, cover… in any outlined card.
           Click <b>Done picking</b>, then <b>Save</b>.</li>
         <li>Keep browsing. Every matching page adds its items, with no duplicates (items are matched by their link).</li>
-      </ol>
-      ${tryit('pick', 1, 'make your own tracker for the sample catalog: pick a card, then two or three fields, then save.',
-        '<button class="btn" data-act="newtracker">Start picking</button>')}`],
+      </ol>`],
 
     ['pick', 'Picking', `
       ${table([
@@ -50,8 +44,7 @@
         ['Bar on a row', 'That item is on the page you are looking at.'],
         ['⋯ menu', 'This guide, New / Edit tracker, Export CSV / JSON (exports what the filters show, in the shown order), Clear list, Delete.'],
         ['View', 'Floating (drag the header, resize from the corner), Docked right (full height, drag its left edge), or Minimise to a small badge you can drag anywhere.'],
-      ])}
-      ${tryit('remove', 5, 'remove a title you\'re not interested in: hover its row in the panel and click ×.')}`],
+      ])}`],
 
     ['filter', 'Filter the list', `
       <p>Open <b>Filters</b> and click <b>Add filter</b>. Choose a field, a comparison and a value. For example, choose <b>Rating</b>, <b>At least</b> and <b>4</b>. For short lists like Status, tick one or more values.</p>
@@ -98,8 +91,7 @@
         [ex('Ongoing | Hiatus', 'Status'), '<code>|</code> means OR'],
         [ex('>3 <4', 'Rating'), 'space = AND'],
       ])}
-      <p class="mut">A filter turns red while its regex is unfinished, and it hides nothing until the regex is valid.</p>
-      ${tryit('filter', 2, 'show only titles rated above 3.5 with more than 200 readers.', '<button class="btn" data-act="fillfilter">Fill it in</button>')}`],
+      <p class="mut">A filter turns red while its regex is unfinished, and it hides nothing until the regex is valid.</p>`],
 
     ['page', 'Filter the page', `
       <p><b>On page</b> in the panel applies the same filters to the cards on the site itself:</p>
@@ -110,8 +102,7 @@
       ])}
       <p>Items you removed with × count as not matching. It follows infinite-scroll pages as new cards load, and works
       while collecting is paused. The page goes back to normal when you clear the filters, pick Show all, or close the
-      panel (minimising keeps it on). It pauses while you edit a tracker. The setting is saved per tracker.</p>
-      ${tryit('page', 3, 'with a filter on, set On page to Dim and watch the sample catalog.')}`],
+      panel (minimising keeps it on). It pauses while you edit a tracker. The setting is saved per tracker.</p>`],
 
     ['turn', 'Turn pages', `
       <p><b>Turn pages</b> in the panel pages through a search for you. Set how many pages (1 to 50; this page counts as
@@ -143,9 +134,7 @@
         [c('{Updated} - {Started}'), 'days between two dates'],
       ])}
       <p>Column names go in ${c('{ }')}; case doesn't matter. A cell is blank when a column it uses is blank or has no
-      number, or when dividing by 0. Renaming a column in the editor updates the formulas that use it.</p>
-      ${tryit('calc', 4, `add a calculated field to the playground tracker, like ${c('today - {Updated}')}.`,
-        '<button class="btn" data-act="edittracker">Open the editor</button>')}`],
+      number, or when dividing by 0. Renaming a column in the editor updates the formulas that use it.</p>`],
 
     ['fields', 'Field settings', `
       <p>In <b>⋯ → Edit this tracker</b>, the sliders button next to a field opens its settings. Changes apply to items

@@ -52,7 +52,9 @@
     window.addEventListener('resize', schedule, { passive: true });
   }
 
-  const isOurs = el => !!(el && el.closest && el.closest('ps-overlay, ps-panel'));
+  // Keep the guide controls usable while picking in the sample catalog.
+  const ownUI = window.__PS_STORE_PREFIX === 'ps-guide:' ? 'ps-overlay, ps-panel, .gread, .ph' : 'ps-overlay, ps-panel';
+  const isOurs = el => !!el?.closest?.(ownUI);
 
   // Smallest element under the cursor, so invisible "stretched link" overlays that cover a whole
   // card don't hide the title or rating underneath them.

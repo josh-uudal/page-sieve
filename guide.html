@@ -8,13 +8,52 @@
   <link rel="stylesheet" href="guide/guide.css">
 </head>
 <body>
-  <nav class="gnav" aria-label="Guide sections">
-    <div class="brand"><img src="icons/icon48.png" alt="">Page Sieve</div>
-    <div id="nav-list"></div>
-    <div class="prog" id="progress"></div>
-  </nav>
-
-  <main class="gread" id="read"></main>
+  <main class="gread" id="read">
+    <header>
+      <div class="brand"><img src="icons/icon48.png" alt="">Page Sieve</div>
+      <div class="switch" role="group" aria-label="Guide mode">
+        <button id="guided" data-act="guided">Guided</button>
+        <button id="explore" data-act="explore">Explore</button>
+      </div>
+    </header>
+    <nav aria-label="Exercises">
+      <b id="progress"></b>
+      <details id="menu">
+        <summary>All exercises</summary>
+        <div id="steps"></div>
+      </details>
+    </nav>
+    <div id="bars" aria-hidden="true"></div>
+    <section id="task"></section>
+    <footer>
+      <button class="plain" data-act="reference" aria-haspopup="dialog">Reference ↗</button>
+      <button class="btn" data-act="next" disabled>Next exercise →</button>
+    </footer>
+    <dialog id="reference" aria-labelledby="refTitle">
+      <header>
+        <h2 id="refTitle">Reference</h2>
+        <select id="topicSelect" aria-label="Reference topic"></select>
+        <button class="btn sec" data-act="close" autofocus>Close</button>
+      </header>
+      <div class="ref-layout">
+        <div id="topics" role="navigation" aria-label="Reference topics"></div>
+        <div id="topicBody">
+          <article id="reading" tabindex="0" aria-labelledby="topicTitle">
+            <h2 id="topicTitle"></h2>
+            <button id="jumpExample" class="plain">Try the example ↓</button>
+            <div id="topicText"></div>
+          </article>
+          <aside id="example" tabindex="-1" aria-labelledby="exampleTitle">
+            <div class="ref-label">Interactive example</div>
+            <h3 id="exampleTitle"></h3>
+            <div id="exampleControls"></div>
+            <div id="exampleResult" aria-live="polite"></div>
+            <small>Changes here stay in this example.</small>
+          </aside>
+        </div>
+      </div>
+    </dialog>
+  </main>
 
   <section class="gplay" aria-label="Playground">
     <div class="ph">
@@ -49,6 +88,7 @@
   <script src="content/main.js"></script>
   <script src="guide/catalog.js"></script>
   <script src="guide/content.js"></script>
+  <script src="guide/reference.js"></script>
   <script src="guide/guide.js"></script>
 </body>
 </html>

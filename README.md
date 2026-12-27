@@ -79,9 +79,9 @@ tracker, Export CSV/JSON (exports what the filters show), Clear list and Delete 
 
 <a href="docs/images/panel-docked.png"><img src="docs/images/panel-docked.png" alt="The panel docked on the right at full height, with the catalog page pushed to the left" width="560"></a>
 
-**⋯ → Guide & playground opens the full guide** in its own tab. You read on the left and try on the right:
-a sample catalog with the real panel docked beside it, where every example is clickable. It keeps its own
-data, so nothing there touches your trackers.
+**⋯ → Guide & playground** opens five hands-on exercises in a separate tab. Guided mode highlights each control
+in the panel or sample catalog and checks your work as you go. Switch to **Explore** to try the exercises
+in any order. Open **Reference** for a topic list and interactive examples beside the instructions. Practice data stays separate from your trackers.
 
 Values are read by meaning, not as plain text: `★ 4.6`, `Ch. 213`, `1.2M views` and
 `Updated 3 days ago` all sort as numbers or dates.

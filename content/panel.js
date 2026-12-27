@@ -555,15 +555,17 @@
 
   const saveTimers = new Map();
   const columnExpressions = () => Object.fromEntries(S.rules.map(rule => [rule.col, PS.filters.expression(rule)]));
-  function saveFilters() {
+  function saveFilters(immediate = false) {
     const id = S.recipeId;
     clearTimeout(saveTimers.get(id));
     const data = { rules: structuredClone(S.rules), any: S.any, global: S.filter };
-    saveTimers.set(id, setTimeout(async () => {
+    const save = async () => {
       saveTimers.delete(id);
       const ui = await PS.store.getUI();
       await PS.store.setUI({ filters: { ...(ui.filters || {}), [id]: data } });
-    }, 250));
+    };
+    if (immediate) return save();
+    saveTimers.set(id, setTimeout(save, 250));
   }
 
   // Items with values parsed per the tracker's field settings, plus each column's kind.
@@ -1182,7 +1184,7 @@
       else S.rules[i] = rule;
     }
     S.view = 'list';
-    saveFilters();
+    saveFilters(true); // A guide button applies a complete rule in one click.
     render();
     return true;
   }
@@ -2549,8 +2551,11 @@
     applyFilter,
     newTracker: () => startWizard(null),
     editTracker: () => current() && startWizard(current()),
-    // What the guide's "Try it" steps check.
-    state: () => ({ open: S.open, collapsed: S.collapsed, view: S.view, recipeId: S.recipeId, colFilters: columnExpressions(), filter: S.filter, pageMode: S.pageMode }),
+    // Live checkpoints for the playground.
+    state: () => ({ open: S.open, collapsed: S.collapsed, view: S.view, recipeId: S.recipeId, colFilters: columnExpressions(), filter: S.filter,
+      pageMode: S.pageMode, any: S.any, ruleCount: S.rules.length, removed: S.removedKeys.size,
+      draft: S.wiz && { id: S.wiz.id, card: S.wiz.card, picking: S.wiz.picking, fields: S.wiz.fields.map(f => ({ sel: f.sel })) },
+    }),
     expand: () => S.open && S.collapsed && expand(),
     toggle: () => (S.open ? hide() : show()),
     isOpen: () => S.open,

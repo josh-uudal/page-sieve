@@ -1,7 +1,6 @@
 // The guide page: reading column + sample catalog, with the real panel docked on the right.
 (function (PS) {
-  const PROGRESS = 'ps-guide:progress'; // localStorage: ids of the Try-it steps done
-  const TRIES = ['pick', 'filter', 'page', 'calc', 'remove'];
+  const PROGRESS = 'ps-guide:progress'; // localStorage: completed exercise IDs
   const RECIPE_ID = 'guide';
   const $ = sel => document.querySelector(sel);
 
@@ -15,23 +14,72 @@
 
   const done = new Set(JSON.parse(localStorage.getItem(PROGRESS) || '[]'));
 
-  function renderNav() {
-    const items = window.GUIDE_SECTIONS.map(([id, title]) => {
-      const tried = done.has(id === 'start' ? 'pick' : id === 'list' ? 'remove' : id);
-      const hasTry = ['start', 'filter', 'page', 'calc', 'list'].includes(id);
-      return `<a href="#${id}" data-nav="${id}" class="${hasTry && tried ? 'done' : ''}">
-        <span class="ck">${hasTry && tried ? '<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>' : ''}</span>${title}</a>`;
-    });
-    const n = TRIES.filter(t => done.has(t)).length;
-    $('#nav-list').innerHTML = items.join('');
-    $('#progress').innerHTML = `${n} of ${TRIES.length} tried<div class="meter"><i style="width:${(n / TRIES.length) * 100}%"></i></div>`;
+  const MODE = 'ps-guide:mode';
+  const LAST = 'ps-guide:exercise';
+  const steps = [
+    {
+      id: 'filter', title: 'Find popular books',
+      tasks: ['Open Filters in the panel.', 'Set Rating to Above 3.5', 'Set Readers to Above 200'],
+      hint: 'Use Add filter once per rule. Choose the field on the left, the comparison in the middle and the number on the right.',
+    },
+    {
+      id: 'page', title: 'Dim books outside the list',
+      tasks: ['Open On page.', 'Choose Dim them.'],
+      hint: 'Look below the search bar. Dimmed books stay on the page so you can still read their titles.',
+    },
+    {
+      id: 'remove', title: 'Remove a book',
+      tasks: ['Click × beside a result in the panel.'],
+      hint: 'Pick any book. The tracker remembers your choice and skips that book on later visits. Reset restores the sample.',
+    },
+    {
+      id: 'calc', title: 'Days since update',
+      tasks: ['Open Calculated field.', 'Name the field Days ago.', 'Enter <code>today - {Updated}</code>', 'Save the field.'],
+      hint: 'Type “today - ” and click Updated to insert the field. A 12-hour update is half a day, so its value is 0.5.',
+    },
+    {
+      id: 'pick', title: 'Build your own tracker',
+      tasks: ['Open More (⋯).', 'Choose New tracker.', 'Click a book card.', 'Pick the title.', 'Pick the star rating.', 'Click Done picking.', 'Save &amp; start tracking.'],
+      hint: 'Choose the blue title first so the tracker can identify the book by its link. Click the stars or rating number next.',
+    },
+  ];
+  let guided = localStorage.getItem(MODE) !== 'explore';
+  const firstPending = () => steps.findIndex(step => !done.has(step.id));
+  const last = steps.findIndex(step => step.id === localStorage.getItem(LAST));
+  let index = guided ? firstPending() : Math.max(0, last);
+  const next = $('[data-act=next]');
+
+  function navigation() {
+    $('#guided').setAttribute('aria-pressed', guided);
+    $('#explore').setAttribute('aria-pressed', !guided);
+    $('#progress').textContent = index < 0 ? 'All complete' : guided ? `Step ${index + 1} of ${steps.length}` : 'Free practice';
+    $('#steps').innerHTML = steps.map(({id, title}, i) => {
+      const locked = guided && !done.has(id) && i !== firstPending();
+      return `<button data-step="${i}" ${locked ? 'disabled' : ''} aria-current="${i === index ? 'step' : 'false'}">
+        <span>${done.has(id) ? '✓' : i + 1}</span>${title}</button>`;
+    }).join('');
+    $('#bars').innerHTML = steps.map(({id}, i) =>
+      `<i class="${done.has(id) ? 'done' : i === index ? 'current' : ''}"></i>`).join('');
+    next.hidden = index < 0;
+    next.disabled = guided && index >= 0 && !done.has(steps[index].id);
+    next.textContent = guided && firstPending() < 0 ? 'Finish' : 'Next exercise →';
   }
 
-  function renderRead() {
-    $('#read').innerHTML =
-      window.GUIDE_SECTIONS.map(([id, title, html]) => `<section id="${id}"><h2>${title}</h2>${html}</section>`).join('') +
-      `<p class="mut ver">${(chrome.runtime.getManifest && chrome.runtime.getManifest().version) ? 'Page Sieve v' + chrome.runtime.getManifest().version : ''}</p>`;
-    for (const box of document.querySelectorAll('.tryit')) box.classList.toggle('done', done.has(box.dataset.try));
+  function selectStep(i, focus = true) {
+    index = i;
+    if (!guided) localStorage.setItem(LAST, steps[i].id);
+    $('#menu').open = false;
+    navigation();
+    const step = steps[i];
+    $('#task').innerHTML = step ? `
+      <h2 tabindex="-1">${step.title}</h2>
+      <ol>${step.tasks.map((task, n) => `<li><span>${n+1}</span><div>${task}</div></li>`).join('')}</ol>
+      <div id="feedback" role="status"></div>
+      <details><summary>Show a hint</summary>${step.hint}</details>` :
+      '<h2 tabindex="-1">All five complete</h2><p>Your sample trackers stay here. Try any exercise again in Explore.</p><button class="btn" data-act="explore">Explore freely</button>';
+    $('#read').scrollTop = 0;
+    if (focus) $('#task h2').focus({ preventScroll: true });
+    update();
   }
 
   function toast(msg) {
@@ -40,12 +88,6 @@
     t.hidden = false;
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => (t.hidden = true), 2600);
-  }
-
-  // Scroll the reading column only (a hash change would also make the content scripts think the page changed).
-  function goTo(id) {
-    const el = document.getElementById(id);
-    if (el) $('#read').scrollTo({ top: el.offsetTop - 24, behavior: 'smooth' });
   }
 
   // ---------- playground ----------
@@ -81,6 +123,7 @@
     const ids = Object.keys(await PS.store.getRecipes());
     await chrome.storage.local.remove([PS.store.RECIPES, PS.store.UI, ...ids.map(PS.store.itemsKey)]);
     localStorage.removeItem(PROGRESS);
+    localStorage.removeItem(LAST);
     location.reload();
   }
 
@@ -89,92 +132,243 @@
     PS.panel.expand(); // from the minimised badge, if it was minimised
   }
 
-  // Which Try-it steps are done, read from the playground's own storage and the panel.
-  async function check() {
-    const recipes = await PS.store.getRecipes();
-    const items = await PS.store.getItems(RECIPE_ID);
+  // Resolve the next action from the real panel, including changes made out of order.
+  let root, marked;
+  const find = selector => root.querySelector(selector);
+  const action = name => find('[data-act="' + name + '"]');
+  const prompt = (row, target, text, detail = '') => ({ row, target, text, detail });
+  const complete = text => ({ complete: true, text });
+
+  function filters(st, forPage) {
+    const count = find('[data-role=count]')?.textContent.replace(/ items?$/, '');
+    const goal = st.removed ? count + ' books' : count + ' books · Aim for 5';
+    const rules = [['Rating', '3.5'], ['Readers', '200']];
+    const matches = ([col, val]) => st.colFilters[col]?.replace(/\s/g, '') === '>' + val;
+    const row = forPage ? 0 : matches(rules[0]) ? 2 : 1;
+    if (st.filter) return prompt(row, find('[data-role=filter]'), 'Clear the search box.', goal);
+    const extra = Object.keys(st.colFilters).find(k => !rules.some(([col]) => k === col) && st.colFilters[k]);
+    if (rules.every(matches) && !extra && !st.any && st.ruleCount === 2) return null;
+    if (action('filters')?.getAttribute('aria-expanded') !== 'true') {
+      return prompt(0, action('filters'), forPage ? 'Open Filters to restore the two rules.' : 'Open Filters.', goal);
+    }
+    if (action('guided')?.getAttribute('aria-pressed') === 'false') {
+      return prompt(row, action('guided'), 'Switch the filter editor to Guided.', goal);
+    }
+    if (st.any) return prompt(row, find('[data-role=match]'), 'Choose Match all.', goal);
+    const fields = [...root.querySelectorAll('[data-role=rulefield]')];
+    const duplicate = fields.find((field, i) => fields.some((other, j) => j < i && field.value === other.value));
+    if (extra || duplicate || rules.every(matches)) {
+      const field = duplicate || fields.find(f => f.value === extra) || fields.find(f => !rules.some(([col]) => col === f.value));
+      return prompt(row, field?.closest('.rule').querySelector('[data-act=remove-rule]'), 'Remove the extra rule with ×.', goal);
+    }
+    const [col, value] = rules.find(rule => !matches(rule));
+    const field = fields.find(f => f.value === col) || fields.find(f => !rules.some(([c]) => f.value === c));
+    if (!field) return prompt(row, action('add-rule'), 'Click Add filter for ' + col + '.', goal);
+    if (field.value !== col) return prompt(row, field, 'Choose ' + col + ' as the field.', goal);
+    const rule = field.closest('.rule');
+    const op = rule.querySelector('[data-role=ruleop]');
+    if (op?.value !== '>') return prompt(row, op, 'Choose Above for ' + col + '.', goal);
+    return prompt(row, rule.querySelector('[data-role=cf]'), 'Enter ' + value + ' for ' + col + '.', goal);
+  }
+
+  const isFormula = value => value?.replace(/\s/g, '') === 'today-{Updated}';
+  function calculation(sample) {
+    if (sample.fields.some(f => isFormula(f.formula))) return complete('Field saved. A value of 0.5 means 12 hours ago.');
+    const name = find('#calc-name');
+    if (!name) {
+      if (action('filters')?.getAttribute('aria-expanded') === 'true') {
+        return prompt(0, action('filters'), 'Close Filters to see the sort controls.');
+      }
+      return prompt(0, action('quickcalc'), 'Click Calculated field beside the sort menu.');
+    }
+    if (!name.value.trim()) return prompt(1, name, 'Type Days ago in Field name.');
+    const formula = find('#calc-formula');
+    if (!isFormula(formula.value)) return prompt(2, formula, 'Enter the formula exactly as shown.');
+    if (action('wsave').disabled) return prompt(1, name, 'Check the preview and use a unique name.');
+    return prompt(3, action('wsave'), 'Check the preview, then save.');
+  }
+
+  // Match picked selectors against actual sample elements, even if the user renamed them.
+  function picked(fields, part) {
+    const card = $('#catalog .book');
+    return fields.some(f => f.sel && PS.sel.resolve(card, f.sel) === card.querySelector(part));
+  }
+
+  function tracker(st) {
+    const w = st.draft;
+    if (!w) {
+      const saved = PS.app.recipes.find(r => r.id === st.recipeId && r.id !== RECIPE_ID);
+      if (saved && picked(saved.fields, '.title') && picked(saved.fields, '.rating')) {
+        return complete('Tracker saved with title and rating.');
+      }
+      const menu = find('[data-v=more]');
+      if (menu && menu.getAttribute('aria-expanded') !== 'true') return prompt(0, menu, 'Open the ⋯ menu.');
+      return prompt(1, find('[data-pop=more] [data-act=new]') || action('new'), 'Choose New tracker.');
+    }
+    const card = $('#catalog .book');
+    if (w.picking === 'card') return prompt(2, card, 'Click anywhere on a book card.');
+    if (!w.card || !card.matches(w.card)) return prompt(2, action('pickcard'), 'Pick the whole book card.');
+    const title = picked(w.fields, '.title');
+    const rating = picked(w.fields, '.rating');
+    if ((!title || !rating) && !w.picking) return prompt(title ? 4 : 3, action('pickfields'), 'Resume picking fields.');
+    if (!title) return prompt(3, card.querySelector('.title'), 'Click a blue book title.');
+    if (!rating) return prompt(4, card.querySelector('.rating'), 'Click the star rating.');
+    if (w.picking) return prompt(5, action('stoppick'), 'Both fields picked. Click Done picking.');
+    return prompt(6, action('wsave'), 'Save your new tracker.');
+  }
+
+  function resolve(id) {
     const st = PS.panel.state();
-    const mine = recipes[RECIPE_ID];
-    const now = {
-      pick: Object.keys(recipes).length > 1,
-      filter: !!((st.colFilters.Rating || '').trim() && (st.colFilters.Readers || '').trim()),
-      page: st.open && st.pageMode !== 'off',
-      calc: !!(mine && mine.fields.some(f => f.formula)),
-      remove: Object.values(items).some(it => it.removed),
-    };
-    let changed = false;
-    for (const t of TRIES) {
-      if (now[t] && !done.has(t)) {
-        done.add(t);
-        changed = true;
-        toast('Nice — that step is done.');
+    if (!st.open || st.collapsed) return prompt(0, $('[data-act=showpanel]'), 'Show the panel to continue.');
+    if (st.view === 'wizard' && !(id === 'calc' && find('#calc-name') && st.recipeId === RECIPE_ID) &&
+        !(id === 'pick' && st.draft && !st.draft.id)) {
+      return prompt(0, action('wcancel'), 'Finish or cancel the open editor first.');
+    }
+    if (id === 'pick') return tracker(st);
+    const sample = PS.app.recipes.find(r => r.id === RECIPE_ID);
+    if (!sample || !['Rating','Readers','Updated'].every(col => sample.fields.some(f => f.name === col))) {
+      return prompt(0, $('[data-act=reset]'), 'Reset to restore the sample tracker and restart.');
+    }
+    if (st.recipeId !== RECIPE_ID) {
+      const open = action('tmenu')?.getAttribute('aria-expanded') === 'true';
+      return prompt(0, open ? find('[data-id=guide]') : action('tmenu'), open ? 'Choose Sample catalog.' : 'Open the tracker menu.');
+    }
+    if (id === 'calc') return calculation(sample);
+    if (id === 'remove') {
+      if (st.removed) return complete('Book removed. It will stay out on later visits.');
+      if (!action('rm')) return prompt(0, action('clearf') || $('[data-act=reset]'), 'Clear filters or reset to see books.');
+      return prompt(0, action('rm'), 'Remove any result with ×.', find('[data-role=count]').textContent);
+    }
+    const rule = filters(st, id === 'page');
+    if (rule) return rule;
+    if (id === 'filter') return complete(find('[data-role=count]').textContent + ' match both rules.');
+    if (st.pageMode === 'dim') return complete('Books outside the list are now dimmed.');
+    const menu = find('[data-v=page]');
+    return menu.getAttribute('aria-expanded') === 'true'
+      ? prompt(1, find('[data-v=dim]'), 'Choose Dim them and watch the catalog.')
+      : prompt(0, menu, 'Open On page below the search box.');
+  }
+
+  function highlight(target) {
+    if (target === marked) return;
+    marked?.removeAttribute('data-coach');
+    marked = target;
+    if (!target) return;
+    target.setAttribute('data-coach', '');
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function update() {
+    const step = steps[index];
+    if (!step) return highlight(null);
+    const result = resolve(step.id);
+    highlight(result.target);
+    if (result.complete && !done.has(step.id)) {
+      done.add(step.id);
+      localStorage.setItem(PROGRESS, JSON.stringify([...done]));
+      navigation();
+    }
+    const rows = $('#task ol').children;
+    const current = result.complete ? rows.length : result.row;
+    for (let n = 0; n < rows.length; n++) {
+      const row = rows[n];
+      const status = n < current ? 'done' : n === current ? 'active' : '';
+      if (row.className === status) continue;
+      row.className = status;
+      row.firstElementChild.textContent = n < current ? '✓' : n + 1;
+      if (status === 'active') row.setAttribute('aria-current', 'step');
+      else row.removeAttribute('aria-current');
+    }
+    const feedback = $('#feedback');
+    const text = (result.complete ? '✓ ' : '') + result.text;
+    if (feedback.textContent !== (result.detail || '') + text) {
+      feedback.replaceChildren();
+      if (result.detail) {
+        const detail = document.createElement('small');
+        detail.textContent = result.detail;
+        feedback.append(detail);
+      }
+      feedback.append(text);
+      if (!$('#menu').open && !$('dialog').open && !$('#task details').open) {
+        feedback.scrollIntoView({ block: 'nearest' });
       }
     }
-    if (changed) {
-      localStorage.setItem(PROGRESS, JSON.stringify([...done]));
-      renderNav();
-      for (const box of document.querySelectorAll('.tryit')) box.classList.toggle('done', done.has(box.dataset.try));
+  }
+
+  function watchPanel() {
+    root = $('ps-panel').shadowRoot;
+    const css = document.createElement('style');
+    css.textContent = `
+      .resultbar [data-act=quickcalc] { padding-inline: 5px; }
+      [data-coach] {
+        outline: 3px solid var(--coach) !important;
+        outline-offset: 1px;
+        border-radius: 7px;
+        box-shadow: 0 0 0 1px var(--bg), 0 0 0 7px color-mix(in srgb, var(--coach) 18%, transparent);
+        scroll-margin: 8px;
+        opacity: 1 !important;
+      }
+      .rule :focus-visible:not([data-coach]) { outline: 1px dashed var(--fg); outline-offset: 0; }
+    `;
+    root.append(css);
+    // Panel renders replace whole rows. Batch mutations and input changes into one read per frame.
+    let scheduled = false;
+    function schedule() {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => { scheduled = false; update(); });
     }
+    const observer = new MutationObserver(schedule);
+    observer.observe(root, { childList: true, subtree: true, attributes: true,
+      attributeFilter: ['aria-expanded', 'hidden', 'disabled', 'aria-pressed'] });
+    observer.observe(root.host, { attributes: true, attributeFilter: ['style', 'class'] });
+    for (const event of ['input', 'change', 'click']) root.addEventListener(event, schedule, true);
   }
 
   // ---------- events ----------
 
   document.addEventListener('click', async e => {
+    if (!e.target.closest('#menu')) $('#menu').open = false;
     const navLink = e.target.closest('a[href^="#"]');
     if (navLink && !navLink.closest('#catalog')) {
       e.preventDefault();
-      return goTo(navLink.getAttribute('href').slice(1));
+      return PS.reference.showTopic(navLink.getAttribute('href').slice(1));
     }
     if (e.target.closest('#catalog a')) return e.preventDefault(); // sample links go nowhere
     const exBtn = e.target.closest('.ex');
     if (exBtn) {
+      $('dialog').close();
       await openPanel();
       const ok = PS.panel.applyFilter(exBtn.dataset.col, exBtn.dataset.v);
       if (!ok && PS.panel.state().view === 'wizard') toast('Save or cancel the tracker editor first, then try the example again.');
       else if (!ok) toast(`The playground tracker has no ${exBtn.dataset.col} column any more. Reset the playground to get it back.`);
       return;
     }
-    const act = e.target.closest('[data-act]') && e.target.closest('[data-act]').dataset.act;
-    if (act === 'newtracker') {
-      await openPanel();
-      PS.panel.newTracker();
-    } else if (act === 'fillfilter') {
-      await openPanel();
-      if (!PS.panel.applyFilter('Rating', '>3.5') || !PS.panel.applyFilter('Readers', '>200')) {
-        toast(PS.panel.state().view === 'wizard' ? 'Save or cancel the tracker editor first.' : 'Reset the playground to get its Rating and Readers columns back.');
-      }
-    } else if (act === 'edittracker') {
-      await openPanel();
-      PS.panel.editTracker();
-    } else if (act === 'reset') {
+    const step = e.target.closest('[data-step]');
+    if (step) return selectStep(Number(step.dataset.step));
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'guided' || act === 'explore') {
+      if (guided === (act === 'guided')) return;
+      guided = act === 'guided';
+      localStorage.setItem(MODE, act);
+      return selectStep(guided ? firstPending() : Math.max(0, index));
+    }
+    if (act === 'reference') return PS.reference.open(steps[index]?.id);
+    if (act === 'close') return $('dialog').close();
+    if (act === 'next') return selectStep(guided ? firstPending() : (index + 1) % steps.length);
+    if (act === 'reset') {
       if (confirm('Reset the playground? Its trackers and your progress here go back to the start. Your own trackers are not affected.')) reset();
     } else if (act === 'showpanel') {
       await openPanel();
     }
   });
 
-  // Highlight the section being read.
-  const seen = new IntersectionObserver(
-    entries => {
-      for (const en of entries) {
-        if (!en.isIntersecting) continue;
-        for (const a of document.querySelectorAll('[data-nav]')) a.classList.toggle('cur', a.dataset.nav === en.target.id);
-      }
-    },
-    { root: $('#read'), rootMargin: '-10% 0px -75% 0px' },
-  );
-
-  // ---------- start ----------
-
   window.renderGuideCatalog($('#catalog'));
-  renderNav();
-  renderRead();
-  for (const s of document.querySelectorAll('#read section')) seen.observe(s);
   (async () => {
     await seed();
     await PS.app.refresh();
     await openPanel();
-    check();
-    setInterval(check, 800);
+    watchPanel();
+    selectStep(index, false);
   })();
 })(window.__PS);

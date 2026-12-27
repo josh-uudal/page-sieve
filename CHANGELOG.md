@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+- The guide has a Reference: a topic list with small examples you can change to see what happens.
+
+### Changed
+- The guide is now five hands-on exercises. Guided highlights the next thing to click and checks your work as you go.
+  Explore lets you do them in any order.
+
 ### Fixed
 - Dates in the guide's sample catalog no longer get older each time you come back.
 
