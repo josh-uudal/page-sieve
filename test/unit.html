@@ -130,6 +130,7 @@
     test('dock: default kept', () => eq(PS.layout.clampDock(400, 1400), 400));
     test('dock: max 720', () => eq(PS.layout.clampDock(900, 2000), 720));
     test('dock: leaves 200px of page', () => eq(PS.layout.clampDock(700, 800), 600));
+    test('dock: too narrow under 520, but not before the tab has a size', () => eq([390, 519, 520, 1400, 0].map(PS.layout.tooNarrow), [true, true, false, false, false]));
     test('dock: never under 320', () => eq(PS.layout.clampDock(100, 400), 320));
 
     // ---- store keys ----

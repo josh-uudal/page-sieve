@@ -16,6 +16,8 @@
 - Filter chips can be clicked to edit them.
 - "Derived column" is now called "Calculated field".
 - When nothing matches, the list says so and offers to undo the last filter or clear the search.
+- In a narrow window the docked panel starts as the badge, so it no longer squeezes the page. Click it to open the
+  results.
 - Search and filter boxes have clearer borders in both themes.
 - Prices keep their currency and local format (€1.249,95 sorts as 1249.95), and a pay range like $128k–$155k
   sorts and filters by its lower amount.

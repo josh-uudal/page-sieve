@@ -802,6 +802,27 @@
         await sleep(350);
       });
 
+      await scenario('panel: docked in a narrow window', async () => {
+        await setup();
+        writeLocal('ps:ui', { layout: 'dock' });
+        f.width = 390;
+        await open('fixtures/catalog.html?pg=1');
+        PSF().panel.show();
+        const margin = () => W().document.documentElement.style.marginRight;
+        await until(() => PSF().panel.state().open && $p('.pill').offsetWidth, 3000);
+        check('Narrow: starts as the badge and leaves the page alone', PSF().panel.state().collapsed && !margin(), margin());
+        check('Narrow: the badge is not saved', !(readLocal('ps:ui') || {}).collapsed, readLocal('ps:ui'));
+        $p('.pill').click();
+        check('Narrow: the badge opens the results', !PSF().panel.state().collapsed && $p('.panel').offsetWidth === 320, $p('.panel').offsetWidth);
+        f.width = 1000;
+        await until(() => margin() === '400px', 2000);
+        check('Wide: docked at the usual width', margin() === '400px', margin());
+        f.width = 390;
+        check('Narrowing the window goes back to the badge', await until(() => PSF().panel.state().collapsed && !margin(), 2000), margin());
+        f.width = 1000;
+        check('Widening it brings the dock back', await until(() => !PSF().panel.state().collapsed && margin() === '400px', 2000), margin());
+      });
+
       await scenario('panel: column widths', async () => {
         await setup();
         await open('fixtures/catalog.html?pg=1');

@@ -1236,7 +1236,10 @@
     S.view = 'wizard';
     S.pop = null;
     S.tmenu = false;
-    S.collapsed = false;
+    if (S.collapsed) {
+      S.collapsed = false;
+      applyLayout();
+    }
     PS.pageFilter.clear(); // every card visible while picking
     render();
     if (quick) return panel.querySelector('#calc-name').focus();
@@ -2236,10 +2239,23 @@
   // Back from the badge to the panel (badge click, or the guide's Show panel).
   function expand() {
     S.collapsed = false;
+    autoBadge = false;
     PS.store.setUI({ collapsed: false });
     render();
     applyLayout();
     if (S.layout !== 'dock') reclamp();
+  }
+
+  // A narrow window has no room for the dock beside the page: it shows as the badge until opened, and comes
+  // back by itself when the window widens. Not saved, so other windows keep their dock.
+  let narrow = false;
+  let autoBadge = false;
+  function fitDock() {
+    const was = narrow;
+    narrow = PS.layout.tooNarrow(viewW());
+    if (narrow === was || S.layout !== 'dock' || S.view === 'wizard' || S.collapsed !== (autoBadge && !narrow)) return false;
+    S.collapsed = autoBadge = narrow;
+    return true;
   }
 
   // Dragging the left edge of the docked panel (or ←/→ on it) sets its width.
@@ -2446,7 +2462,14 @@
         PS.store.setUI({ size: S.floatSize });
       }, 400);
     }).observe(panel);
-    window.addEventListener('resize', () => S.open && (host.classList.contains('docked') ? applyLayout() : reclamp()));
+    window.addEventListener('resize', () => {
+      if (!S.open) return;
+      if (fitDock()) {
+        render();
+        applyLayout();
+      } else if (host.classList.contains('docked')) applyLayout();
+      else reclamp();
+    });
     // Leaving the page: give <html> its margin back; coming back from the back/forward cache: dock again.
     window.addEventListener('pagehide', () => setPush(0));
     window.addEventListener('pageshow', e => e.persisted && S.open && applyLayout());
@@ -2465,6 +2488,8 @@
       S.showFilters = !!ui.showFilters;
       S.table = !!ui.table;
       S.layout = ui.layout === 'dock' ? 'dock' : 'float';
+      narrow = autoBadge = false;
+      fitDock();
       S.dockWidth = ui.dockWidth || PS.layout.DEFAULT_DOCK;
       S.dockPush = (ui.dockPush || {})[location.host] !== false;
       S.pos = ui.pos || null;

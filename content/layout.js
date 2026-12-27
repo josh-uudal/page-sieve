@@ -7,5 +7,8 @@
   // Width the dock can have in a window viewW wide. Never under MIN, even in a very narrow window.
   const clampDock = (width, viewW) => Math.round(Math.max(MIN, Math.min(width, MAX, viewW - PAGE_LEFT)));
 
-  PS.layout = { clampDock, DEFAULT_DOCK: 400, MIN_DOCK: MIN };
+  // Too narrow to dock and still leave that much page. Under 200 px the tab hasn't been laid out yet.
+  const tooNarrow = viewW => viewW >= 200 && viewW < MIN + PAGE_LEFT;
+
+  PS.layout = { clampDock, tooNarrow, DEFAULT_DOCK: 400, MIN_DOCK: MIN };
 })(window.__PS);
