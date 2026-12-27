@@ -180,14 +180,26 @@ const RR = [
   [51204, 'A Witch Who Collects Clocks', 'witch-collects-clocks', '27,900', '4.85', '2,980,000', '6,104,220', 288, '1 day ago', ['Fantasy', 'Slice of Life']],
   [51205, 'Northbound', 'northbound', '96', '4.10', '12,400', '18,230', 9, '4 months ago', ['Drama']],
 ];
+// The score can be in a label, or only in the fill percentage of a per-story rule.
+function royalStar(id, rating, i) {
+  const cls = `star-${id}-overall-916def6b94104227812c4f8d68172da7`;
+  const pct = [90.4, 94.2, 79.62, 97.01, 82][i];
+  const label = [
+    `aria-label="Rating: ${rating} out of 5" title="${rating}"`,
+    `data-original-title="Rating" title="${rating}"`,
+    '', '', `aria-label="Rating: ${rating} out of 5"`,
+  ][i];
+  const style = i === 4 ? '' : `<style>.${cls}${i === 3 ? '::after' : ':after'}{ width: ${pct}% }</style>`;
+  return `<span class="font-red-sunglo star ${cls}" ${label}>${style}</span>`;
+}
 const rr = RR.map(([id, title, slug, followers, rating, pages, views, chapters, ago, tags], i) => `    <div class="fiction-list-item row">
       <figure class="col-sm-2 text-center"><a href="/fiction/${id}/${slug}"><img class="img-responsive" src="${svgCover(title[0], '#2b3a55', '#d08b2e')}" alt="${title}"></a></figure>
       <div class="col-sm-10">
         <h2 class="fiction-title"><a href="/fiction/${id}/${slug}" class="font-red-sunglo bold">${title}</a></h2>
-        <div class="margin-bottom-10"><span class="tags">${tags.map(t => `<a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=${t}">${t}</a>`).join(' ')}</span></div>
+        <div class="margin-bottom-10"><span class="tags"><input type="checkbox" class="show-tags" hidden>${tags.map(t => `<a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=${t}">${t}</a>`).join(' ')}</span></div>
         <div class="row stats">
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-users"></i> <span>${followers} Followers</span></div>
-          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span aria-label="Rating: ${rating} out of 5" class="star" data-original-title="Rating" title="${rating}"></span></div>
+          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> ${royalStar(id, rating, i)}</div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-book"></i> <span>${pages} Pages</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-eye"></i> <span>${views} Views</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-list"></i> <span>${chapters} Chapters</span></div>
@@ -198,13 +210,14 @@ const rr = RR.map(([id, title, slug, followers, rating, pages, views, chapters, 
     </div>`).join('\n');
 fs.writeFileSync(path.join(out, 'royalroad.html'), page(
   'Fiction list (Royal Road-style fixture)',
-  'Test fixture: markup follows the structure of a Royal Road fiction list (made-up fictions). The star rating is an empty span: its value is only in title / aria-label.',
+  'Test fixture: markup follows the structure of a Royal Road fiction list (made-up fictions). Tag groups include a hidden checkbox. Stars use labels or inline fill percentages.',
   `    .fiction-list-item { display: flex; gap: 14px; margin: 0 20px 14px; padding: 12px; background: #fff; }
     figure { margin: 0; } .img-responsive { width: 72px; height: 100px; display: block; }
     .fiction-title { margin: 0 0 6px; font-size: 18px; } .fiction-title a { color: #c0392b; text-decoration: none; }
     .fiction-tag { font: 11px system-ui; background: #2b3a55; color: #fff; padding: 1px 5px; margin-right: 3px; text-decoration: none; }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 20px; font: 12px system-ui; text-transform: uppercase; color: #2b3a55; }
-    .star { display: inline-block; width: 70px; height: 12px; background: linear-gradient(90deg, #e6a817 85%, #ddd 0); vertical-align: middle; }`,
+    .star { display: inline-block; width: 70px; height: 12px; background: #ddd; position: relative; vertical-align: middle; }
+    .star::after { content: ""; display: block; height: 100%; width: 82%; background: #e6a817; }`,
   `${rr}
     <ul class="pagination">
       <li class="active"><a href="?page=1">1</a></li>

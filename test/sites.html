@@ -227,7 +227,35 @@
           ['Updated', cols[5].querySelector('time')],
         ]);
         test('finds all 5 fictions', () => eq(t.cards.length, 5));
-        test('star rating with no text: read from its title / aria-label', () => eq(t.num('Rating'), [4.52, 4.71, 3.98, 4.85, 4.1]));
+        test('stars store scores without stylesheet text', () => eq(t.raw('Rating').every(s => s && !/[{}%]/.test(s)), true));
+        test('star rating from labels or scoped CSS percentage', () => eq(t.num('Rating'), [4.52, 4.71, 3.98, 4.85, 4.1]));
+        test('homepage star and wrapper use the published rating even when the fill differs', () => {
+          const wrapper = document.createElement('div');
+          wrapper.setAttribute('aria-label', 'Rating: 4.44 out of 5');
+          const star = items[2].querySelector('.star').cloneNode(true);
+          wrapper.append(star);
+          eq([PS.extract.textOf(star), PS.extract.textOf(wrapper), PS.extract.guessName(wrapper, 1)],
+            ['4.44', '4.44', 'Rating']);
+          wrapper.removeAttribute('aria-label');
+          wrapper.title = '4.53';
+          eq(PS.extract.textOf(star), '4.53');
+        });
+        test('previously saved CSS resolves to a sortable score', () => eq(
+          PS.extract.shown({ text: '.star-104434-overall-abcd:after{ width: 96.2929% }' }, { name: 'Rating', type: 'auto' }).num, 4.81));
+        test('stars prefer labels and reject unrelated or invalid widths', () => {
+          const star = items[0].querySelector('.star').cloneNode(true);
+          const style = star.querySelector('style');
+          style.textContent = style.textContent.replace('90.4%', '0%');
+          const named = PS.extract.guessName(star, 1);
+          const labelled = PS.extract.textOf(star);
+          star.removeAttribute('title');
+          star.removeAttribute('aria-label');
+          const zero = PS.extract.textOf(star);
+          style.textContent = style.textContent.replace('0%', '101%');
+          const invalid = PS.extract.textOf(star);
+          style.textContent = '.star-123-overall-other:after{width:40%}';
+          eq([named, labelled, zero, invalid, PS.extract.textOf(star)], ['Rating', '4.52', '0', '', '']);
+        });
         test('followers', () => eq(t.num('Followers'), [12345, 3210, 845, 27900, 96]));
         test('views (4th of six same-looking stats)', () => eq(t.num('Views'), [2345678, 880450, 120004, 6104220, 18230]));
         test('chapters', () => eq(t.num('Chapters'), [123, 64, 31, 288, 9]));

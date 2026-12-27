@@ -1,8 +1,46 @@
 // Reading a tracker's fields out of one card.
 (function (PS) {
+  // Royal Road stores the five-star fill in a per-story pseudo-element rule.
+  // Only accept the star's own selector. Older captures contain the rule alone.
+  function starFill(css, el) {
+    const rule = /^\s*\.(star-\d+-overall-[\w-]+)\s*::?after\s*\{\s*width\s*:\s*(\d+(?:\.\d+)?)%\s*;?\s*\}\s*$/i.exec(css);
+    if (!rule || (el && !el.classList.contains(rule[1])) || Number(rule[2]) > 100) return '';
+    return String(Math.round(Number(rule[2]) * 5) / 100);
+  }
+
+  const overallStar = '.star[class*="-overall-"]';
+
+  function ratingStar(el) {
+    if (el.matches(overallStar)) return el;
+    if (el.childElementCount === 1 && el.matches('[aria-label], [title]') &&
+        el.firstElementChild.matches(overallStar)) return el.firstElementChild;
+    return null;
+  }
+
+  function ratingLabel(el) {
+    for (const attr of ['data-rating', 'aria-label', 'title', 'data-original-title']) {
+      const label = el.getAttribute(attr) || '';
+      const score = /^\s*(?:rating\s*:?\s*)?(\d+(?:\.\d+)?)\s*(?:(?:out of|\/)\s*5|stars?)?\s*$/i.exec(label);
+      if (score && Number(score[1]) <= 5) return score[1];
+    }
+    return '';
+  }
+
+  function starScore(el) {
+    // On the homepage the wrapper's published score can differ from the graphic.
+    const parent = el.parentElement;
+    return ratingLabel(el) || (parent?.childElementCount === 1 && ratingLabel(parent)) ||
+      starFill(el.querySelector('style')?.textContent || '', el);
+  }
+
   // An element's text. Icons drawn with CSS (a star rating, a status badge) often have no text at all and
   // keep their value in aria-label or title, on themselves or on the one thing inside them that has it.
   function textOf(el) {
+    const star = ratingStar(el);
+    if (star) {
+      const score = starScore(star);
+      if (score || el.querySelector('style')) return score;
+    }
     const text = el.innerText || el.textContent || '';
     if (text.trim()) return text;
     const labelled = el.matches('[aria-label], [title]') ? el : el.querySelector('[aria-label], [title]');
@@ -120,7 +158,8 @@
   function shown(v, f, seenAt) {
     if (!v) return null;
     if (v.src || v.kind === 'image') return { kind: 'image', src: v.src || v.raw, raw: '' };
-    return PS.values.parseAs(v.text ?? v.raw, f, seenAt);
+    const text = v.text ?? v.raw;
+    return PS.values.parseAs(starFill(text) || text, f, seenAt);
   }
 
   // Derived columns are computed from the other columns ({ name, formula }); they have no selector.
@@ -197,6 +236,7 @@
 
   // A sensible default column name for a picked element.
   function guessName(el, index) {
+    if (ratingStar(el)) return 'Rating';
     if (el.tagName === 'IMG') return 'Cover';
     const t = PS.values.clean(textOf(el));
     let m = t.match(/^([A-Za-z][A-Za-z ]{1,18}):/);

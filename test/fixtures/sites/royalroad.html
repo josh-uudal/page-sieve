@@ -12,20 +12,21 @@
     .fiction-title { margin: 0 0 6px; font-size: 18px; } .fiction-title a { color: #c0392b; text-decoration: none; }
     .fiction-tag { font: 11px system-ui; background: #2b3a55; color: #fff; padding: 1px 5px; margin-right: 3px; text-decoration: none; }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 20px; font: 12px system-ui; text-transform: uppercase; color: #2b3a55; }
-    .star { display: inline-block; width: 70px; height: 12px; background: linear-gradient(90deg, #e6a817 85%, #ddd 0); vertical-align: middle; }
+    .star { display: inline-block; width: 70px; height: 12px; background: #ddd; position: relative; vertical-align: middle; }
+    .star::after { content: ""; display: block; height: 100%; width: 82%; background: #e6a817; }
   </style>
 </head>
 <body>
-  <p class="fixture-note">Test fixture: markup follows the structure of a Royal Road fiction list (made-up fictions). The star rating is an empty span: its value is only in title / aria-label.</p>
+  <p class="fixture-note">Test fixture: markup follows the structure of a Royal Road fiction list (made-up fictions). Tag groups include a hidden checkbox. Stars use labels or inline fill percentages.</p>
   <div id="site">
     <div class="fiction-list-item row">
       <figure class="col-sm-2 text-center"><a href="/fiction/51201/wandering-cartographer"><img class="img-responsive" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2284%22%3E%3Crect%20width%3D%2260%22%20height%3D%2284%22%20fill%3D%22%232b3a55%22%2F%3E%3Crect%20y%3D%2256%22%20width%3D%2260%22%20height%3D%2228%22%20fill%3D%22%23d08b2e%22%2F%3E%3Ctext%20x%3D%2230%22%20y%3D%2240%22%20font-family%3D%22Georgia%22%20font-size%3D%2216%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%3ET%3C%2Ftext%3E%3C%2Fsvg%3E" alt="The Wandering Cartographer"></a></figure>
       <div class="col-sm-10">
         <h2 class="fiction-title"><a href="/fiction/51201/wandering-cartographer" class="font-red-sunglo bold">The Wandering Cartographer</a></h2>
-        <div class="margin-bottom-10"><span class="tags"><a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Fantasy">Fantasy</a> <a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Adventure">Adventure</a></span></div>
+        <div class="margin-bottom-10"><span class="tags"><input type="checkbox" class="show-tags" hidden><a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Fantasy">Fantasy</a> <a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Adventure">Adventure</a></span></div>
         <div class="row stats">
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-users"></i> <span>12,345 Followers</span></div>
-          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span aria-label="Rating: 4.52 out of 5" class="star" data-original-title="Rating" title="4.52"></span></div>
+          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span class="font-red-sunglo star star-51201-overall-916def6b94104227812c4f8d68172da7" aria-label="Rating: 4.52 out of 5" title="4.52"><style>.star-51201-overall-916def6b94104227812c4f8d68172da7:after{ width: 90.4% }</style></span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-book"></i> <span>1,234,567 Pages</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-eye"></i> <span>2,345,678 Views</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-list"></i> <span>123 Chapters</span></div>
@@ -38,10 +39,10 @@
       <figure class="col-sm-2 text-center"><a href="/fiction/51202/dungeon-accounting"><img class="img-responsive" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2284%22%3E%3Crect%20width%3D%2260%22%20height%3D%2284%22%20fill%3D%22%232b3a55%22%2F%3E%3Crect%20y%3D%2256%22%20width%3D%2260%22%20height%3D%2228%22%20fill%3D%22%23d08b2e%22%2F%3E%3Ctext%20x%3D%2230%22%20y%3D%2240%22%20font-family%3D%22Georgia%22%20font-size%3D%2216%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%3ED%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Dungeon Accounting for Beginners"></a></figure>
       <div class="col-sm-10">
         <h2 class="fiction-title"><a href="/fiction/51202/dungeon-accounting" class="font-red-sunglo bold">Dungeon Accounting for Beginners</a></h2>
-        <div class="margin-bottom-10"><span class="tags"><a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=LitRPG">LitRPG</a> <a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Comedy">Comedy</a></span></div>
+        <div class="margin-bottom-10"><span class="tags"><input type="checkbox" class="show-tags" hidden><a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=LitRPG">LitRPG</a> <a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Comedy">Comedy</a></span></div>
         <div class="row stats">
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-users"></i> <span>3,210 Followers</span></div>
-          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span aria-label="Rating: 4.71 out of 5" class="star" data-original-title="Rating" title="4.71"></span></div>
+          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span class="font-red-sunglo star star-51202-overall-916def6b94104227812c4f8d68172da7" data-original-title="Rating" title="4.71"><style>.star-51202-overall-916def6b94104227812c4f8d68172da7:after{ width: 94.2% }</style></span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-book"></i> <span>402,110 Pages</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-eye"></i> <span>880,450 Views</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-list"></i> <span>64 Chapters</span></div>
@@ -54,10 +55,10 @@
       <figure class="col-sm-2 text-center"><a href="/fiction/51203/ashes-seventh-star"><img class="img-responsive" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2284%22%3E%3Crect%20width%3D%2260%22%20height%3D%2284%22%20fill%3D%22%232b3a55%22%2F%3E%3Crect%20y%3D%2256%22%20width%3D%2260%22%20height%3D%2228%22%20fill%3D%22%23d08b2e%22%2F%3E%3Ctext%20x%3D%2230%22%20y%3D%2240%22%20font-family%3D%22Georgia%22%20font-size%3D%2216%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%3EA%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Ashes of the Seventh Star"></a></figure>
       <div class="col-sm-10">
         <h2 class="fiction-title"><a href="/fiction/51203/ashes-seventh-star" class="font-red-sunglo bold">Ashes of the Seventh Star</a></h2>
-        <div class="margin-bottom-10"><span class="tags"><a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Sci-fi">Sci-fi</a> <a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=War">War</a></span></div>
+        <div class="margin-bottom-10"><span class="tags"><input type="checkbox" class="show-tags" hidden><a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Sci-fi">Sci-fi</a> <a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=War">War</a></span></div>
         <div class="row stats">
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-users"></i> <span>845 Followers</span></div>
-          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span aria-label="Rating: 3.98 out of 5" class="star" data-original-title="Rating" title="3.98"></span></div>
+          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span class="font-red-sunglo star star-51203-overall-916def6b94104227812c4f8d68172da7" ><style>.star-51203-overall-916def6b94104227812c4f8d68172da7:after{ width: 79.62% }</style></span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-book"></i> <span>96,300 Pages</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-eye"></i> <span>120,004 Views</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-list"></i> <span>31 Chapters</span></div>
@@ -70,10 +71,10 @@
       <figure class="col-sm-2 text-center"><a href="/fiction/51204/witch-collects-clocks"><img class="img-responsive" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2284%22%3E%3Crect%20width%3D%2260%22%20height%3D%2284%22%20fill%3D%22%232b3a55%22%2F%3E%3Crect%20y%3D%2256%22%20width%3D%2260%22%20height%3D%2228%22%20fill%3D%22%23d08b2e%22%2F%3E%3Ctext%20x%3D%2230%22%20y%3D%2240%22%20font-family%3D%22Georgia%22%20font-size%3D%2216%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%3EA%3C%2Ftext%3E%3C%2Fsvg%3E" alt="A Witch Who Collects Clocks"></a></figure>
       <div class="col-sm-10">
         <h2 class="fiction-title"><a href="/fiction/51204/witch-collects-clocks" class="font-red-sunglo bold">A Witch Who Collects Clocks</a></h2>
-        <div class="margin-bottom-10"><span class="tags"><a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Fantasy">Fantasy</a> <a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Slice of Life">Slice of Life</a></span></div>
+        <div class="margin-bottom-10"><span class="tags"><input type="checkbox" class="show-tags" hidden><a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Fantasy">Fantasy</a> <a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Slice of Life">Slice of Life</a></span></div>
         <div class="row stats">
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-users"></i> <span>27,900 Followers</span></div>
-          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span aria-label="Rating: 4.85 out of 5" class="star" data-original-title="Rating" title="4.85"></span></div>
+          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span class="font-red-sunglo star star-51204-overall-916def6b94104227812c4f8d68172da7" ><style>.star-51204-overall-916def6b94104227812c4f8d68172da7::after{ width: 97.01% }</style></span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-book"></i> <span>2,980,000 Pages</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-eye"></i> <span>6,104,220 Views</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-list"></i> <span>288 Chapters</span></div>
@@ -86,10 +87,10 @@
       <figure class="col-sm-2 text-center"><a href="/fiction/51205/northbound"><img class="img-responsive" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2284%22%3E%3Crect%20width%3D%2260%22%20height%3D%2284%22%20fill%3D%22%232b3a55%22%2F%3E%3Crect%20y%3D%2256%22%20width%3D%2260%22%20height%3D%2228%22%20fill%3D%22%23d08b2e%22%2F%3E%3Ctext%20x%3D%2230%22%20y%3D%2240%22%20font-family%3D%22Georgia%22%20font-size%3D%2216%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%3EN%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Northbound"></a></figure>
       <div class="col-sm-10">
         <h2 class="fiction-title"><a href="/fiction/51205/northbound" class="font-red-sunglo bold">Northbound</a></h2>
-        <div class="margin-bottom-10"><span class="tags"><a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Drama">Drama</a></span></div>
+        <div class="margin-bottom-10"><span class="tags"><input type="checkbox" class="show-tags" hidden><a class="label label-default label-sm bg-blue-dark fiction-tag" href="/fictions/search?tagsAdd=Drama">Drama</a></span></div>
         <div class="row stats">
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-users"></i> <span>96 Followers</span></div>
-          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span aria-label="Rating: 4.10 out of 5" class="star" data-original-title="Rating" title="4.10"></span></div>
+          <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-star"></i> <span class="font-red-sunglo star star-51205-overall-916def6b94104227812c4f8d68172da7" aria-label="Rating: 4.10 out of 5"></span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-book"></i> <span>12,400 Pages</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-eye"></i> <span>18,230 Views</span></div>
           <div class="col-sm-6 uppercase bold font-blue-dark"><i class="fa fa-list"></i> <span>9 Chapters</span></div>
