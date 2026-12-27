@@ -1,13 +1,39 @@
-// Colour tokens for the panel and guide, from the palette 4C1E4F · B5A886 · FEE1C7 · FA7E61 · F44174.
-// Coral (fill) is for fills only: it is too light to carry text on the light theme.
+// Colour tokens for the panel and guide, one light and one dark set per theme. Plum is the default (palette
+// 4C1E4F · B5A886 · FEE1C7 · FA7E61 · F44174). The others adapt MIT-licensed palettes, with some colours moved
+// lighter or darker for contrast: Flexoki (stephango.com/flexoki), Everforest (github.com/sainnhe/everforest)
+// and Nord (nordtheme.com).
+// Fill is for shapes that carry fillfg text or sit inside an --acc edge: it is too light on its own in light mode.
+// Line divides content; control outlines anything you can use. test/unit.html checks every theme's contrast.
 (function (PS) {
-  const light = {
-    control: '#946F7D', bg: '#FFF8F1', soft: '#FBEBDC', hover: '#F6E0CC', line: '#CDAF97', fg: '#4C1E4F', mut: '#745968',
-    acc: '#B03F27', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#FDE3D6', rose: '#C21F55', ok: '#366B40',
-  };
-  const dark = {
-    control: '#9B7F92', bg: '#1D0F20', soft: '#2A1730', hover: '#35203B', line: '#583B60', fg: '#FEE1C7', mut: '#B5A886',
-    acc: '#FA7E61', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#3A1E2A', rose: '#F7688F', ok: '#9BCB8E',
+  const themes = {
+    plum: { name: 'Plum', light: {
+      control: '#946F7D', bg: '#FFF8F1', soft: '#FBEBDC', hover: '#F6E0CC', line: '#CDAF97', fg: '#4C1E4F', mut: '#745968',
+      acc: '#B03F27', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#FDE3D6', rose: '#C21F55', ok: '#366B40',
+    }, dark: {
+      control: '#9B7F92', bg: '#1D0F20', soft: '#2A1730', hover: '#35203B', line: '#583B60', fg: '#FEE1C7', mut: '#B5A886',
+      acc: '#FA7E61', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#3A1E2A', rose: '#F7688F', ok: '#9BCB8E',
+    } },
+    paper: { name: 'Paper', light: {
+      control: '#83817C', bg: '#FFFCF0', soft: '#F2F0E5', hover: '#E6E4D9', line: '#B9B6AE', fg: '#282726', mut: '#676661',
+      acc: '#04726B', fill: '#3AA99F', fillfg: '#100F0F', accsoft: '#DDF1E4', rose: '#AF3029', ok: '#566D00',
+    }, dark: {
+      control: '#878580', bg: '#1C1B1A', soft: '#282726', hover: '#343331', line: '#4E4D4A', fg: '#CECDC3', mut: '#9F9D96',
+      acc: '#3DACA1', fill: '#3AA99F', fillfg: '#100F0F', accsoft: '#122F2C', rose: '#F97162', ok: '#91A444',
+    } },
+    forest: { name: 'Forest', light: {
+      control: '#758474', bg: '#F8F5E4', soft: '#EDEADA', hover: '#E1E4BD', line: '#ABB3A2', fg: '#475258', mut: '#57666F',
+      acc: '#5C6A00', fill: '#93B259', fillfg: '#232A2E', accsoft: '#EAEDC8', rose: '#C41B26', ok: '#027250',
+    }, dark: {
+      control: '#909D94', bg: '#2D353B', soft: '#343F44', hover: '#3D484D', line: '#596463', fg: '#D3C6AA', mut: '#B3C0B6',
+      acc: '#ADC686', fill: '#A7C080', fillfg: '#232A2E', accsoft: '#425047', rose: '#FFA6A6', ok: '#8BC8C0',
+    } },
+    frost: { name: 'Frost', light: {
+      control: '#6B7890', bg: '#ECEFF4', soft: '#E0E5EE', hover: '#D3DAE6', line: '#A4ADBD', fg: '#2E3440', mut: '#4C566A',
+      acc: '#40618A', fill: '#81A1C1', fillfg: '#242933', accsoft: '#D3E3EA', rose: '#9C424D', ok: '#4F6638',
+    }, dark: {
+      control: '#81A1C1', bg: '#2E3440', soft: '#3B4252', hover: '#434C5E', line: '#57697F', fg: '#ECEFF4', mut: '#B4BDCC',
+      acc: '#8DC5D5', fill: '#88C0D0', fillfg: '#2E3440', accsoft: '#3A4F5E', rose: '#FFA4AA', ok: '#AAC693',
+    } },
   };
 
   // WCAG 2 contrast ratio between two #rrggbb colours.
@@ -21,11 +47,20 @@
     return (hi + 0.05) / (lo + 0.05);
   }
 
+  const DROP = {
+    light: '0 12px 32px -8px rgba(42,16,48,.22), 0 32px 64px -20px rgba(42,16,48,.18)',
+    dark: '0 12px 32px -8px rgba(0,0,0,.55), 0 32px 64px -20px rgba(0,0,0,.5)',
+  };
   const vars = t => Object.entries(t).map(([k, v]) => `--${k}:${v};`).join('');
   // selector: where the tokens live (":host" in the panel's shadow root, ":root" on the guide page).
-  const css = (selector = ':host') =>
-    `${selector}{${vars(light)}--scheme:light;}` +
-    `@media (prefers-color-scheme: dark){${selector}{${vars(dark)}--scheme:dark;}}`;
+  // choice: what the user picked in the View menu; anything unknown means Plum, following the system.
+  const css = (selector = ':host', choice) => {
+    const { theme, mode } = choice || {};
+    const t = Object.hasOwn(themes, theme) ? themes[theme] : themes.plum;
+    const block = m => `${selector}{${vars(t[m])}--shadow:0 0 0 1px var(--control),${DROP[m]};--scheme:${m};}`;
+    if (mode === 'light' || mode === 'dark') return block(mode);
+    return block('light') + `@media (prefers-color-scheme: dark){${block('dark')}}`;
+  };
 
-  PS.theme = { light, dark, contrast, css };
+  PS.theme = { themes, contrast, css };
 })(window.__PS);

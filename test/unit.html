@@ -63,9 +63,6 @@
     const near = (a, b, tol) => (Math.abs(a - b) <= tol ? true : { got: a, want: b });
 
     const T = PS.theme;
-    test('control boundaries contrast with both panel backgrounds', () =>
-      eq([T.light, T.dark].every(t => [t.bg, t.soft, t.hover].every(bg => T.contrast(t.control, bg) >= 3)), true));
-
     // ---- multi-valued fields ----
     const tagField = { name: 'Tags', type: 'tags', attr: 'text', sel: '.tags' };
     const tagCard = document.createElement('article');
@@ -133,14 +130,27 @@
         match('all', ['Mystery', 'Slow Burn']), match('none', ['Slow Burn'])], [[true,true],[true,true],[false,false],[false,false]]);
     });
     // ---- theme ----
-    test('theme: light text pairs >= 4.5', () => eq(['fg', 'mut', 'acc', 'rose', 'ok'].every(k => T.contrast(T.light[k], T.light.bg) >= 4.5 && T.contrast(T.light[k], T.light.soft) >= 4.5), true));
-    test('theme: dark text pairs >= 4.5', () => eq(['fg', 'mut', 'acc', 'rose', 'ok'].every(k => T.contrast(T.dark[k], T.dark.bg) >= 4.5 && T.contrast(T.dark[k], T.dark.soft) >= 4.5), true));
-    // Text also sits on hover and accent-tint surfaces (pressed buttons, filter chips, examples).
-    const onTints = t => ['acc', 'mut', 'fg'].every(k => T.contrast(t[k], t.accsoft) >= 4.5 && T.contrast(t[k], t.hover) >= 4.5);
-    test('theme: light text on hover / accsoft >= 4.5', () => eq(onTints(T.light), true));
-    test('theme: dark text on hover / accsoft >= 4.5', () => eq(onTints(T.dark), true));
-    test('theme: button text on coral >= 4.5', () => eq(T.contrast(T.light.fillfg, T.light.fill) >= 4.5, true));
-    test('theme: css() has both schemes', () => eq(/--bg:#FFF8F1/.test(T.css()) && /prefers-color-scheme: dark[^]*--bg:#1D0F20/.test(T.css()), true));
+    // Every theme, light and dark: text 4.5:1 on every surface it can sit on, control edges 3:1, dividers about 2:1.
+    for (const [id, theme] of Object.entries(T.themes || {})) {
+      for (const mode of ['light', 'dark']) {
+        const t = theme[mode];
+        const surfaces = ['bg', 'soft', 'hover', 'accsoft'];
+        const low = (keys, on, min) => keys.flatMap(k => on.filter(s => T.contrast(t[k], t[s]) < min).map(s => `${k} on ${s}`));
+        test(`theme ${id} ${mode}: text`, () => eq(low(['fg', 'mut', 'acc', 'rose', 'ok'], surfaces, 4.5), []));
+        test(`theme ${id} ${mode}: text on the accent fill`, () => eq(low(['fillfg'], ['fill'], 4.5), []));
+        test(`theme ${id} ${mode}: control edges`, () => eq(low(['control'], surfaces, 3), []));
+        test(`theme ${id} ${mode}: dividers`, () => eq(low(['line'], ['bg'], 1.9), []));
+      }
+    }
+    test('theme: Plum comes first and is the default', () => eq([Object.keys(T.themes)[0], T.css() === T.css(':host', { theme: 'plum', mode: 'auto' })], ['plum', true]));
+    test('theme: Auto follows the system', () => eq(/--bg:#FFF8F1/.test(T.css()) && /prefers-color-scheme: dark[^]*--bg:#1D0F20/.test(T.css()), true));
+    test('theme: Light and Dark ignore the system', () => eq(['light', 'dark'].map(mode => {
+      const css = T.css(':root', { theme: 'forest', mode });
+      return [css.includes('--bg:' + T.themes.forest[mode].bg), css.includes('--scheme:' + mode), css.includes('@media')];
+    }), [[true, true, false], [true, true, false]]));
+    test('theme: an unknown saved choice falls back to the default', () =>
+      eq(['gone', 'constructor', null].map(theme => T.css(':host', { theme, mode: 'x' }) === T.css()), [true, true, true]));
+    test('store: the theme is shared with the guide, not kept apart', () => eq(PS.store.THEME, 'ps:theme'));
     test('fonts: load() with a missing file returns a promise', () => {
       const p = PS.fonts.load(path => '/nope/' + path);
       p.catch(() => (window.FONT_REJECTED = true));

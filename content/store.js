@@ -7,6 +7,7 @@
 //                     "3 days ago" is measured from then)
 //                     removed items stay as { key, removed: true }; "Clear list" wipes those too
 //   ps:ui             { open: {host: bool}, active: {host: id}, pos, size, collapsed, turnPages, colWidths: {trackerId: {column: px}} }
+//   ps:theme          { theme, mode }: the look picked in the View menu; the guide shares it, whatever its prefix
 //   ps:run:<tabId>    in chrome.storage.session: that tab's turning-pages run (content/autopage.js)
 //   Keys start with "ps:" — or with window.__PS_STORE_PREFIX when a page sets it before this script
 //   (the guide's playground uses "ps-guide:", so it never touches the real trackers).
@@ -17,6 +18,8 @@
   // shows up as window.__PS_STORE_PREFIX (named access) and must not move the user's trackers.
   const prefixFrom = v => (typeof v === 'string' && /^ps-[a-z]+:$/.test(v) ? v : 'ps:');
   const { RECIPES, UI, RUNS, itemsKey, runKey } = withPrefix(prefixFrom(window.__PS_STORE_PREFIX));
+
+  const THEME = 'ps:theme';
 
   // Read-modify-write calls from this tab run one at a time.
   let queue = Promise.resolve();
@@ -44,6 +47,7 @@
     RECIPES,
     UI,
     RUNS,
+    THEME,
     withPrefix,
     prefixFrom,
 
@@ -122,6 +126,10 @@
         const ui = await get(UI, {});
         await set(UI, { ...ui, ...patch });
       }),
+
+    getTheme: () => get(THEME, {}),
+
+    setTheme: patch => serial(async () => set(THEME, { ...(await get(THEME, {})), ...patch })),
 
     onChange(cb) {
       chrome.storage.onChanged.addListener((changes, areaName) => {

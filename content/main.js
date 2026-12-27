@@ -112,6 +112,7 @@
   }, 1000);
 
   PS.store.onChange(changes => {
+    if (changes[PS.store.THEME]) PS.panel.setTheme(changes[PS.store.THEME].newValue);
     if (changes[PS.store.RECIPES]) {
       refresh().then(() => PS.panel.reload());
       return;

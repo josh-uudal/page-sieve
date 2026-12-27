@@ -4,10 +4,13 @@
   const RECIPE_ID = 'guide';
   const $ = sel => document.querySelector(sel);
 
-  // Same colours and fonts as the panel.
+  // Same colours and fonts as the panel, including the theme picked in its View menu.
   const style = document.createElement('style');
-  style.textContent = PS.theme.css(':root');
+  const paint = look => (style.textContent = PS.theme.css(':root', look));
+  paint();
   document.head.appendChild(style);
+  PS.store.getTheme().then(paint);
+  PS.store.onChange(changes => changes[PS.store.THEME] && paint(changes[PS.store.THEME].newValue));
   PS.fonts.load(path => chrome.runtime.getURL(path));
 
   // ---------- page ----------

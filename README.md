@@ -66,7 +66,7 @@ Tabs that were already open before installing still work: clicking the icon inje
 Use the sort menu above the compact list and the arrow to change direction. **Table** shows resizable
 columns with clickable sort headers. Click the tracker name to switch trackers (each shows its item count
 and whether it collects on this page), click a row to open it, `×` to remove (it won't come back). The
-coral **Collecting** dot under the name pauses and resumes collecting. `⋯` has the guide, New / Edit
+**Collecting** dot under the name pauses and resumes collecting. `⋯` has the guide, New / Edit
 tracker, Export CSV/JSON (exports what the filters show), Clear list and Delete tracker.
 
 **Floating or docked.** The View button in the header switches between:
@@ -76,6 +76,9 @@ tracker, Export CSV/JSON (exports what the filters show), Clear list and Delete 
   on the edge). The page is pushed over so nothing is covered; turn off **Push page aside** in the same
   menu on a site whose layout doesn't like that.
 - **Minimise to badge**: a small counter you can drag anywhere; click it to expand.
+
+The same menu has the **colors**: Plum (the default), Paper, Forest or Frost, on Auto, Light or Dark. Auto follows
+your system. The choice applies on every site and in the guide.
 
 <a href="docs/images/panel-docked.png"><img src="docs/images/panel-docked.png" alt="The panel docked on the right at full height, with the catalog page pushed to the left" width="560"></a>
 
@@ -229,7 +232,9 @@ on the page. Use Export CSV/JSON to keep a copy.
 - `content/filters.js`: the column filter syntax
 - `content/pagefilter.js`: hides/dims the site's cards that don't match
 - `content/store.js`: `chrome.storage.local` wrapper (keys start with `ps:`, or `ps-guide:` on the guide page)
-- `content/theme.js`: the colour tokens (palette `4C1E4F` `B5A886` `FEE1C7` `FA7E61` `F44174`), light and dark
+- `content/theme.js`: the colour themes, light and dark. Plum uses the palette `4C1E4F` `B5A886` `FEE1C7` `FA7E61`
+  `F44174`; Paper, Forest and Frost adapt [Flexoki](https://stephango.com/flexoki),
+  [Everforest](https://github.com/sainnhe/everforest) and [Nord](https://www.nordtheme.com) (all MIT)
 - `content/fonts.js`: loads the bundled fonts into the page under their own names
 - `content/layout.js`: docked panel sizes
 - `content/list.js`: compact rows and guided filter controls

@@ -43,7 +43,7 @@
         ['Row', "Opens the item in a new tab. × removes it, and it won't be added again."],
         ['Bar on a row', 'That item is on the page you are looking at.'],
         ['⋯ menu', 'This guide, New / Edit tracker, Export CSV / JSON (exports what the filters show, in the shown order), Clear list, Delete.'],
-        ['View', 'Floating (drag the header, resize from the corner), Docked right (full height, drag its left edge), or Minimise to a small badge you can drag anywhere.'],
+        ['View', 'Floating (drag the header, resize from the corner), Docked right (full height, drag its left edge), or Minimise to a small badge you can drag anywhere. Appearance and Theme change the colors on every site and in this guide.'],
       ])}`],
 
     ['filter', 'Filter the list', `

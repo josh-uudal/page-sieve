@@ -42,14 +42,9 @@
   const trunc = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
   const STYLE = `
-    ${PS.theme.css(':host')}
     :host { --sel: var(--accsoft); --mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Consolas, monospace;
       --ui: "PS Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      --display: "PS Display", Georgia, "Times New Roman", serif;
-      --shadow: 0 0 0 1px var(--control), 0 12px 32px -8px rgba(76,30,79,.22), 0 32px 64px -20px rgba(76,30,79,.18); }
-    @media (prefers-color-scheme: dark) {
-      :host { --shadow: 0 0 0 1px var(--control), 0 12px 32px -8px rgba(0,0,0,.55), 0 32px 64px -20px rgba(0,0,0,.5); }
-    }
+      --display: "PS Display", Georgia, "Times New Roman", serif; }
     /* color-scheme set below, not on :host: the host's inline all:initial would override it there. */
     .panel, .pill { color-scheme: var(--scheme); }
     * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--control) transparent; }
@@ -124,7 +119,8 @@
 
     /* popovers: view, ⋯, on page */
     .pop { position: absolute; right: 10px; top: 46px; z-index: 3; display: flex; flex-direction: column; min-width: 212px;
-      padding: 6px; background: var(--bg); border-radius: 12px; box-shadow: var(--shadow); }
+      max-height: calc(100% - 56px); overflow: auto; padding: 6px; background: var(--bg); border-radius: 12px;
+      box-shadow: var(--shadow); }
     .pop[hidden] { display: none; }
     .pop .h { padding: 4px 10px 6px; font-size: 12px; font-weight: 650; color: var(--mut); }
     .pop button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px;
@@ -136,6 +132,17 @@
     .pop small { margin-left: auto; color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; }
     .pop hr { border: 0; border-top: 1px solid var(--line); margin: 6px -6px; }
     .pop button[hidden] { display: none; }
+    /* View popover: Auto / Light / Dark, and a swatch per theme (its background and accent) */
+    .pop .seg { display: flex; margin: 0 4px 6px; padding: 3px; border-radius: 9px; background: var(--hover); }
+    .pop .seg button { flex: 1; justify-content: center; min-height: 32px; padding: 0; border-radius: 7px; color: var(--mut); font-weight: 600; }
+    .pop .seg button:hover { background: none; color: var(--fg); }
+    .pop .seg [aria-checked=true] { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px var(--control); }
+    .pop .looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+    .pop .looks button { flex-direction: column; gap: 5px; padding: 7px 0 5px; font-size: 12px; }
+    .looks i { width: 30px; height: 30px; border-radius: 8px; box-shadow: 0 0 0 1px var(--control); }
+    .looks [aria-checked=true] { color: var(--acc); font-weight: 700; }
+    .looks [aria-checked=true] i { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acc); }
+    .pop .seg button:focus-visible, .pop .looks button:focus-visible { outline: 2px solid var(--acc); outline-offset: -1px; }
     /* Turn pages popover: number box + Start, or Continue / Start here instead */
     .pop[data-pop=turn] { width: min(272px, calc(100% - 20px)); }
     .tp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 4px 4px; }
@@ -670,7 +677,18 @@
 
   // ---------- rendering ----------
 
-  // The View button (float / dock / minimise) and close, on the right of every header. `extra` goes between them.
+  // The picked look, on the panel and in the View menu. Saved for every site and the guide (store.js).
+  let look = { theme: 'plum', mode: 'auto' };
+  function setTheme(saved) {
+    look = { theme: 'plum', mode: 'auto', ...saved };
+    if (!S.built) return;
+    root.querySelector('style.theme').textContent = PS.theme.css(':host', look);
+    for (const b of panel.querySelectorAll('[data-act=theme], [data-act=mode]')) {
+      b.setAttribute('aria-checked', look[b.dataset.act] === b.dataset.v);
+    }
+  }
+
+  // The View button (float / dock / minimise, colours) and close, on the right of every header. `extra` goes between them.
   function header(inner, extra = '') {
     const docked = S.layout === 'dock';
     return `<div class="hd" data-drag>${inner}${inner.includes('class="who"') ? '' : '<span class="sp"></span>'}
@@ -684,6 +702,14 @@
         <button role="menuitem" data-act="collapse">${icon('min')}Minimise to badge</button>
         ${docked ? `<hr><button role="menuitemcheckbox" aria-checked="${S.dockPush}" data-act="push"
           title="Shrink the page so the panel doesn't cover it. Turn off if this site's layout breaks."><span class="chk">${S.dockPush ? icon('check') : ''}</span>Push page aside</button>` : ''}
+        <hr><div class="h">Appearance</div>
+        <div class="seg" role="group" aria-label="Appearance">${['auto', 'light', 'dark'].map(v =>
+          `<button role="menuitemradio" data-act="mode" data-v="${v}" ${v === 'auto' ? 'title="Follow the system"' : ''}
+            aria-checked="${v === look.mode}">${{ auto: 'Auto', light: 'Light', dark: 'Dark' }[v]}</button>`).join('')}</div>
+        <div class="h">Theme</div>
+        <div class="looks" role="group" aria-label="Theme">${Object.entries(PS.theme.themes).map(([v, { name, light, dark }]) =>
+          `<button role="menuitemradio" data-act="theme" data-v="${v}" aria-checked="${v === look.theme}"><i style="background:linear-gradient(135deg,
+            light-dark(${light.bg},${dark.bg}) 50%,light-dark(${light.fill},${dark.fill}) 50%)"></i>${name}</button>`).join('')}</div>
       </div>`;
   }
 
@@ -1863,8 +1889,8 @@
     // The line saying how the last turning-pages run ended goes away with the next click on a control.
     if (act) PS.autopage?.dismiss();
     // Any click other than a popover's own button closes the open popover (an item inside it included;
-    // in the Turn pages popover, only its buttons do, so its number box can be used).
-    if (S.pop && act !== 'pop' && (act || !e.target.closest('.pop[data-pop=turn]'))) setPop(null, act === 'pagemode');
+    // in the Turn pages popover, only its buttons do, so its number box can be used). Picking colours keeps it open.
+    if (S.pop && !['pop', 'theme', 'mode'].includes(act) && (act || !e.target.closest('.pop[data-pop=turn]'))) setPop(null, act === 'pagemode');
     if (S.tmenu && act !== 'tmenu' && act !== 'pick' && !e.target.closest('.tmenu')) setTrackerMenu(false);
     if (!t) return;
     const r = current();
@@ -1892,6 +1918,10 @@
         return applyLayout();
       case 'layout':
         return setLayout(t.dataset.v);
+      case 'theme':
+      case 'mode':
+        setTheme({ ...look, [act]: t.dataset.v });
+        return PS.store.setTheme({ [act]: t.dataset.v });
       case 'push': {
         S.dockPush = !S.dockPush;
         const ui = await PS.store.getUI();
@@ -2349,7 +2379,7 @@
     host.setAttribute('style', 'all:initial;position:fixed;z-index:2147483647;top:80px;left:0;display:block;visibility:hidden;');
     root = host.attachShadow({ mode: 'open' });
     PS.fonts.load(PS.fonts.viaBackground);
-    root.innerHTML = `<style>${STYLE}</style><div class="panel"></div><button class="pill" data-act="expand"></button>
+    root.innerHTML = `<style class="theme"></style><style>${STYLE}</style><div class="panel"></div><button class="pill" data-act="expand"></button>
       <div class="dgrip" role="separator" aria-orientation="vertical" aria-label="Panel width" tabindex="0"
         aria-valuemin="${PS.layout.MIN_DOCK}" title="Drag to resize (or ← →)"></div>`;
     panel = root.querySelector('.panel');
@@ -2493,7 +2523,8 @@
   async function show() {
     if (!S.built) build();
     if (!host.isConnected) document.documentElement.appendChild(host);
-    const ui = await PS.store.getUI();
+    const [ui, saved] = await Promise.all([PS.store.getUI(), PS.store.getTheme()]);
+    setTheme(saved);
     const opening = !S.open;
     if (opening) {
       S.collapsed = !!ui.collapsed;
@@ -2550,6 +2581,7 @@
     hide,
     // Dock (true) or float (false), as if picked in the View menu.
     dock: on => setLayout(on ? 'dock' : 'float'),
+    setTheme,
     applyFilter,
     newTracker: () => startWizard(null),
     editTracker: () => current() && startWizard(current()),
