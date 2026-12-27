@@ -15,6 +15,7 @@
 
 ### Fixed
 - Dates in the guide's sample catalog no longer get older each time you come back.
+- Pointing at a filter under the search box highlights the whole pill, not a box inside it.
 - The Match all menu in Filters has its border back, and the tick in "Push page aside" is no longer faint.
 
 ## [0.3.0] - 2026-12-28

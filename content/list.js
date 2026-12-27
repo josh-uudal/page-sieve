@@ -80,7 +80,8 @@
     .builder .end select { margin-left:auto; }
     .builder .end select, .resultbar select { background:var(--bg); color:var(--mut); border-radius:6px; padding:4px; font-size:12px; font-weight:600; }
     .builder .example { font-size:12px; color:var(--mut); margin-top:8px; }
-    .chip button.edit { height:auto; padding:4px 0; min-width:0; flex:1; display:block; width:auto; white-space:normal; overflow-wrap:anywhere; text-align:left; border-radius:5px; color:var(--fg); }
+    .chip:has(.edit:hover) { background:var(--bg); box-shadow:inset 0 0 0 1px var(--acc); }
+    .chip button.edit { background:none; height:auto; padding:4px 0; min-width:0; flex:1; display:block; width:auto; white-space:normal; overflow-wrap:anywhere; text-align:left; border-radius:5px; color:var(--fg); }
     .chip.bad .edit { color:var(--rose); }
     .resultbar { padding:5px 12px; font-size:12.5px; font-weight:650; }
     .builder .end { flex-wrap:wrap; }
