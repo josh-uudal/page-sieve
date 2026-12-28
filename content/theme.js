@@ -1,7 +1,7 @@
 // Colour tokens for the panel and guide, one light and one dark set per theme. Plum is the default (palette
-// 4C1E4F · B5A886 · FEE1C7 · FA7E61 · F44174) and Mono is black and white. The others adapt MIT-licensed
-// palettes, with some colours moved lighter or darker for contrast: Flexoki (stephango.com/flexoki), Everforest
-// (github.com/sainnhe/everforest) and Nord (nordtheme.com).
+// 4C1E4F · B5A886 · FEE1C7 · FA7E61 · F44174, softened in dark mode) and Mono is black and white. The others adapt
+// MIT-licensed palettes, with some colours moved lighter or darker for contrast: Flexoki (stephango.com/flexoki),
+// Everforest (github.com/sainnhe/everforest) and Nord (nordtheme.com).
 // Fill is for shapes that carry fillfg text or sit inside an --acc edge: it is too light on its own in light mode.
 // Line divides content; control outlines anything you can use. test/unit.html checks every theme's contrast.
 (function (PS) {
@@ -10,15 +10,15 @@
       control: '#946F7D', bg: '#FFF8F1', soft: '#FBEBDC', hover: '#F6E0CC', line: '#CDAF97', fg: '#4C1E4F', mut: '#745968',
       acc: '#B03F27', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#FDE3D6', rose: '#C21F55', ok: '#366B40',
     }, dark: {
-      control: '#9B7F92', bg: '#1D0F20', soft: '#2A1730', hover: '#35203B', line: '#583B60', fg: '#FEE1C7', mut: '#B5A886',
-      acc: '#FA7E61', fill: '#FA7E61', fillfg: '#2A1030', accsoft: '#3A1E2A', rose: '#F7688F', ok: '#9BCB8E',
+      control: '#A88C9F', bg: '#2A1E2E', soft: '#3B2C40', hover: '#46354C', line: '#665068', fg: '#EBD8C8', mut: '#BFB09C',
+      acc: '#F29C84', fill: '#F29C84', fillfg: '#2A1030', accsoft: '#4B2F39', rose: '#FB93AC', ok: '#A3CC97',
     } },
     mono: { name: 'Mono', light: {
-      control: '#7F7F7F', bg: '#FFFFFF', soft: '#F5F5F5', hover: '#EBEBEB', line: '#B5B5B5', fg: '#0F0F0F', mut: '#5C5C5C',
-      acc: '#0F0F0F', fill: '#0F0F0F', fillfg: '#FFFFFF', accsoft: '#E8E8E8', rose: '#B42318', ok: '#1A6B3C',
+      control: '#757575', bg: '#F7F7F7', soft: '#EAEAEA', hover: '#DFDFDF', line: '#AEAEAE', fg: '#333333', mut: '#595959',
+      acc: '#333333', fill: '#3A3A3A', fillfg: '#F7F7F7', accsoft: '#DADADA', rose: '#A82A20', ok: '#1C6239',
     }, dark: {
-      control: '#858585', bg: '#0F0F0F', soft: '#1A1A1A', hover: '#262626', line: '#474747', fg: '#F5F5F5', mut: '#A8A8A8',
-      acc: '#FFFFFF', fill: '#FFFFFF', fillfg: '#0F0F0F', accsoft: '#2E2E2E', rose: '#FF8080', ok: '#7BC794',
+      control: '#949494', bg: '#1F1F1F', soft: '#2E2E2E', hover: '#393939', line: '#565656', fg: '#D2D2D2', mut: '#ABABAB',
+      acc: '#E2E2E2', fill: '#D2D2D2', fillfg: '#1F1F1F', accsoft: '#404040', rose: '#F59A9A', ok: '#86C79B',
     } },
     paper: { name: 'Paper', light: {
       control: '#83817C', bg: '#FFFCF0', soft: '#F2F0E5', hover: '#E6E4D9', line: '#B9B6AE', fg: '#282726', mut: '#676661',

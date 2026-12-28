@@ -143,7 +143,7 @@
       }
     }
     test('theme: Plum comes first and is the default', () => eq([Object.keys(T.themes)[0], T.css() === T.css(':host', { theme: 'plum', mode: 'auto' })], ['plum', true]));
-    test('theme: Auto follows the system', () => eq(/--bg:#FFF8F1/.test(T.css()) && /prefers-color-scheme: dark[^]*--bg:#1D0F20/.test(T.css()), true));
+    test('theme: Auto follows the system', () => eq(/--bg:#FFF8F1/.test(T.css()) && /prefers-color-scheme: dark[^]*--bg:#2A1E2E/.test(T.css()), true));
     test('theme: Light and Dark ignore the system', () => eq(['light', 'dark'].map(mode => {
       const css = T.css(':root', { theme: 'forest', mode });
       return [css.includes('--bg:' + T.themes.forest[mode].bg), css.includes('--scheme:' + mode), css.includes('@media')];

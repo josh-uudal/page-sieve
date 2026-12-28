@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+- Dark Plum is easier on the eyes: a lighter background, softer text and coral, and tags that stand out more.
+- Mono is softer in light and dark: off-white and dark gray instead of pure black and white.
+
 ## [0.4.1] - 2026-12-28
 
 ### Fixed
