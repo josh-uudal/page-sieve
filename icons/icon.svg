@@ -1,20 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
-  <!-- Page Sieve: a sunset page (plum to rose to coral) with a cream sieve over its corner. Used for the 48 and 128 px icons. -->
-  <defs>
-    <linearGradient id="sunset" x1="0" y1="0" x2=".45" y2="1">
-      <stop offset="0" stop-color="#4C1E4F"/>
-      <stop offset=".55" stop-color="#F44174"/>
-      <stop offset="1" stop-color="#FA7E61"/>
-    </linearGradient>
-    <clipPath id="mesh"><circle cx="62" cy="64" r="19"/></clipPath>
-  </defs>
-  <path d="M20 8h36l22 22v58a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z" fill="url(#sunset)"/>
-  <path d="M56 8v18a4 4 0 0 0 4 4h18z" fill="#FEE1C7"/>
-  <path d="M26 42h22M26 54h14" stroke="#FEE1C7" stroke-width="4" stroke-linecap="round"/>
-  <path d="M79 81l11 11" stroke="#FA7E61" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="62" cy="64" r="26" fill="#FEE1C7"/>
-  <g clip-path="url(#mesh)" stroke="#4C1E4F" stroke-width="2.2">
-    <path d="M50 40v48M56 40v48M62 40v48M68 40v48M74 40v48M38 52h48M38 58h48M38 64h48M38 70h48M38 76h48"/>
-  </g>
-  <circle cx="62" cy="64" r="22" fill="none" stroke="#4C1E4F" stroke-width="4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="128" height="128">
+<defs>
+<linearGradient id="pc-sunset" x1="0" y1="0" x2=".45" y2="1">
+<stop offset="0" stop-color="#4C1E4F"/><stop offset=".55" stop-color="#F44174"/><stop offset="1" stop-color="#FA7E61"/>
+</linearGradient>
+</defs>
+<g id="filter-mark" fill="url(#pc-sunset)">
+<path d="M2 2H9L8 3.7H10L11 2H14Q16 2 15 3.5L13.5 5.5H2A1.75 1.75 0 0 1 2 2M4 7H12.5L10 10.5H4A1.75 1.75 0 0 1 4 7"/>
+<path d="M6 12H9L7 15Q6.5 15.6 5.5 15.4A1.75 1.75 0 0 1 6 12"/>
+</g>
 </svg>

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- New icon: a sunset filter.
+
 ## [0.5.1] - 2026-12-28
 
 ### Changed
