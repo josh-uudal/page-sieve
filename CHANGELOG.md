@@ -2,8 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+- Add filter, Calculated field and Match all stay in view at the bottom of Filters, however many filters are above them.
+
 ### Fixed
 - AO3's squares now show in Table view too, with short words next to them and the full words on hover.
+- The floating panel no longer gets a second scrollbar when Filters is open.
 
 ## [0.5.0] - 2026-12-28
 

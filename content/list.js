@@ -33,7 +33,9 @@
     .bar [data-act=filters][aria-expanded=true] .i { color:inherit; }
     .bar [data-act=filters][aria-expanded=true] .badge { background:light-dark(transparent,var(--bg)); color:light-dark(var(--bg),var(--fg)); box-shadow:inset 0 0 0 1px currentColor; }
     .builder, .chips { overflow:auto; max-height:45%; flex:none; }
-    .builder { background:color-mix(in srgb,var(--soft) 55%,var(--bg)); padding:10px 12px; border-block:1px solid var(--line); }
+    /* Only the filters scroll: Add filter and its neighbors (.end) stay in view, and a focused row stops above them. */
+    .builder { --box:color-mix(in srgb,var(--soft) 55%,var(--bg)); background:var(--box); padding:10px 12px 0; border-block:1px solid var(--line);
+      scroll-padding-bottom:48px; }
     .builder .line, .resultbar, .modes, .checkline { display:flex; gap:6px; align-items:center; }
     .modes { padding:3px; border-radius:8px; gap:0; background:var(--hover); }
     .modes button { border:0; cursor:pointer; color:var(--mut); background:none; font-size:12px; padding:5px 9px; font-weight:600; border-radius:6px; }
@@ -76,7 +78,8 @@
     .rule-error, .search-error { color:var(--rose); font-size:12px; }
     .search-error { flex:0 0 100%; }
     .search-error:empty { margin-bottom:-6px; }
-    .builder .end { margin-top:8px; }
+    .builder .end { position:sticky; bottom:0; z-index:1; margin:8px -12px 0; padding:4px 12px; background:var(--box); border-top:1px solid var(--line); }
+    .sqrow:has(+ .end) { border-bottom:0; }
     .builder .end select { margin-left:auto; }
     .builder .end select, .resultbar select { background:var(--bg); color:var(--mut); border-radius:6px; padding:4px; font-size:12px; font-weight:600; }
     .builder .example { font-size:12px; color:var(--mut); margin-top:8px; }
@@ -106,13 +109,16 @@
     .tw .sortname { background:none; border:0; padding:0; cursor:pointer; }
     .panel:has(.resultbar) { container-type:inline-size; overflow-y:auto; }
     .panel:has(.resultbar) > :not(.tw) { flex-shrink:0; }
-    .panel:has(.resultbar) .tw { min-height:110px; }
+    .panel:has(.resultbar) .tw { min-height:68px; }
     @container (max-width:370px) {
       .list-actions .tb .k { display:none; }
       .resultbar { gap:3px; }
       .rule { gap:3px; }
       .rule input, .rule select { font-size:12px; padding:0 2px; }
       .entry { gap:6px; }
+      .builder .end { gap:4px 12px; }
+      .builder .end .link { font-size:12px; }
+      .builder .end [data-act=quickcalc] .i { display:none; }
     }
   `;
 
