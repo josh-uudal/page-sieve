@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-28
+
 ### Changed
 - Add filter, Calculated field and Match all stay in view at the bottom of Filters, however many filters are above them.
 
@@ -136,7 +138,8 @@
 - Details read from the data the page already loaded, and infinite-scroll pages followed as they load.
 - CSV and JSON export.
 
-[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/josh-uudal/page-sieve/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/josh-uudal/page-sieve/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/josh-uudal/page-sieve/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/josh-uudal/page-sieve/compare/v0.3.0...v0.4.0
