@@ -46,16 +46,18 @@
   ];
 
   window.GUIDE_BOOKS = BOOKS;
-  window.renderGuideCatalog = function (box) {
-    box.innerHTML = BOOKS.map(
+  window.renderGuideCatalog = function (box, page = 0) {
+    const start = page ? (page - 1) * 4 : 0;
+    box.scrollTop = 0;
+    box.innerHTML = BOOKS.slice(start, page ? start + 4 : BOOKS.length).map(
       ([title, origin, rating, readers, status, updated, colors], i) => `
       <article class="book">
-        <a class="cover" href="#book-${i + 1}"><img src="${cover(title, colors)}" alt=""></a>
+        <a class="cover" href="#book-${start + i + 1}"><img src="${cover(title, colors)}" alt=""></a>
         <div class="info">
-          <a class="title" href="#book-${i + 1}">${esc(title)}</a>
+          <a class="title" href="#book-${start + i + 1}">${esc(title)}</a>
           <div class="meta"><span class="origin">${origin}</span><span class="rating">★ ${rating}</span><span class="readers">${readers.toLocaleString('en-US')} readers</span></div>
           <div class="meta"><span class="status">${status}</span><span class="updated">Updated ${updated}</span></div>
-          <div class="tags">${TAGS[i].map(tag => `<span>${esc(tag)}</span>`).join(' ')}</div>
+          <div class="tags">${TAGS[start + i].map(tag => `<span>${esc(tag)}</span>`).join(' ')}</div>
         </div>
       </article>`,
     ).join('');

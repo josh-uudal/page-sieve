@@ -133,6 +133,7 @@
     placeTip();
     const vh = innerHeight;
     const vw = innerWidth;
+    const clip = window.__PS_STORE_PREFIX === 'ps-guide:' && document.getElementById('catalog')?.getBoundingClientRect();
     const list = targets.map(el => ({ el, kind: 'target' }));
     for (const m of marks) list.push(m);
     for (const el of hoverGroup) if (el !== (st && st.current)) list.push({ el, kind: 'hover' });
@@ -142,6 +143,7 @@
       if (!m.el.isConnected) continue;
       const r = m.el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw || !r.width) continue;
+      if (clip && (r.top < clip.top || r.bottom > clip.bottom)) continue;
       let div = layer.children[used];
       if (!div) div = layer.appendChild(document.createElement('div'));
       div.className = 'm ' + m.kind;

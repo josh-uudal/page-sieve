@@ -856,12 +856,13 @@
     const start = `<button class="btn${m ? ' wide' : ' primary end'}" data-act="turnstart">${m ? 'Start here instead' : 'Start'}</button>`;
     return `<div class="h">Turn pages for you</div>
       <div class="tp">
-        <label><input type="number" data-role="turnn" min="1" max="50" step="1" value="${esc(S.turnPages)}" aria-label="Number of pages">pages</label>
+        <label><input type="number" data-role="turnn" min="1" max="${PS.practice ? 2 : 50}" step="1" value="${esc(S.turnPages)}" aria-label="Number of pages">pages</label>
         ${m ? `<button class="btn primary wide" data-act="turncont">Continue from page ${m.lastPage + 1}</button>` : ''}${start}
       </div>
+      ${PS.practice ? '<p class="tnote">Practice on three local pages, starting at page 1. Choose 1 or 2 turns.</p>' : `
       <p class="tnote">It waits 4–8 seconds on each page. At most 50 pages.</p>
       <hr>
-      <button data-act="picknext">Point at the Next link…</button>`;
+      <button data-act="picknext">Point at the Next link…</button>`}`;
   }
 
   // The user points at the page's Next link or button once; the run then uses it where it can't find one itself.
@@ -884,8 +885,8 @@
   // Before the popover opens: the last number used, and whether this search can be continued.
   async function loadTurn(r) {
     const [ui, m] = await Promise.all([PS.store.getUI(), PS.autopage ? PS.autopage.memory(r.id) : null]);
-    S.turnPages = ui.turnPages ?? 10;
-    S.turnMem = m && (PS.paging.pageOf(location.href) ?? 1) <= m.lastPage ? m : null;
+    S.turnPages = PS.practice ? 1 : ui.turnPages ?? 10;
+    S.turnMem = !PS.practice && m && (PS.paging.pageOf(location.href) ?? 1) <= m.lastPage ? m : null;
     const pop = panel.querySelector('.pop[data-pop=turn]');
     if (pop) pop.innerHTML = turnPop();
   }
@@ -1920,6 +1921,7 @@
       host: location.host,
       pathPattern: w.pattern.trim() || '/**',
       name: w.name.trim() || w.preset?.title || defaultName(),
+      ...(PS.practice && w.preset && { preset: w.preset.name }),
       card: w.card,
       fields: withKey(w.fields).map(f =>
         PS.extract.isCalc(f)
@@ -2052,7 +2054,12 @@
       case 'turncont': {
         if (!r || !PS.autopage) return;
         const n = String(panel.querySelector('input[data-role=turnn]')?.value ?? S.turnPages).trim() || 10; // empty box: 10
-        await PS.autopage.start(r.id, n, act === 'turncont' ? { from: 'continue' } : {});
+        if (PS.practice) {
+          const input = panel.querySelector('[data-role=turnn]');
+          if (!input.value || !input.reportValidity()) return input.focus();
+          PS.practice.prepare();
+          await PS.autopage.start(r.id, n, { pace: [1100, 1100] });
+        } else await PS.autopage.start(r.id, n, act === 'turncont' ? { from: 'continue' } : {});
         return panel.querySelector('.live [data-act=turnstop]')?.focus();
       }
       case 'picknext':

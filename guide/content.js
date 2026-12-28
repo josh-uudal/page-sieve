@@ -125,6 +125,7 @@
       panel (minimising keeps it on). It pauses while you edit a tracker. The setting is saved per tracker.</p>`],
 
     ['turn', 'Turn pages', `
+      <p>In the playground, try two turns. Page 1 starts with four books. Pages 2 and 3 add four each, for 12 books in all. The practice run stays on this tab and uses a shorter wait.</p>
       <p><b>Turn pages</b> in the panel pages through a search for you. Set how many pages to turn (1 to 50; the page
       you're on is collected too, but not counted) and click <b>Start</b>. On each page it waits until the cards are collected, then 4–8 seconds more, and
       goes to the next page. Where a site has no pages, one "page" is one scroll to the bottom or one <b>Load more</b>.

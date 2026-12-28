@@ -21,8 +21,18 @@
   const LAST = 'ps-guide:exercise';
   const steps = [
     {
+      id: 'preset', title: 'Start with a preset',
+      tasks: ['Open More (⋯).', 'Choose New tracker.', 'Select Choose fields.', 'Check Status and review the tracker name.', 'Click Start tracking.'],
+      hint: 'The title is always included. Hover or focus a field to see its source. The checkboxes choose what to save.',
+    },
+    {
+      id: 'turn', title: 'Turn pages automatically',
+      tasks: ['Open Turn pages.', 'Set the number of pages to 2.', 'Click Start.', 'Watch the catalog reach page 3.'],
+      hint: 'Each of these three practice pages has four books. Two turns collect the next eight. No websites will open.',
+    },
+    {
       id: 'filter', title: 'Find popular books',
-      tasks: ['Open Filters in the panel.', 'Set Rating to Above 3.5', 'Set Readers to Above 200'],
+      tasks: ['Select Sample catalog and open Filters.', 'Set Rating to Above 3.5', 'Set Readers to Above 200'],
       hint: 'Use Add filter once per rule. Choose the field on the left, the comparison in the middle and the number on the right.',
     },
     {
@@ -42,8 +52,8 @@
     },
     {
       id: 'pick', title: 'Build your own tracker',
-      tasks: ['Open More (⋯).', 'Choose New tracker.', 'Click a book card.', 'Pick the title.', 'Pick the star rating.', 'Click Done picking.', 'Save &amp; start tracking.'],
-      hint: 'Choose the blue title first so the tracker can identify the book by its link. Click the stars or rating number next.',
+      tasks: ['Open More (⋯).', 'Choose New tracker.', 'Choose Pick fields on the page and click a book card.', 'Pick the title.', 'Pick the star rating.', 'Click Done picking.', 'Save &amp; start tracking.'],
+      hint: 'On supported sites, Choose fields opens a preset. Here you’ll practice picking by hand. Click the blue title, then the stars or rating number.',
     },
   ];
   let guided = localStorage.getItem(MODE) !== 'explore';
@@ -74,12 +84,16 @@
     $('#menu').open = false;
     navigation();
     const step = steps[i];
+    if (PS.autopage.status()?.running) PS.autopage.stop();
+    PS.autopage.dismiss();
+    const firstPage = ['turn', 'preset'].includes(step?.id) ? 1 : 0;
+    if (page !== firstPage && !PS.panel.state().draft) showPage(firstPage);
     $('#task').innerHTML = step ? `
       <h2 tabindex="-1">${step.title}</h2>
       <ol>${step.tasks.map((task, n) => `<li><span>${n+1}</span><div>${task}</div></li>`).join('')}</ol>
       <div id="feedback" role="status"></div>
       <details><summary>Show a hint</summary>${step.hint}</details>` :
-      '<h2 tabindex="-1">All five complete</h2><p>Your sample trackers stay here. Try any exercise again in Explore.</p><button class="btn" data-act="explore">Explore freely</button>';
+      '<h2 tabindex="-1">All seven complete</h2><p>Your sample trackers stay here. Try any exercise again in Explore.</p><button class="btn" data-act="explore">Explore freely</button>';
     $('#read').scrollTop = 0;
     if (focus) $('#task h2').focus({ preventScroll: true });
     update();
@@ -105,6 +119,60 @@
     { name: 'Tags', sel: '.tags', attr: 'text', type: 'tags' },
   ];
 
+  // The exercise uses the actual picker, storage and page-turning loop. The
+  // only Next control it can follow replaces four local sample cards in place.
+  let page = 0;
+  const sampleNext = $('#sample-next');
+  function showPage(n) {
+    page = n;
+    $('#practice-pages').hidden = !n;
+    $('#page-number').textContent = n ? `Sample page ${n} of 3 · 4 books` : '';
+    sampleNext.disabled = n >= 3;
+    window.renderGuideCatalog($('#catalog'), n);
+  }
+  sampleNext.onclick = () => {
+    if (page && page < 3) showPage(page + 1);
+  };
+  PS.practice = {
+    preset: {
+      domain: location.hostname, name: 'Sample catalog', items: 'books', card: 'article.book',
+      defaults: ['Title', 'Rating', 'Readers'],
+      fields: FIELDS.map(f => [f.name, f.sel, f]),
+    },
+    next: sampleNext,
+    prepare() { showPage(1); },
+  };
+
+  function preset(st) {
+    if (!st.draft) {
+      const saved = PS.app.recipes.find(r => r.id === st.recipeId && r.preset);
+      if (saved && picked(saved.fields, '.status')) return complete('Preset saved. Your books are in the panel.');
+      const menu = find('[data-v=more]');
+      if (menu && menu.getAttribute('aria-expanded') !== 'true') return prompt(0, menu, 'Open the ⋯ menu.');
+      return prompt(1, find('[data-pop=more] [data-act=new]') || action('new'), 'Choose New tracker.');
+    }
+    if (action('choosepreset')) return prompt(2, action('choosepreset'), 'Choose fields to see the suggested selection.');
+    const name = find('#preset-name');
+    if (!name) return prompt(2, action('wcancel'), 'Cancel and open New tracker to use the preset.');
+    if (!name.value.trim()) return prompt(3, name, 'Give your tracker a name.');
+    const status = find('[data-role=preset][data-field="Status"]');
+    if (!status?.checked) return prompt(3, status, 'Check Status. Look for the outlines on the books.');
+    return prompt(4, action('wsave'), 'Keep the suggested name or change it, then start tracking.');
+  }
+
+  function turn() {
+    const run = PS.autopage.status();
+    if (run?.running) return prompt(3, null, 'Watch the sample catalog change.', 'Page ' + page + ' of 3');
+    if (run?.reason === 'done' && run.pages === 2 && page === 3) {
+      return complete('Two turns took you from page 1 to page 3. The starting page counts toward your list too.');
+    }
+    const menu = find('.bar [data-v=turn]');
+    if (menu?.getAttribute('aria-expanded') !== 'true') return prompt(0, menu, 'Open Turn pages below the search bar.');
+    const input = find('[data-role=turnn]');
+    if (Number(input?.value) !== 2) return prompt(1, input, 'Enter 2 to visit two more pages.');
+    return prompt(2, action('turnstart'), 'Start the practice run. It begins on page 1.');
+  }
+
   // First visit (or after Reset): one tracker for the sample catalog, panel open and docked.
   async function seed() {
     const recipes = await PS.store.getRecipes();
@@ -123,8 +191,9 @@
 
   // Only the playground's own keys are read and removed (the real trackers can hold a lot of data).
   async function reset() {
+    await PS.autopage.stop();
     const ids = Object.keys(await PS.store.getRecipes());
-    await chrome.storage.local.remove([PS.store.RECIPES, PS.store.UI, ...ids.map(PS.store.itemsKey)]);
+    await chrome.storage.local.remove([PS.store.RECIPES, PS.store.UI, PS.store.RUNS, ...ids.map(PS.store.itemsKey)]);
     localStorage.removeItem(PROGRESS);
     localStorage.removeItem(LAST);
     location.reload();
@@ -200,7 +269,7 @@
   function tracker(st) {
     const w = st.draft;
     if (!w) {
-      const saved = PS.app.recipes.find(r => r.id === st.recipeId && r.id !== RECIPE_ID);
+      const saved = PS.app.recipes.find(r => r.id === st.recipeId && !r.preset && r.id !== RECIPE_ID);
       if (saved && picked(saved.fields, '.title') && picked(saved.fields, '.rating')) {
         return complete('Tracker saved with title and rating.');
       }
@@ -208,6 +277,8 @@
       if (menu && menu.getAttribute('aria-expanded') !== 'true') return prompt(0, menu, 'Open the ⋯ menu.');
       return prompt(1, find('[data-pop=more] [data-act=new]') || action('new'), 'Choose New tracker.');
     }
+    if (action('manual')) return prompt(2, action('manual'), 'Choose Pick fields on the page for custom setup.');
+    if (action('presetback')) return prompt(2, action('presetback'), 'Go back to choose custom setup.');
     const card = $('#catalog .book');
     if (w.picking === 'card') return prompt(2, card, 'Click anywhere on a book card.');
     if (!w.card || !card.matches(w.card)) return prompt(2, action('pickcard'), 'Pick the whole book card.');
@@ -224,9 +295,12 @@
     const st = PS.panel.state();
     if (!st.open || st.collapsed) return prompt(0, $('[data-act=showpanel]'), 'Show the panel to continue.');
     if (st.view === 'wizard' && !(id === 'calc' && find('#calc-name') && st.recipeId === RECIPE_ID) &&
-        !(id === 'pick' && st.draft && !st.draft.id)) {
+        !(['pick', 'preset'].includes(id) && st.draft && !st.draft.id)) {
       return prompt(0, action('wcancel'), 'Finish or cancel the open editor first.');
     }
+    if (!st.draft && !PS.autopage.status()?.running && id !== 'turn' && id !== 'preset' && page) showPage(0);
+    if (id === 'preset') return preset(st);
+    if (id === 'turn') return turn();
     if (id === 'pick') return tracker(st);
     const sample = PS.app.recipes.find(r => r.id === RECIPE_ID);
     if (!sample || !['Rating','Readers','Updated'].every(col => sample.fields.some(f => f.name === col))) {
@@ -234,7 +308,7 @@
     }
     if (st.recipeId !== RECIPE_ID) {
       const open = action('tmenu')?.getAttribute('aria-expanded') === 'true';
-      return prompt(0, open ? find('[data-id=guide]') : action('tmenu'), open ? 'Choose Sample catalog.' : 'Open the tracker menu.');
+      return prompt(0, open ? find('[data-id=guide]') : action('tmenu'), open ? 'Choose Sample catalog.' : 'Open the tracker menu to return to Sample catalog.');
     }
     if (id === 'calc') return calculation(sample);
     if (id === 'remove') {
@@ -366,7 +440,7 @@
     }
   });
 
-  window.renderGuideCatalog($('#catalog'));
+  showPage(['turn', 'preset'].includes(steps[index]?.id) ? 1 : 0);
   (async () => {
     await seed();
     await PS.app.refresh();

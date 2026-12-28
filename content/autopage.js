@@ -74,12 +74,14 @@
     return (tabKey = PS.store.runKey(id));
   }
   async function load() {
+    if (PS.practice) return null;
     const k = await sessionKey();
     const got = await chrome.storage.session.get(k);
     return got[k] || null;
   }
   // Saves this run (by default the current one); does nothing if another run (or none) took its place meanwhile.
   async function save(st = state) {
+    if (PS.practice) return;
     const k = await sessionKey();
     if (st !== state) return;
     if (st) await chrome.storage.session.set({ [k]: st });
@@ -224,7 +226,7 @@
           st.done++;
           st.pageNo = st.mode === 'scroll' ? st.pageNo + 1 : P.pageOf(href) ?? st.pageNo + 1;
           herePage = st.pageNo;
-          await PS.store.saveRun(st.tracker, st.searchKey, { lastUrl: href, lastPage: st.pageNo });
+          if (!PS.practice) await PS.store.saveRun(st.tracker, st.searchKey, { lastUrl: href, lastPage: st.pageNo });
           if (!ok()) return;
         }
       }
@@ -241,7 +243,8 @@
       if (st.done >= st.total) return end('done');
       if (elsewhere()) return end('left');
 
-      const next = st.mode === 'scroll' ? null : P.findNext(document, r.next, href);
+      const next = PS.practice ? { how: 'click', el: PS.practice.next }
+        : st.mode === 'scroll' ? null : P.findNext(document, r.next, href);
       if (st.mode === 'scroll' || (!next && st.mode === 'pages' && st.turned === 0)) {
         st.expect = href; // in case scrolling makes the site load another address
         await save(st);

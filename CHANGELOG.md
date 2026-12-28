@@ -5,6 +5,7 @@
 ### Added
 - Choose fields from ten site presets, with examples from the page and a manual setup option.
 - Name a preset tracker, preview its fields on the page and open the full editor with those selections.
+- Guide & playground now starts with a preset and a Turn pages exercise using three simulated catalog pages.
 - AO3’s manual picker highlights the four squares and offers an Add AO3 squares button.
 
 ### Changed
