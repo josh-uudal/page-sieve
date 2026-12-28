@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Turn pages now turns as many pages as you ask for. It used to count the page you started on, so 10 turned only 9.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

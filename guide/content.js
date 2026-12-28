@@ -105,8 +105,8 @@
       panel (minimising keeps it on). It pauses while you edit a tracker. The setting is saved per tracker.</p>`],
 
     ['turn', 'Turn pages', `
-      <p><b>Turn pages</b> in the panel pages through a search for you. Set how many pages (1 to 50; this page counts as
-      the first) and click <b>Start</b>. On each page it waits until the cards are collected, then 4–8 seconds more, and
+      <p><b>Turn pages</b> in the panel pages through a search for you. Set how many pages to turn (1 to 50; the page
+      you're on is collected too, but not counted) and click <b>Start</b>. On each page it waits until the cards are collected, then 4–8 seconds more, and
       goes to the next page. Where a site has no pages, one "page" is one scroll to the bottom or one <b>Load more</b>.
       The line under the tracker name shows how far it got, with <b>Stop</b>; minimising keeps it going.</p>
       <p>It remembers where each search stopped. Back on that search, the button offers <b>Continue from page 11</b>:

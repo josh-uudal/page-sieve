@@ -1,4 +1,4 @@
-// Turning pages for you: collect this page, wait a few seconds, go to the next page, and repeat for N pages.
+// Turning pages for you: collect this page, wait a few seconds, go to the next page, and repeat N times.
 // The run is kept for this tab in chrome.storage.session (<prefix>run:<tabId>), so it carries on across
 // full page loads; main.js calls onPage() after each load and each client-side address change.
 // A page load only continues a run that expects it (the address it was sent to, or the same search);
@@ -109,6 +109,8 @@
     const r = state && (PS.app.recipes || []).find(x => x.id === state.tracker);
     return r && PS.app.matches(r) ? r : null;
   };
+  // Pages turned and collected: 0 while still on the page the run started from (see start()).
+  const doneOf = st => Math.max(0, st.done);
   const stats = r => PS.app.pageStats[r.id] || { cards: 0, added: 0 };
   // Items added while this document has been open: unlike pageStats, not reset when the address changes.
   const docAdded = r => (PS.app.docAdded && PS.app.docAdded[r.id]) || 0;
@@ -157,7 +159,7 @@
     wakeAll();
     step = null;
     if (!state || state.ended) return;
-    state.ended = { reason, pages: state.done, added: state.added, page: Math.max(1, page || herePage || state.pageNo) };
+    state.ended = { reason, pages: doneOf(state), added: state.added, page: Math.max(1, page || herePage || state.pageNo) };
     state.expect = null;
     changed();
     try {
@@ -354,6 +356,8 @@
         }
       }
 
+      // The page you start from is collected but isn't one of the N: N pages means N turns.
+      if (!m) s.done = -1;
       state = s;
       await save(s);
       if (g !== gen || state !== s) return;
@@ -373,7 +377,7 @@
   function status() {
     if (!state) return null;
     if (state.ended) return { running: false, ...state.ended };
-    return { running: true, done: state.done, total: state.total, added: state.added, catchUp: !!state.catchUp,
+    return { running: true, done: doneOf(state), total: state.total, added: state.added, catchUp: !!state.catchUp,
       step, startedAt: state.startedAt };
   }
 

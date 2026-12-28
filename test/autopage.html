@@ -108,12 +108,12 @@
         loads.push('catalog.html?pg=1');
         await AP().start('t1', 3, FAST);
         await until(ended);
-        check('Turn 3: visits pages 1, 2, 3', same(loads, ['catalog.html?pg=1', 'catalog.html?pg=2', 'catalog.html?pg=3']), loads);
+        check('Turn 3: turns 3 times, from page 1 to page 4', same(loads, ['catalog.html?pg=1', 'catalog.html?pg=2', 'catalog.html?pg=3', 'catalog.html?pg=4']), loads);
         const s = status();
-        check('Turn 3: done, 3 pages, +36 new', same(pick(s, ['running', 'reason', 'pages', 'added']), { running: false, reason: 'done', pages: 3, added: 36 }), s);
-        check('Turn 3: remembers page 3', lastRun() && lastRun().lastPage === 3 && /pg=3$/.test(lastRun().lastUrl), lastRun());
+        check('Turn 3: done, 3 pages, +40 new (page 4 has 4 cards)', same(pick(s, ['running', 'reason', 'pages', 'added']), { running: false, reason: 'done', pages: 3, added: 40 }), s);
+        check('Turn 3: remembers page 4', lastRun() && lastRun().lastPage === 4 && /pg=4$/.test(lastRun().lastUrl), lastRun());
         const m = await AP().memory('t1');
-        check('Turn 3: memory() for this search', m && m.lastPage === 3, m);
+        check('Turn 3: memory() for this search', m && m.lastPage === 4, m);
         check('Turn 3: saves the number', (readLocal('ps:ui') || {}).turnPages === 3, readLocal('ps:ui'));
         const kept = JSON.parse(sessionStorage.getItem(SESSION + 'ps:run:1') || 'null');
         check('Turn 3: the run is kept for this tab (ps:run:<tabId>)', kept && kept.tracker === 't1' && kept.ended && kept.ended.reason === 'done', kept);
@@ -127,7 +127,7 @@
         await until(ended);
         check('Turn 10: stops on page 4', loads[loads.length - 1] === 'catalog.html?pg=4' && loads.length === 3, loads);
         const s = status();
-        check('Turn 10: no Next link, 4 pages', same(pick(s, ['reason', 'pages', 'added', 'page']), { reason: 'nonext', pages: 4, added: 40, page: 4 }), s);
+        check('Turn 10: no Next link, 3 pages turned', same(pick(s, ['reason', 'pages', 'added', 'page']), { reason: 'nonext', pages: 3, added: 40, page: 4 }), s);
       });
 
       await scenario('catalog: number is clamped', async () => {
@@ -136,18 +136,20 @@
         await AP().start('t1', 99, FAST);
         await until(ended);
         check('Turn 99 saves 50', (readLocal('ps:ui') || {}).turnPages === 50, readLocal('ps:ui'));
-        check('Turn 99 on the last page: no Next link', same(pick(status(), ['reason', 'pages']), { reason: 'nonext', pages: 1 }), status());
+        check('Turn 99 on the last page: no Next link', same(pick(status(), ['reason', 'pages']), { reason: 'nonext', pages: 0 }), status());
         AP().dismiss();
         check('dismiss() clears the note', status() === null, status());
+        await open('fixtures/catalog.html?pg=1');
+        loads.length = 0;
         await AP().start('t1', 0, FAST);
         await until(ended);
-        check('Turn 0 runs 1 page', (readLocal('ps:ui') || {}).turnPages === 1 && same(pick(status(), ['reason', 'pages']), { reason: 'done', pages: 1 }), [readLocal('ps:ui'), status()]);
+        check('Turn 0 turns 1 page', (readLocal('ps:ui') || {}).turnPages === 1 && same(loads, ['catalog.html?pg=2']) && same(pick(status(), ['reason', 'pages']), { reason: 'done', pages: 1 }), [readLocal('ps:ui'), loads, status()]);
       });
 
       await scenario('catalog: Continue (catch-up stops on page 1)', async () => {
         await setup();
         await open('fixtures/catalog.html?pg=1');
-        await AP().start('t1', 2, FAST);
+        await AP().start('t1', 1, FAST);
         await until(ended);
         check('Continue A: first run reached page 2', lastRun() && lastRun().lastPage === 2, lastRun());
         check('Continue A: dropped 5 page-2 items', dropItems(12, 5) === 5);
@@ -164,7 +166,7 @@
       await scenario('catalog: Continue (catch-up reads on)', async () => {
         await setup();
         await open('fixtures/catalog.html?pg=1');
-        await AP().start('t1', 2, FAST);
+        await AP().start('t1', 1, FAST);
         await until(ended);
         check('Continue B: dropped 5 page-1 items', dropItems(0, 5) === 5);
         loads.length = 0;
@@ -180,7 +182,7 @@
       await scenario('catalog: Continue from the address without a page number', async () => {
         await setup();
         await open('fixtures/catalog.html?pg=1');
-        await AP().start('t1', 2, FAST);
+        await AP().start('t1', 1, FAST);
         await until(ended);
         await open('fixtures/catalog.html');
         loads.length = 0;
@@ -237,13 +239,13 @@
         await AP().start('t1', 3, FAST);
         await until(ended);
         const cards = W().document.querySelectorAll('#grid > article.series-card').length;
-        check('Scroll Turn 3: 24 cards, done', cards === 24 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 3, added: 24 }), [cards, status()]);
+        check('Scroll Turn 3: 3 loads, 32 cards, done', cards === 32 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 3, added: 32 }), [cards, status()]);
         await setup();
         await open('fixtures/infinite.html?poll');
         await AP().start('t1', 10, FAST);
         await until(ended, 15000);
         const all = W().document.querySelectorAll('#grid > article.series-card').length;
-        check('Scroll Turn 10: ends when no more load', all === 40 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'end', pages: 5, added: 40 }), [all, status()]);
+        check('Scroll Turn 10: ends when no more load', all === 40 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'end', pages: 4, added: 40 }), [all, status()]);
       });
 
       await scenario('paging: early stops', async () => {
@@ -251,18 +253,18 @@
         await open('fixtures/paging.html?kind=empty&p=1');
         await AP().start('t1', 5, FAST);
         await until(ended);
-        check('Empty page 2: no cards', same(pick(status(), ['reason', 'pages', 'page']), { reason: 'nocards', pages: 1, page: 2 }), status());
+        check('Empty page 2: no cards', same(pick(status(), ['reason', 'pages', 'page']), { reason: 'nocards', pages: 0, page: 2 }), status());
         await setup();
         await open('fixtures/paging.html?kind=blocked&p=1');
         await AP().start('t1', 5, FAST);
         await until(ended);
-        check('Retry later page: blocked', same(pick(status(), ['reason', 'pages', 'page']), { reason: 'blocked', pages: 1, page: 2 }), [status(), W().location.search, PSF().app.pageStats]);
+        check('Retry later page: blocked', same(pick(status(), ['reason', 'pages', 'page']), { reason: 'blocked', pages: 0, page: 2 }), [status(), W().location.search, PSF().app.pageStats]);
         await setup();
         await open('fixtures/paging.html?kind=script');
         loads.length = 0;
         await AP().start('t1', 5, FAST);
         await until(ended);
-        check('Script Next button: 3 pages, then no Next', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 3, added: 36 }) && loads.length === 0, [status(), loads]);
+        check('Script Next button: 2 pages turned, then no Next', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 2, added: 36 }) && loads.length === 0, [status(), loads]);
       });
 
       // Next links that carry a cursor (?after=…) instead of a page number: each address counts as another
@@ -273,17 +275,17 @@
         await setup();
         await open('fixtures/paging.html?kind=cursor');
         loads.length = 0;
-        await AP().start('t1', 3, FAST);
+        await AP().start('t1', 2, FAST);
         await until(ended);
-        check('Cursor Turn 3: follows the Next links to pages 2 and 3', same(loads, [P2, P3]), loads);
-        check('Cursor Turn 3: done, 3 pages, +36 new', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 3, added: 36 }), status());
+        check('Cursor Turn 2: follows the Next links to pages 2 and 3', same(loads, [P2, P3]), loads);
+        check('Cursor Turn 2: done, 2 pages, +36 new', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 2, added: 36 }), status());
         const runs = (readLocal('ps:runs') || {}).t1 || {};
         const [key] = Object.keys(runs);
-        check('Cursor Turn 3: remembered under the search it started on',
+        check('Cursor Turn 2: remembered under the search it started on',
           Object.keys(runs).length === 1 && /\?kind=cursor$/.test(key) && /after=m3q9$/.test(runs[key].lastUrl) && runs[key].lastPage === 3, runs);
         await setup();
         await open('fixtures/paging.html?kind=cursor');
-        await AP().start('t1', 2, FAST);
+        await AP().start('t1', 1, FAST);
         await until(ended);
         await open('fixtures/paging.html?kind=cursor');
         loads.length = 0;
@@ -298,10 +300,10 @@
         await setup({ collecting: false });
         await open('fixtures/catalog.html?pg=1', false);
         loads.length = 0;
-        await AP().start('t1', 2, FAST);
+        await AP().start('t1', 1, FAST);
         check('Paused: start turns collecting on', readLocal('ps:recipes').t1.collecting === true, readLocal('ps:recipes').t1);
         await until(ended);
-        check('Paused: then turns pages', same(loads, ['catalog.html?pg=2']) && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 2, added: 24 }), [loads, status()]);
+        check('Paused: then turns pages', same(loads, ['catalog.html?pg=2']) && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 1, added: 24 }), [loads, status()]);
       });
 
       await scenario('no session storage or tab id', async () => {
@@ -349,10 +351,10 @@
           await AP().start('t1', 3, FAST);
           await until(() => calls > 0, 3000);
           if (how === 'stop') await AP().stop();
-          else await AP().start('t1', 1, FAST);
-          await until(ended, 3000);
+          else await AP().start('t1', 1, { pace: [9000, 9000], wait: 1500 });
+          if (how === 'stop') await until(ended, 3000);
           await sleep(1500);
-          const want = how === 'stop' ? { reason: 'stop' } : { reason: 'done', pages: 1 };
+          const want = how === 'stop' ? { reason: 'stop' } : { running: true, done: 0 };
           check(`${how === 'stop' ? 'Stop' : 'A new start'} during the save: no page turned`, loads.length === 0 && same(pick(status(), Object.keys(want)), want), [loads, status()]);
         }
       });
@@ -376,22 +378,22 @@
       await scenario('address changes within the page', async () => {
         await setup();
         await open('fixtures/infinite.html?poll&addr');
-        await AP().start('t1', 3, FAST);
+        await AP().start('t1', 2, FAST);
         await until(ended, 8000);
         const cards = W().document.querySelectorAll('#grid > article.series-card').length;
-        check('Scroll that updates ?page=: carries on', /page=3/.test(W().location.search) && cards === 24 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 3, added: 24 }), [W().location.search, cards, status()]);
+        check('Scroll that updates ?page=: carries on', /page=3/.test(W().location.search) && cards === 24 && same(pick(status(), ['reason', 'pages', 'added']), { reason: 'done', pages: 2, added: 24 }), [W().location.search, cards, status()]);
         await setup();
         await open('fixtures/paging.html?kind=script&push');
         loads.length = 0;
         await AP().start('t1', 5, FAST);
         await until(ended, 8000);
-        check('Next button that pushes ?p=: carries on', /p=3/.test(W().location.search) && loads.length === 0 && same(pick(status(), ['reason', 'pages', 'added', 'page']), { reason: 'nonext', pages: 3, added: 36, page: 3 }), [W().location.search, loads, status()]);
+        check('Next button that pushes ?p=: carries on', /p=3/.test(W().location.search) && loads.length === 0 && same(pick(status(), ['reason', 'pages', 'added', 'page']), { reason: 'nonext', pages: 2, added: 36, page: 3 }), [W().location.search, loads, status()]);
       });
 
       await scenario('infinite: Continue', async () => {
         await setup();
         await open('fixtures/infinite.html?poll');
-        await AP().start('t1', 2, FAST);
+        await AP().start('t1', 1, FAST);
         await until(ended);
         check('Continue scroll: first run reached load 2', lastRun() && lastRun().lastPage === 2, lastRun());
         await open('fixtures/infinite.html?poll');
@@ -456,21 +458,21 @@
           return true;
         });
         check('Status: ▶ <what it is doing> · 1 of 2 · +N new · <time so far>',
-          running && /^▶︎? (Collecting page 2|Opening page 2|Finishing in \d+ s) · 1 of 2 · \+\d+ new · \d+:\d\d/.test(liveText()), liveText());
+          running && /^▶︎? (Opening page 3|Collecting page 3|Finishing in \d+ s) · 1 of 2 · \+\d+ new · \d+:\d\d/.test(liveText()), liveText());
         check('Status: with Stop, the badge shows 1/2', seen && seen.stop && seen.pill === '1/2', seen);
-        const done = await until(() => /^Done · 2 pages · \+24 new/.test(liveText()));
-        check('Status: Done · 2 pages · +24 new', done, liveText());
+        const done = await until(() => /^Done · 2 pages · \+36 new/.test(liveText()));
+        check('Status: Done · 2 pages · +36 new', done, liveText());
         check('Popover: the number is saved', (readLocal('ps:ui') || {}).turnPages === 2, readLocal('ps:ui'));
         $p('[data-act=filters]').click();
         await until(() => !/Done/.test(liveText()), 2000);
         check('Status: the next click clears it', status() === null && /Collecting/.test(liveText()), [status(), liveText()]);
-        // Now on page 2, where the run stopped: the popover offers to continue.
+        // Now on page 3, where the run stopped: the popover offers to continue.
         turnBtn().click();
         await until(() => $p('.pop[data-pop=turn]:not([hidden]) [data-act=turncont]'), 3000);
         const c = $p('[data-act=turncont]');
         const s2 = $p('[data-act=turnstart]');
-        check('Popover: Continue from page 3 (primary), Start here instead',
-          c && c.textContent.trim() === 'Continue from page 3' && c.classList.contains('primary') && s2 && s2.textContent.trim() === 'Start here instead' && !s2.classList.contains('primary'),
+        check('Popover: Continue from page 4 (primary), Start here instead',
+          c && c.textContent.trim() === 'Continue from page 4' && c.classList.contains('primary') && s2 && s2.textContent.trim() === 'Start here instead' && !s2.classList.contains('primary'),
           $p('.pop[data-pop=turn]') && $p('.pop[data-pop=turn]').innerHTML);
         check('Popover: shows the last number', ($p('.pop[data-pop=turn] input[type=number]') || {}).value === '2', ($p('.pop[data-pop=turn] input[type=number]') || {}).value);
       });
@@ -627,7 +629,7 @@
         await open(URL);
         await AP().start('t1', 5, FAST);
         await until(ended);
-        check('No Next link: a button reading Onward is not found', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 1, added: 12 }), status());
+        check('No Next link: a button reading Onward is not found', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 0, added: 12 }), status());
         // What the panel's picknext saves.
         const btn = W().document.querySelector('#pager button');
         const next = { sel: PSF().sel.pageSelector(btn), text: PSF().values.labelOf(btn) };
@@ -636,7 +638,7 @@
         await open(URL);
         await AP().start('t1', 5, FAST);
         await until(ended, 8000);
-        check('With the pointed link: turns 3 pages, then the button is disabled', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 3, added: 36 }), status());
+        check('With the pointed link: turns 2 pages, then the button is disabled', same(pick(status(), ['reason', 'pages', 'added']), { reason: 'nonext', pages: 2, added: 36 }), status());
       });
 
       await scenario('panel: Point at the Next link', async () => {

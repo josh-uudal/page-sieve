@@ -65,10 +65,10 @@
     },
     turn: {
       title: 'Turn pages',
-      controls: input('Pages including this one', '5', 'number'),
+      controls: input('Pages to turn', '5', 'number'),
       render(n) {
         if (!Number.isInteger(+n) || n < 1 || n > 50) return 'Choose 1 to 50 pages.';
-        return pair('Starting page', 11) + pair('Last page if available', 10 + Number(n)) + '<p>Preview only. No pages will open.</p>';
+        return pair('Starting page', 11) + pair('Last page if available', 11 + Number(n)) + '<p>Preview only. No pages will open.</p>';
       },
     },
     calc: {
