@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
 ### Added
 - Choose fields from ten site presets, with examples from the page and a manual setup option.
 - Name a preset tracker, preview its fields on the page and open the full editor with those selections.
@@ -151,7 +153,8 @@
 - Details read from the data the page already loaded, and infinite-scroll pages followed as they load.
 - CSV and JSON export.
 
-[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/josh-uudal/page-sieve/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/josh-uudal/page-sieve/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/josh-uudal/page-sieve/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/josh-uudal/page-sieve/compare/v0.4.0...v0.4.1
