@@ -6,6 +6,10 @@
 - Dark Plum is easier on the eyes: a lighter background, softer text and coral, and tags that stand out more.
 - Mono is softer in light and dark: off-white and dark gray instead of pure black and white.
 
+### Fixed
+- Picking a status icon that most items share, like AO3's "Complete", no longer leaves the other items blank. Pick it
+  again in trackers where it did.
+
 ## [0.4.1] - 2026-12-28
 
 ### Fixed

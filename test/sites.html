@@ -208,6 +208,9 @@
         // Clicking the icon's link (the square's help link) instead of the icon itself
         const viaLink = track(works[0], [['Title', works[0].querySelector('h4.heading a')], ['Warnings', works[0].querySelectorAll('ul.required-tags a')[1]]]);
         test('picking the link around an icon reads the same values', () => eq(viaLink.raw('Warnings'), t.raw('Warnings')));
+        // Most works here are complete: picking one of them must still read the unfinished ones.
+        const viaDone = track(works[0], [['Title', works[0].querySelector('h4.heading a')], ['Complete', works[0].querySelector('span.iswip')]]);
+        test('completion icon picked on a finished work: unfinished ones are read too', () => eq(viaDone.raw('Complete'), t.raw('Complete')));
         test('next page: the rel=next link', () => eq(nextOf(), { how: 'go', url: location.origin + '/works?page=2' }));
         const pager = $('ol.pagination');
         pager.querySelector('li.next').innerHTML = '<span class="disabled">Next →</span>';

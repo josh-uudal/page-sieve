@@ -231,6 +231,26 @@
     }
   }
 
+  // Same part in another state: every class of `el` that `r` lacks has a sibling there (complete-yes / complete-no).
+  function sameKind(el, r) {
+    const have = stableClasses(r);
+    const stem = c => (/[-_]/.test(c) ? c.split(/[-_]/)[0] : null);
+    const mine = stableClasses(el);
+    return mine.every(c => have.includes(c) || (stem(c) && have.some(k => !mine.includes(k) && stem(k) === stem(c))));
+  }
+
+  // A selector that fits most cards can hold a class that is only this card's state, leaving the others blank.
+  // Take one of the looser ones when it reads more cards, finds a single element in each, and it is the same part.
+  function widen(sel, looser, card, el, cards) {
+    const hits = cards.filter(k => resolve(k, sel)).length;
+    if (hits === cards.length) return sel;
+    return looser.find(s => {
+      if (resolve(card, s) !== el) return false;
+      const found = cards.map(k => k.querySelectorAll(s));
+      return found.filter(f => f.length).length > hits && found.every(f => f.length < 2 && (!f.length || sameKind(el, f[0])));
+    }) || sel;
+  }
+
   function fieldSelector(card, el, cards) {
     if (card === el) return ':scope';
     const cands = [];
@@ -274,7 +294,7 @@
         if (want && shape(r, true) === wantStrict) same++;
       }
       const cov = hits / total;
-      if (i < named && cov >= 0.6 && (!want || alike === hits)) return c;
+      if (i < named && cov >= 0.6 && (!want || alike === hits)) return widen(c, cands.slice(i + 1, named), card, el, cards);
       const score = (want ? ((2 * alike - hits) / total) * 10 + (same / total) * 2 : cov * 10) + cov;
       if (!best || score > best.score + 1e-9) best = { c, score };
     }
