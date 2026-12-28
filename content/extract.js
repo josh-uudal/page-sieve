@@ -218,7 +218,8 @@
     if (/^\s*(tags?|genres?|keywords?|tropes?|themes?|categories)\s*:/i.test(textOf(el))) return el;
     for (const candidate of [el, el.parentElement]) {
       if (!candidate || candidate === card || !card.contains(candidate)) break;
-      if (candidate.closest('nav,.required-tags') || /author|stats|metadata|pagination|breadcrumb/i.test(candidate.className)) continue;
+      // A title line ("Title by author") can look like chips when an author appears on several cards.
+      if (candidate.closest('nav,.required-tags,h1,h2,h3,h4') || /author|stats|metadata|pagination|breadcrumb/i.test(candidate.className)) continue;
       const first = candidate.firstElementChild;
       if (!first || candidate.children.length < 2 || !first.matches('a,span,li') ||
           !Array.from(candidate.children).every(c => c.tagName === first.tagName && !c.querySelector('img,time'))) continue;
@@ -336,7 +337,7 @@
     ['episode', 'Episodes'], ['status', 'Status'], ['genre', 'Genres'], ['tag', 'Tags'], ['author', 'Author'],
     ['artist', 'Artist'], ['update', 'Updated'], ['date', 'Date'], ['view', 'Views'], ['follow', 'Follows'],
     ['bookmark', 'Bookmarks'], ['rank', 'Rank'], ['type', 'Type'], ['year', 'Year'], ['volume', 'Volumes'],
-    ['like', 'Likes'], ['comment', 'Comments'], ['word', 'Words'], ['review', 'Reviews'], ['reader', 'Readers'],
+    ['like', 'Likes'], ['comment', 'Comments'], ['word', 'Words'], ['kudos', 'Kudos'], ['review', 'Reviews'], ['reader', 'Readers'],
   ];
 
   // Prefer an explicit field label. Use card context only for ambiguous amounts.
