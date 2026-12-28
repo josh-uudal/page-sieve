@@ -58,3 +58,5 @@ No build step: load this folder as an unpacked extension. For the tests, run `py
 Changes are in the [changelog](CHANGELOG.md). Theme colors are adapted from [Flexoki](https://stephango.com/flexoki),
 [Everforest](https://github.com/sainnhe/everforest) and [Nord](https://www.nordtheme.com) (MIT). Fonts are Literata and
 Instrument Sans (OFL).
+
+Page Sieve is free. If it's useful to you, you can [buy me a coffee](https://buymeacoffee.com/jdotdev).
