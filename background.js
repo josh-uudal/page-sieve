@@ -18,6 +18,7 @@ const FILES = [
   'content/layout.js',
   'content/symbols.js',
   'content/list.js',
+  'content/presets.js',
   'content/panel.js',
   'content/autopage.js',
   'content/main.js',

@@ -30,6 +30,18 @@
   };
   const examples = {
     start: picking, pick: picking,
+    preset: {
+      title: 'Choose fields for a sample tracker',
+      controls: ['Title', 'Rating', 'Readers', 'Status', 'Updated'].map((name, i) =>
+        `<label class="ref-choice"><input type="checkbox" ${i < 3 ? 'checked' : ''} ${i ? '' : 'disabled'}>${name}</label>`).join(''),
+      render(title, rating, readers, status, updated) {
+        return books.slice(0, 3).map(b => {
+          const details = [readers && b.Readers.toLocaleString('en-US') + ' readers', status && b.Status, updated && b.Updated];
+          return `<div class="ref-book"><div><b>${esc(b.Title)}</b><small>${esc(details.filter(Boolean).join(' · '))}</small></div>
+            ${rating ? '<b>★ ' + b.Rating + '</b>' : ''}</div>`;
+        }).join('');
+      },
+    },
     list: {
       title: 'Search the list',
       controls: input('Search all columns', 'tower', 'search') + select('Sort by', ['Unsorted', 'Rating', 'Readers']),
@@ -125,7 +137,7 @@
 
   let current;
   function preview() {
-    const values = [...controls.querySelectorAll('select, input')].map(el => el.value);
+    const values = [...controls.querySelectorAll('select, input')].map(el => el.type === 'checkbox' ? el.checked : el.value);
     const pressed = controls.querySelector('[aria-pressed=true]');
     if (pressed) values.unshift([...pressed.parentElement.children].indexOf(pressed));
     result.innerHTML = examples[current].render(...values);

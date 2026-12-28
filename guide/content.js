@@ -12,12 +12,29 @@
       filter, across every page you visit. Close Reference to practice with the sample catalog. Your own trackers stay separate.</p>
       <ol>
         <li>Open a catalog, search or browse page and click the toolbar icon, then <b>New tracker</b>.</li>
+        <li>If a preset appears, select <b>Choose fields</b>. Check the examples, select the details you want and
+          click <b>Start tracking</b>. The title links to the item. Missing details like a book’s series stay blank.</li>
+      </ol>
+      <h3>Pick fields yourself</h3>
+      <p>If there’s no preset, the picker starts automatically. You can also choose <b>Pick fields on the page</b> under Custom setup.</p>
+      <ol>
         <li><b>Pick the card:</b> hover over any item. The highlight snaps to the whole card and the similar cards get a
           dashed outline. Click.</li>
         <li><b>Pick fields:</b> click the title first, then rating, chapters, status, cover… in any outlined card.
           Click <b>Done picking</b>, then <b>Save</b>.</li>
         <li>Keep browsing. Every matching page adds its items, with no duplicates (items are matched by their link).</li>
       </ol>`],
+
+    ['preset', 'Using presets', `
+      <p class="lead">A preset finds the items and suggests fields for the page you’re on.</p>
+      <ol>
+        <li>Open a results page, such as a Goodreads book search. Choose <b>New tracker</b>, then <b>Choose fields</b>.</li>
+        <li>Name the tracker. Checked fields are outlined on the page. Hover or focus a field to see just its source. The title stays checked so each row can open its item.</li>
+        <li>Use <b>Reset to defaults</b> to undo your choices, or <b>Start tracking</b> to save. Collect more items by visiting other matching pages.</li>
+      </ol>
+      <p>Only fields found on the current page appear. If some books have no series, they stay in the list with that field blank.</p>
+      <p>Choose <b>Customize fields and pages</b> to keep your selections while adding fields, renaming columns or changing which pages to collect. If no preset fits, the picker starts automatically.</p>
+      <p>Try adding Status to the sample list. This preview won’t change your tracker.</p>`],
 
     ['pick', 'Picking', `
       ${table([

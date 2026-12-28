@@ -316,7 +316,7 @@
       const text = plain.filter(f => f.attr !== 'src' && kinds[f.name] !== 'tags');
       const tagFields = plain.filter(f => kinds[f.name] === 'tags');
       const title = text.find(f => f.key) || text.find(f => f.formula == null && /^(title|name)$/i.test(f.name)) || text.find(f => f.formula == null);
-      const rating = text.find(f => f !== title && /^rating$/i.test(f.name));
+      const rating = text.find(f => f !== title && /^(average )?rating$/i.test(f.name));
       const rest = text.filter(f => f !== title && f !== rating);
       const images = cols.filter(f => f.attr === 'src');
       return (vals, remove, expanded) => {
@@ -329,7 +329,7 @@
           const text = String(v);
           let label = text;
           if (name === 'updated') label = text.replace(/^updated\s+/i, '');
-          else if (name !== 'status' && !text.toLowerCase().includes(name) &&
+          else if (!['status', 'author', 'rating count', 'review count', 'edition count'].includes(name) && !text.toLowerCase().includes(name) &&
             !(name === 'chapters' && /^ch\.?\s*\d/i.test(text))) label = f.name + ' ' + text;
           if (f.formula != null) return `<span>${formulaButton(f, label)}</span>`;
           return `<span title="${esc(f.name)}">${esc(label)}</span>`;

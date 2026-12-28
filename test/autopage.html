@@ -808,6 +808,47 @@
         PSF().picker.stop();
       });
 
+      await scenario('preset: review, reset, save and manual fallback', async () => {
+        await setup();
+        await open('fixtures/sites/ao3.html', false);
+        W().psToggle();
+        await until(() => $p('.panel'), 2000);
+        const ps = PSF();
+        const detect = ps.presets.detect;
+        ps.presets.detect = () => detect('archiveofourown.org');
+        ps.panel.newTracker();
+        check('Preset waits for a choice without intercepting the page', !ps.picker.active() && !!$p('[data-act=choosepreset]'));
+        $p('[data-act=manual]').click();
+        check('Custom setup starts picking', ps.picker.mode() === 'card');
+        $p('[data-act=wcancel]').click();
+        ps.panel.newTracker();
+        $p('[data-act=choosepreset]').click();
+        const selected = () => shadow().querySelectorAll('[data-role=preset]:checked').length;
+        const n = selected();
+        const name = $p('#preset-name');
+        name.value = 'My reading list';
+        name.dispatchEvent(new (W().Event)('input', { bubbles: true }));
+        const overlay = W().document.querySelector('ps-overlay').shadowRoot;
+        const visible = kind => Array.from(overlay.querySelectorAll('.' + kind)).some(el => el.style.display !== 'none');
+        check('Selected fields are marked without activating the picker', await until(() => visible('field'), 1200) && !ps.picker.active());
+        $p('[data-role=preset]:enabled').focus();
+        check('Focus highlights one field', await until(() => visible('target'), 1200));
+        $p('[data-act=presetback]').click();
+        check('Back clears outlines', await until(() => !visible('target') && !visible('card'), 1200));
+        $p('[data-act=choosepreset]').click();
+        check('Title is required', $p('[data-role=preset]').disabled && n === 6, n);
+        $p('[data-role=preset]:not(:checked)').click();
+        check('An optional field can be added', selected() === n + 1);
+        $p('[data-act=resetpreset]').click();
+        check('Reset restores defaults', selected() === n);
+        check('Back and reset preserve the name', $p('#preset-name').value === 'My reading list');
+        $p('[data-act=customize]').click();
+        check('Full editor retains fields and name', shadow().querySelectorAll('[data-role=fname]').length === n &&
+          $p('[data-role=wname]').value === 'My reading list');
+        $p('[data-act=wsave]').click();
+        check('Preset saves a tracker with squares', await until(() => $p('.sqs'), 3000));
+      });
+
       await scenario('picker: AO3 squares', async () => {
         await setup();
         await open('fixtures/sites/ao3.html', false);

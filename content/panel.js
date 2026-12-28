@@ -283,6 +283,22 @@
     #calc-feedback div + div { border-top:1px solid var(--line); }
     #calc-feedback strong { color:var(--acc); }
     #calc-feedback.bad { color:var(--rose); }
+    .preset h2 { font: 600 16px/1.4 var(--display); margin: 0; }
+    .preset .hint { margin: 6px 0 12px; }
+    .preset .link { margin-left: auto; }
+    .preset-example { padding: 12px; background: var(--soft); border-radius: 10px; margin-bottom: 14px; overflow-wrap: anywhere; }
+    .preset-example strong { font: 600 14px/1.4 var(--display); }
+    .preset-example div { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .preset-example div, .preset label span { color: var(--mut); font-size: 12.5px; }
+    .preset .morefields { margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .preset h3 { font-size: 13px; color: var(--mut); }
+    .preset label:not(.lb) { display: flex; gap: 8px; align-items: center; min-height: 35px; font-weight: 550; cursor: pointer; }
+    .preset label:not(.lb):hover { background: var(--soft); }
+    .preset input[type=checkbox] { margin: 0; width: 17px; height: 17px; flex: none; accent-color: var(--fill); }
+    .preset label span { margin-left: auto; max-width: 45%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; }
+    .preset .name { margin: 0 0 14px; }
+    .preset-actions { align-items: center; flex-wrap: wrap; }
+    .preset-actions span { color: var(--mut); margin-right: auto; font-size: 12px; }
     .wiz { flex: 1; overflow: auto; padding: 0 16px 8px; }
     .step { position: relative; padding: 14px 0 18px 34px; }
     .step + .step { border-top: 1px solid var(--line); }
@@ -907,8 +923,7 @@
         header('<span class="ttl">Page Sieve</span>') +
         `<div class="empty">
           <h2>No tracker for this site yet</h2>
-          <p>Click any item card on this page, then the parts of it you want to follow: title, rating, chapters,
-          status. Every page you open on this site after that adds its items to a list here.</p>
+          <p>Choose a preset when available or pick fields on the page. Each matching page you visit adds items to your list.</p>
           <div class="row2"><button class="btn primary" data-act="new">New tracker</button>
           <button class="link" data-act="guide">Read the guide</button></div>
         </div>`;
@@ -1238,7 +1253,56 @@
 
   // ---------- wizard ----------
 
-  function startWizard(recipe, quick = null) {
+  function renderPreset(w) {
+    const p = w.preset;
+    const head = header(`<span class="ttl">${w.choosing ? esc(p.title) : 'New tracker'}</span>`);
+    const basics = p.options.filter(o => o.selected);
+    if (!w.choosing) {
+      panel.innerHTML = head + `<div class="wiz preset">
+        <p class="ok">${icon('check')} ${p.cards.length} ${esc(p.items)} found on ${esc(p.name)}</p>
+        <h2>Use the ${esc(p.name)} preset</h2>
+        <p class="hint">Start with ${esc(basics.map(o => o.field.name.toLowerCase()).join(', '))}. You can change the selection before saving.</p>
+        <div class="preset-example"><strong>${esc(basics[0].sample)}</strong>
+          <div>${esc(basics.slice(1).map(o => {
+            if (/^(average )?rating$/i.test(o.field.name) && !o.field.symbol) return '★ ' + o.sample;
+            return /^[\d,.]+$/.test(o.sample) ? o.field.name + ' ' + o.sample : o.sample;
+          }).join(' · '))}</div></div>
+        <button class="btn primary" data-act="choosepreset">Choose fields →</button>
+        <h2 class="morefields">Custom setup</h2>
+        <p class="hint">Click an item on the page, then pick the parts you want to track.</p>
+        <button class="btn" data-act="manual">Pick fields on the page</button>
+        </div><div class="actions"><button class="btn" data-act="wcancel">Cancel</button></div>`;
+      return;
+    }
+    const rows = selected => p.options.map(({ field, sample, selected: basic }, i) => basic !== selected ? '' :
+      `<label><input type="checkbox" data-role="preset" data-field="${esc(field.name)}" data-i="${i}" ${w.fields.includes(field) ? 'checked' : ''} ${field.key ? 'disabled' : ''}>
+        ${esc(field.name)}<span title="${esc(sample)}">${field.key ? 'Required' : esc(sample)}</span></label>`).join('');
+    panel.innerHTML = head + `<div class="wiz preset">
+      <label class="lb" for="preset-name">Tracker name</label>
+      <input class="name" id="preset-name" data-role="wname" value="${esc(w.name)}" placeholder="${esc(p.title)}">
+      <div class="row2"><h2>Fields to track</h2><button class="link" data-act="resetpreset">Reset to defaults</button></div>
+      <p class="hint">Checked fields are outlined on the page. Hover or focus a field to see where it comes from.</p>
+      ${rows(true)}
+      ${basics.length < p.options.length ? '<h3 class="morefields">More fields</h3>' + rows(false) : ''}
+      <button class="link morefields" data-act="customize">Customize fields and pages</button>
+      </div><div class="actions preset-actions"><span role="status">${w.fields.length} of ${p.options.length} selected</span>
+        <button class="btn" data-act="presetback">Back</button>
+        <button class="btn primary" data-act="wsave">Start tracking</button></div>`;
+  }
+
+  function choosePreset(reset = false) {
+    const w = S.wiz;
+    if (!w.card) w.name = w.preset.title;
+    w.choosing = true;
+    if (reset || !w.fields.length) w.fields = w.preset.options.filter(o => o.selected).map(o => o.field);
+    w.cards = w.preset.cards;
+    w.card = w.preset.card;
+    renderPreset(w);
+    showWizMarks();
+    panel.querySelector(reset ? '[data-act=resetpreset]' : '#preset-name')?.focus();
+  }
+
+  function startWizard(recipe, quick = null, manual = false) {
     stopForEdit();
     const cards = recipe ? PS.sel.findCards(recipe.card) : [];
     S.wiz = recipe
@@ -1275,6 +1339,7 @@
       S.wiz.inputs = recipe.fields.filter(f => !isTitle(f) && ['number', 'date'].includes(d.kinds[f.name])).map(f => f.name);
       S.wiz.fields.push({ name: '', formula: '' });
     }
+    if (!recipe && !manual) S.wiz.preset = PS.presets?.detect();
     if (!quick) S.wiz.blocks = squareBlocks(cards);
     S.view = 'wizard';
     S.pop = null;
@@ -1285,6 +1350,7 @@
     }
     PS.pageFilter.clear(); // every card visible while picking
     render();
+    if (S.wiz.preset) return panel.querySelector('[data-act=choosepreset]').focus();
     if (quick) return panel.querySelector('#calc-name').focus();
     showWizMarks();
     if (!recipe) pickCard();
@@ -1311,14 +1377,14 @@
     return blocks;
   }
 
-  function showWizMarks() {
+  function showWizMarks(preview = null) {
     const w = S.wiz;
     if (!w) return PS.picker.clearMatches();
     const marks = w.cards.map(el => ({ el, kind: 'card' }));
-    for (const f of picked(w)) {
+    for (const f of preview ? [preview] : picked(w)) {
       for (const c of w.cards) {
         const el = PS.sel.resolve(c, f.sel);
-        if (el) marks.push({ el, kind: 'field' });
+        if (el) marks.push({ el: w.preset ? el.closest('.a-price') || el : el, kind: preview ? 'target' : 'field' });
       }
     }
     PS.picker.showMatches(marks);
@@ -1737,6 +1803,7 @@
   function renderWizard() {
     const w = S.wiz;
     if (!w) return;
+    if (w.preset) return renderPreset(w);
     if (w.quick) return renderCalculation(w);
     const n = w.cards.length;
     const cardDone = !!w.card && n > 0;
@@ -1852,7 +1919,7 @@
       id: w.id || 'r' + Date.now().toString(36),
       host: location.host,
       pathPattern: w.pattern.trim() || '/**',
-      name: w.name.trim() || defaultName(),
+      name: w.name.trim() || w.preset?.title || defaultName(),
       card: w.card,
       fields: withKey(w.fields).map(f =>
         PS.extract.isCalc(f)
@@ -2098,6 +2165,24 @@
         saveFilters();
         render();
         return panel.querySelector('input[data-role=filter]')?.focus();
+      case 'choosepreset':
+        return choosePreset();
+      case 'resetpreset':
+        return choosePreset(true);
+      case 'customize':
+        S.wiz.preset = null;
+        S.wiz.blocks = squareBlocks(S.wiz.cards);
+        withKey(S.wiz.fields);
+        renderWizard();
+        showWizMarks();
+        return panel.querySelector('[data-role=fname]')?.focus();
+      case 'presetback':
+        PS.picker.clearMatches();
+        S.wiz.choosing = false;
+        renderPreset(S.wiz);
+        return panel.querySelector('[data-act=choosepreset]').focus();
+      case 'manual':
+        return startWizard(null, null, true);
       case 'new':
         return startWizard(null);
       case 'inspect': {
@@ -2236,6 +2321,14 @@
     const role = e.target.dataset.role;
     const i = +e.target.dataset.i;
     const value = e.target.value;
+    if (role === 'preset') {
+      const w = S.wiz;
+      const checked = new Set(Array.from(panel.querySelectorAll('[data-role=preset]:checked'), el => +el.dataset.i));
+      w.fields = w.preset.options.filter((o, index) => o.field.key || checked.has(index)).map(o => o.field);
+      showWizMarks();
+      panel.querySelector('.preset-actions span').textContent = w.fields.length + ' of ' + w.preset.options.length + ' selected';
+      return;
+    }
     if (role === 'sort') {
       const kind = derived(current()).kinds[value];
       S.sort = { col: value || null, dir: !value ? 0 : kind === 'text' || kind === 'tags' ? 1 : -1 };
@@ -2488,6 +2581,17 @@
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onChange);
+    // Preview one field without changing the selection. Restore all checks on leaving its row.
+    function previewField(e) {
+      const w = S.wiz;
+      if (!w?.preset || !w.choosing) return;
+      const row = e.target.closest?.('.preset label:not(.lb)');
+      if (!row || (e.relatedTarget instanceof Node && row.contains(e.relatedTarget))) return;
+      const leaving = e.type === 'mouseout' || e.type === 'focusout';
+      const input = row.querySelector('[data-role=preset]');
+      if (input) showWizMarks(leaving ? null : w.preset.options[input.dataset.i].field);
+    }
+    for (const type of ['mouseover', 'mouseout', 'focusin', 'focusout']) root.addEventListener(type, previewField);
     root.addEventListener('pointerdown', onDragStart);
     root.addEventListener('pointerdown', onGripDown);
     root.addEventListener('pointerdown', onColGripDown);

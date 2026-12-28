@@ -28,8 +28,14 @@ collects them from every page you visit into one list.
 ## Use
 
 1. On a catalog page, click the icon (or press **Alt+Shift+T**), then **New tracker**.
-2. Click a card, then click its title and any other details you want.
-3. Save, then keep browsing. The list fills itself.
+2. If a preset appears, select **Choose fields**, review the examples and click **Start tracking**.
+   Name your tracker before saving. Hover or focus a field to see its source. **Customize fields and pages** keeps your selection in the full editor.
+   To start from scratch, choose **Pick fields on the page**. Click a card, then its title and any other details you want, and save.
+3. Keep browsing. Matching pages add items to the list.
+
+Presets appear on supported layouts such as Goodreads book searches, AO3 works, Royal Road fiction lists,
+Novel Updates and Scribble Hub rankings, Wattpad story lists, FanFiction.net archives, MyAnimeList Top Anime,
+Amazon.com product searches and Steam store searches. Other layouts open the manual picker.
 
 <a href="docs/images/pick-card.png"><img src="docs/images/pick-card.png" alt="Picking a novel card on the page and choosing the fields to track" width="560"></a>
 

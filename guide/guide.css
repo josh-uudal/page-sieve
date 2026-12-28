@@ -124,6 +124,8 @@ details { overflow-wrap: anywhere; }
 #exampleTitle { margin: 4px 0 16px; font-size: 18px; }
 #exampleControls { display: grid; gap: 10px; }
 #exampleControls p { margin: 0; }
+#exampleControls .ref-choice { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 26px; }
+#exampleControls .ref-choice input { width: 17px; height: 17px; padding: 0; margin: 0; accent-color: var(--acc); }
 #example label { display: grid; gap: 4px; font-weight: 600; font-size: 12px; min-width: 0; }
 #reference :is(input,select) { min-width: 0; width: 100%; background: var(--bg); border: 1px solid var(--control);
   border-radius: 8px; padding: 7px; color: var(--fg); font: 450 13px var(--ui); }

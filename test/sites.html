@@ -19,6 +19,7 @@
   <script src="../content/filters.js"></script>
   <script src="../content/paging.js"></script>
   <script src="../content/symbols.js"></script>
+  <script src="../content/presets.js"></script>
 </head>
 <body>
   <h1>Page Sieve site tests</h1>
@@ -392,10 +393,54 @@
         group = name;
         try {
           await load(file);
+          const host = { 'ao3.html': 'archiveofourown.org', 'royalroad.html': 'royalroad.com',
+            'novelupdates.html': 'novelupdates.com', 'scribblehub.html': 'scribblehub.com' }[file];
+          if (host) {
+            const preset = PS.presets.detect(host);
+            test('preset offers every default', () => eq(preset.options.filter(o => o.selected).map(o => o.field.name), preset.defaults));
+            test('preset titles have distinct item links', () => {
+              const fields = preset.options.map(o => o.field);
+              const rows = preset.cards.map(c => PS.extract.item(c, { card: preset.card, fields }));
+              return rows.every(r => r.url && r.values.Title.text) && new Set(rows.map(r => r.url)).size === rows.length;
+            });
+          }
           run();
         } catch (e) {
           results.push([name, 'loads and runs', false, e.message]);
         }
+      }
+      group = 'Goodreads preset';
+      document.getElementById('sandbox').innerHTML = Array.from({ length: 20 }, (_, i) =>
+        `<div class="Book">
+          ${i < 13 ? '<span class="Text__title4"><a>Series</a></span>' : ''}
+          <span class="Text__title3"><a href="/book/show/${i}">Book ${i}</a></span>
+          <span class="ContributorLink__name">Writer</span><span class="BookStats"><strong>4.1</strong></span>
+          <span class="BookStats__counts"><span class="Text">7 ratings</span>${i ? '<span class="Text">3 reviews</span>' : ''}</span>
+        </div>`).join('');
+      test('unrelated domains never trigger a preset', () => !PS.presets.detect('notgoodreads.com'));
+      const gr = PS.presets.detect('www.goodreads.com');
+      test('only available fields are offered', () => eq(gr?.options.map(o => o.field.name),
+        ['Title', 'Author', 'Average rating', 'Rating count', 'Review count', 'Series']));
+      test('all 20 titles and links match, including 7 standalone books', () => gr.cards.length === 20 && gr.cards.every((card, i) => {
+        const row = PS.extract.item(card, { card: gr.card, fields: gr.options.map(o => o.field) });
+        return row.url.endsWith('/book/show/' + i) && row.values.Title.text === 'Book ' + i &&
+          !!row.values.Series === (i < 13) && !!row.values['Review count'] === (i > 0);
+      }));
+      group = 'Other site presets';
+      const examples = [
+        ['amazon.com', '<div data-component-type="s-search-result"><a href="/dp/A"><h2>Item</h2></a><span class="a-price"><span class="a-offscreen">PHP 1,920.30</span>1920</span></div>', 'Price', 'PHP 1,920.30'],
+        ['store.steampowered.com', '<a href="/app/1" class="search_result_row"><span class="title">Item</span><span class="discount_final_price">Free</span></a>', 'Price', 'Free'],
+        ['myanimelist.net', '<table><tr class="ranking-list"><td><h3 class="anime_ranking_h3"><a href="/anime/1">Item</a></h3><div class="information">TV (28 eps) 1,562 members</div></td></tr></table>', 'Members', '1,562'],
+        ['fanfiction.net', '<div class="z-list"><a class="stitle" href="/s/1">Item</a><div class="z-padtop2">Chapters: 32 - Words: 25,183</div></div>', 'Words', '25,183'],
+        ['wattpad.com', '<ul><li><a href="/story/1"><img alt=""></a><a href="/story/1">Item</a><a href="/user/a">Writer</a><ul><li><span class="sr-only">Reads 1,234</span></li></ul></li></ul>', 'Reads', '1,234'],
+      ];
+      for (const [host, html, field, value] of examples) {
+        document.getElementById('sandbox').innerHTML = html;
+        test(host + ' finds title, link and ' + field, () => {
+          const preset = PS.presets.detect(host);
+          const row = PS.extract.item(preset.cards[0], { card: preset.card, fields: preset.options.map(o => o.field) });
+          return eq([!!row.url, row.values.Title.text, preset.options.find(o => o.field.name === field).sample], [true, 'Item', value]);
+        });
       }
       const out = document.getElementById('out');
       let fails = 0;
