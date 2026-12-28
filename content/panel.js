@@ -286,6 +286,8 @@
     .preset h2 { font: 600 16px/1.4 var(--display); margin: 0; }
     .preset .hint { margin: 6px 0 12px; }
     .preset .link { margin-left: auto; }
+    .hint.dup { margin: 10px 0 14px; padding: 10px 12px; border: 1px solid var(--acc); border-radius: 10px; color: var(--fg); }
+    .hint.dup .link { margin-left: 0; }
     .preset-example { padding: 12px; background: var(--soft); border-radius: 10px; margin-bottom: 14px; overflow-wrap: anywhere; }
     .preset-example strong { font: 600 14px/1.4 var(--display); }
     .preset-example div { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1261,6 +1263,7 @@
     if (!w.choosing) {
       panel.innerHTML = head + `<div class="wiz preset">
         <p class="ok">${icon('check')} ${p.cards.length} ${esc(p.items)} found on ${esc(p.name)}</p>
+        ${duplicateNote(w, p.cards)}
         <h2>Use the ${esc(p.name)} preset</h2>
         <p class="hint">Start with ${esc(basics.map(o => o.field.name.toLowerCase()).join(', '))}. You can change the selection before saving.</p>
         <div class="preset-example"><strong>${esc(basics[0].sample)}</strong>
@@ -1289,6 +1292,15 @@
       </div><div class="actions preset-actions"><span role="status">${esc(presetStatus(w))}</span>
         ${w.id ? '<button class="btn" data-act="wcancel">Cancel</button>' : '<button class="btn" data-act="presetback">Back</button>'}
         <button class="btn primary" data-act="wsave">${w.id ? 'Save' : 'Start tracking'}</button></div>`;
+  }
+
+  // Every tracker that matches a page collects there, so two for the same cards fill two identical lists.
+  function duplicateNote(w, cards) {
+    if (w.id || PS.practice) return ''; // the guide's exercises make a second tracker on purpose
+    const on = new Set(cards);
+    const old = recipes().find(r => PS.app.matches(r) && PS.sel.findCards(r.card).some(c => on.has(c)));
+    return old ? `<p class="hint dup" role="status">“${esc(old.name)}” already tracks these items. A second tracker makes a second list.
+      <button class="link" data-act="editdup" data-id="${esc(old.id)}">Edit it instead</button></p>` : '';
   }
 
   // Unchecking a field can break a calculated field that uses it, so that is said here.
@@ -1885,6 +1897,7 @@
           <p class="hint">Hover anything in the list — the highlight snaps to the whole card and outlines the similar
           ones. Click to choose. <code>↑</code> <code>↓</code> make the box bigger or smaller.</p>
           <div class="row2">${cardRow}</div>
+          ${w.picking === 'card' ? '' : duplicateNote(w, w.cards)}
         </section>
         <section class="step ${cardDone ? '' : 'off'} ${step > 2 ? 'done' : step === 2 ? 'cur' : ''}">
           ${num(2)}<h3>Pick the fields to track</h3>
@@ -2225,6 +2238,11 @@
         return startWizard(null, null, true);
       case 'new':
         return startWizard(null);
+      case 'editdup':
+        PS.picker.stop();
+        endWizard();
+        await switchTracker(t.dataset.id);
+        return startWizard(current());
       case 'inspect': {
         if (inspection?.name === t.dataset.col) return showFormula(null);
         const field = r.fields.find(f => PS.extract.isCalc(f) && f.name === t.dataset.col);

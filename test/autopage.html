@@ -867,6 +867,13 @@
         await until(() => mine().fields.length === order.length + 1, 3000);
         check('Saving keeps the order, name and formula, and adds the new field', same(mine().fields.map(f => f.name), [...order, added]) &&
           mine().fields.find(f => f.name === 'Kudos').formula === '2 * 2' && mine().id === saved.id && mine().fields.filter(f => f.key).length === 1, mine().fields);
+        ps.panel.newTracker();
+        const dup = () => $p('.dup')?.textContent.replace(/\s+/g, ' ').trim() || '';
+        check('A second preset tracker for the same items gets a warning', dup().includes(`“${saved.name}”`), dup());
+        $p('[data-act=editdup]').click();
+        await until(() => ticked().length, 2000);
+        check('Edit it instead opens the existing tracker', $p('#preset-name')?.value === saved.name && !$p('.dup'));
+        $p('[data-act=wcancel]').click();
         ps.panel.editTracker();
         $p('[data-act=customize]').click();
         check('The full editor is still one click away', shadow().querySelectorAll('[data-role=fname]').length === order.length + 1);
@@ -919,6 +926,7 @@
         check('Focused link outlines its whole card', /12 similar/.test(label()), label());
         key('Enter');
         check('Enter picks the card', PSF().picker.mode() === 'field', PSF().picker.mode());
+        check('Picking the cards of another tracker by hand gets a warning', /“Fixtures”/.test($p('.dup')?.textContent));
         key('Enter', { repeat: true });
         check('Holding Enter does not pick a field', names().length === 0, names());
         key('Enter');

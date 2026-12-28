@@ -210,7 +210,8 @@
         [c('/search/**'), '/search and everything below it (/search/page/2, …). Query strings like ?page=3 are ignored.'],
         [c('/list/*/top'), '* = exactly one path part: /list/2024/top, /list/all/top'],
         [c('/**'), 'the whole site'],
-      ])}`],
+      ])}
+      <p>Every tracker that matches a page collects there, not only the selected one. Click the collecting dot to pause the selected tracker.</p>`],
 
     ['trouble', 'Troubleshooting', `
       ${table([

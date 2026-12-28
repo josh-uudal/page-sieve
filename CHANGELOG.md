@@ -8,6 +8,7 @@
 - Guide & playground now starts with a preset and a Turn pages exercise using three simulated catalog pages.
 - AO3’s manual picker highlights the four squares and offers an Add AO3 squares button.
 - Edit a tracker made from a preset with the same checkboxes: ⋯ → Edit this tracker.
+- New tracker warns you when another tracker already collects the same items, with a link to edit that one.
 
 ### Changed
 - Remove buttons stay at the top right of list and table rows.
