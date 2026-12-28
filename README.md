@@ -19,7 +19,7 @@ collects them from every page you visit into one list.
 - **Dim or hide** the cards on the site that don't match.
 - **Turn pages** automatically, at an unhurried pace.
 
-## Install (Chrome, Edge, Brave)
+## Install (Chrome, Edge or Brave, version 123 or newer)
 
 1. Download [page-sieve.zip](https://github.com/josh-uudal/page-sieve/releases/latest/download/page-sieve.zip) and unzip it.
 2. Open `chrome://extensions` (Edge: `edge://extensions`) and turn on **Developer mode**.

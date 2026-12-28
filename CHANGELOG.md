@@ -13,6 +13,7 @@
 ### Changed
 - Remove buttons stay at the top right of list and table rows.
 - New icon: a sunset filter.
+- Page Sieve now asks for Chrome 123 or newer (or a matching Edge or Brave). Older versions showed some colors wrong.
 
 ## [0.5.1] - 2026-12-28
 
