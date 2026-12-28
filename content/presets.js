@@ -149,6 +149,19 @@
         ['Cover', 'a[href*="/story/"] img', { attr: 'src' }],
       ],
     },
+    {
+      // Search results: the whole card is one link, with no author. It also holds a hidden phone copy.
+      domain: 'wattpad.com', name: 'Wattpad', items: 'stories',
+      card: 'li:has(> a.story-card[href*="/story/"])',
+      defaults: ['Title', 'Reads', 'Votes', 'Parts'],
+      fields: [
+        ['Title', '.hidden-xxs .title'],
+        ...['Reads', 'Votes', 'Parts', 'Time'].map((name, i) =>
+          [name, `.hidden-xxs .stats-item:nth-child(${i + 1}) > .sr-only`, { regex: name + ' (.+)', ...(name === 'Time' && { type: 'text' }) }]),
+        ['Status', '.hidden-xxs .completed'],
+        ['Cover', '.hidden-xxs .cover img', { attr: 'src' }],
+      ],
+    },
   ];
 
   function detect(host = location.hostname) {

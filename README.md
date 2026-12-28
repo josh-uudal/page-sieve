@@ -34,7 +34,7 @@ collects them from every page you visit into one list.
 3. Keep browsing. Matching pages add items to the list.
 
 Presets appear on supported layouts such as Goodreads book searches, AO3 works, Royal Road fiction lists,
-Novel Updates and Scribble Hub rankings, Wattpad story lists, FanFiction.net archives, MyAnimeList Top Anime,
+Novel Updates and Scribble Hub rankings, Wattpad searches and story lists, FanFiction.net archives, MyAnimeList Top Anime,
 Amazon.com product searches and Steam store searches. Other layouts open the manual picker.
 
 <a href="docs/images/pick-card.png"><img src="docs/images/pick-card.png" alt="Picking a novel card on the page and choosing the fields to track" width="560"></a>
