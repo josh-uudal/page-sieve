@@ -32,7 +32,7 @@
     },
     {
       id: 'remove', title: 'Remove a book',
-      tasks: ['Click × beside a result in the panel.'],
+      tasks: ['Click × at the top right of a result in the panel.'],
       hint: 'Pick any book. The tracker remembers your choice and skips that book on later visits. Reset restores the sample.',
     },
     {

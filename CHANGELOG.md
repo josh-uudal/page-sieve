@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- Remove buttons stay at the top right of list and table rows.
 - New icon: a sunset filter.
 
 ## [0.5.1] - 2026-12-28

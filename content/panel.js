@@ -226,6 +226,7 @@
     .tw th.x, .tw td.x { width: 40px; padding: 0 8px 0 2px; }
     .tw td { height: 52px; padding: 6px 8px; border-bottom: 1px solid var(--line); max-width: 220px; overflow: hidden;
       text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+    .tw td.x { vertical-align: top; }
     .tw td.num { text-align: right; font-variant-numeric: tabular-nums; }
     .tw tbody tr:last-child td { border-bottom: 0; }
     tr.row { cursor: pointer; }

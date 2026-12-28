@@ -10,7 +10,7 @@
       background:var(--soft); font-size:12px; line-height:1.45; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .tagline .hit { background:var(--accsoft); color:var(--acc); font-weight:650; }
     .tw tr.row:hover .tagline .tag:not(.hit), .tw tr.row:focus-within .tagline .tag:not(.hit) { background:var(--bg); }
-    .entry:has(.tagline) > img, .entry:has(.tagline) > .rm { align-self:flex-start; }
+    .entry:has(.tagline) > img { align-self:flex-start; }
     .tagline.expanded { flex-wrap:wrap; }
     .tagline.expanded .tag { white-space:normal; overflow-wrap:anywhere; }
     .tagline .link { flex:none; min-height:24px; padding:0 2px; }
@@ -102,7 +102,7 @@
     .entry .details span + span::before { content:' · '; color:var(--mut); }
     .entry .score { align-self:flex-start; font-weight:650; font-variant-numeric:tabular-nums; max-width:26%; overflow-wrap:anywhere; }
     .entry .score .i { display:inline; width:13px; height:13px; fill:var(--acc); stroke:none; vertical-align:-1px; }
-    .entry .rm { flex:none; margin-left:-5px; }
+    .entry .rm { align-self:flex-start; flex:none; margin-left:-5px; }
     .tw .nohits { text-align:center; padding:20px 12px; color:var(--mut); }
     .nohits strong { color:var(--fg); display:block; margin-bottom:4px; }
     .nohits button { margin:8px 6px 0; }
