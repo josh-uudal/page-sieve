@@ -120,6 +120,29 @@
     const options = (entries, selected) => Object.entries(entries).map(([value, label]) =>
       `<option value="${esc(value)}"${selected === value ? ' selected' : ''}>${esc(label)}</option>`).join('');
     const names = d => Object.keys(d.kinds).filter(name => d.kinds[name] !== 'image');
+    const SQUARES = '\0squares'; // in a row's set of opened columns: the words of its squares (no column has this name)
+    // Columns a filter row offers. AO3's squares have their own buttons, except when writing expressions.
+    const ruleCols = (d, advanced) => names(d).filter(c => advanced || !d.symbols.some(f => f.name === c));
+
+    // A row of buttons per square column: one for every value in the list or in a filter.
+    function squareRows(S, d) {
+      return d.symbols.map(f => {
+        const counts = new Map();
+        for (const row of d.rows) for (const v of PS.symbols.valuesOf(row.vals[f.name])) counts.set(v, (counts.get(v) || 0) + 1);
+        const seen = new Set(Array.from(counts.keys(), v => v.toLowerCase()));
+        for (const rule of S.rules) if (PS.symbols.owns(rule, f.name)) for (const v of rule.value) if (!seen.has(v.toLowerCase())) counts.set(v, 0);
+        if (!counts.size) return '';
+        return `<div class="sqrow" role="group" aria-label="${esc(f.name)}"><b>${esc(f.name)}</b><div class="sqset">` +
+          PS.symbols.sortValues(f.symbol, [...counts.keys()]).map(v => {
+            const on = PS.symbols.state(S.rules, f.name, v);
+            const { label } = PS.symbols.look(f.symbol, v);
+            const n = counts.get(v);
+            return `<button class="sqb ${['', 'show', 'hide'][on]}" data-act="square" data-col="${esc(f.name)}" data-value="${esc(v)}"
+              title="${esc(v)}: ${['click to show only this', 'showing only this. Click to hide it', 'hidden. Click to clear'][on]}"
+              aria-label="${esc(v)}, ${n} item${n === 1 ? '' : 's'}${['', ', showing only', ', hidden'][on]}">${PS.symbols.square(f.symbol, [v], '', esc)}<span>${esc(label)}</span><small>${n}</small></button>`;
+          }).join('') + '</div></div>';
+      }).join('');
+    }
 
     // Count distinct labels only when opening the editor, never per result or keystroke.
     function choices(d, col) {
@@ -179,8 +202,8 @@
       const raw = advanced || !valid || op === 'raw';
       const select = (role, label, entries, selected) =>
         `<select data-role="${role}" data-i="${i}" aria-label="${esc(label)}">${options(entries, selected)}</select>`;
-      const cols = names(d);
-      if (!valid) cols.unshift(col);
+      const cols = ruleCols(d, advanced);
+      if (!cols.includes(col)) cols.unshift(col);
       const choicesFor = list => options(Object.fromEntries(list.map(c => [c, c])), col);
       const calculated = cols.filter(c => d.calculated.has(c));
       const calc = d.calculated.get(col);
@@ -230,9 +253,10 @@
           <button data-act="guided" aria-pressed="${!S.advanced}">Guided</button>
           <button data-act="advanced" aria-pressed="${S.advanced}">Expressions</button></div>
           <span class="sp"></span><button class="link" data-act="clearf">Clear all</button></div>
-        ${S.rules.map((rule, i) => ruleRow(rule, i, d, S.advanced)).join('')}
+        ${S.advanced ? '' : squareRows(S, d)}
+        ${S.rules.map((rule, i) => !S.advanced && d.symbols.some(f => PS.symbols.owns(rule, f.name)) ? '' : ruleRow(rule, i, d, S.advanced)).join('')}
         ${S.advanced ? '<div class="example">Numbers &gt;4.5 · Dates &lt;7d · Text !word · <button class="link" data-act="guide">Guide</button></div>' : ''}
-        <div class="line end"><button class="link" data-act="add-rule" ${names(d).length ? '' : 'disabled'}>${icon('plus')}Add filter</button>
+        <div class="line end"><button class="link" data-act="add-rule" ${ruleCols(d, S.advanced).length ? '' : 'disabled'}>${icon('plus')}Add filter</button>
           ${calcButton}<select aria-label="Combine filters" data-role="match">
           ${options({all:'Match all', any:'Match any'}, S.any ? 'any' : 'all')}</select></div></div>`;
     }
@@ -281,8 +305,10 @@
 
     // Resolve roles once per render. Unfamiliar schemas keep their field names and all values.
     function compactRow(cols, kinds, matcher) {
-      const text = cols.filter(f => f.attr !== 'src' && kinds[f.name] !== 'tags');
-      const tagFields = cols.filter(f => kinds[f.name] === 'tags');
+      const squares = PS.symbols.order.map(s => cols.find(f => f.symbol === s)).filter(Boolean);
+      const plain = cols.filter(f => !squares.includes(f));
+      const text = plain.filter(f => f.attr !== 'src' && kinds[f.name] !== 'tags');
+      const tagFields = plain.filter(f => kinds[f.name] === 'tags');
       const title = text.find(f => f.key) || text.find(f => f.formula == null && /^(title|name)$/i.test(f.name)) || text.find(f => f.formula == null);
       const rating = text.find(f => f !== title && /^rating$/i.test(f.name));
       const rest = text.filter(f => f !== title && f !== rating);
@@ -305,12 +331,19 @@
         const tags = tagFields.map(f => vals[f.name]?.tags?.length
           ? tagLine(vals[f.name].tags, f.name, matcher, expanded?.has(f.name) || false) : '').join('');
         const score = show(rating);
-        return `<td><div class="entry">${covers}<div class="copy"><strong>${esc(show(title) || 'Untitled')}</strong>
-          ${meta ? `<div class="details">${meta}</div>` : ''}${tags}</div>
+        const words = squares.flatMap(f => PS.symbols.valuesOf(vals[f.name])).join(' · ');
+        const open = expanded?.has(SQUARES) || false;
+        const block = words && `<button class="sqs${squares.length === 1 ? ' one' : ''}" data-act="squares" aria-expanded="${open}" aria-label="${esc(words)}">` +
+          squares.map(f => {
+            const values = PS.symbols.valuesOf(vals[f.name]);
+            return values.length ? PS.symbols.square(f.symbol, values, f.name + ': ' + values.join(', '), esc) : '<span></span>';
+          }).join('') + '</button>';
+        return `<td><div class="entry">${covers}${block}<div class="copy"><strong>${esc(show(title) || 'Untitled')}</strong>
+          ${meta ? `<div class="details">${meta}</div>` : ''}${words && `<div class="sqwords">${open ? esc(words) : ''}</div>`}${tags}</div>
           ${score && rating.formula != null ? formulaButton(rating, '★ ' + score) : score ? `<span class="score" title="Rating">${icon('star')} ${esc(String(score).replace(/^★\s*/, ''))}</span>` : ''}${remove}</div></td>`;
       };
     }
-    return { formulaButton, editor, fresh, names, choiceLabel, checklist, chips, resultsBar, compactRow, tagLine };
+    return { SQUARES, formulaButton, editor, fresh, names, ruleCols, choiceLabel, checklist, chips, resultsBar, compactRow, tagLine };
   }
   PS.list = { create, css };
 })(window.__PS);

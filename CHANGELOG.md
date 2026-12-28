@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- AO3's four squares: click any one of them to add rating, pairing, warnings and status together. The list shows them
+  as colored squares, with the words on hover or click.
+- Filters for AO3's squares: click a value once to show only that, again to hide it, and a third time to clear.
+- Sorting by an AO3 rating goes General, Teen, Mature, Explicit, with Not Rated last.
+
 ### Changed
 - Dark Plum is easier on the eyes: a lighter background, softer text and coral, and tags that stand out more.
 - Mono is softer in light and dark: off-white and dark gray instead of pure black and white.

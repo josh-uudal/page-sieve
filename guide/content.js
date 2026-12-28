@@ -54,6 +54,9 @@
       hides items with any selected tag. Add another rule to combine inclusions and exclusions.</p>
       <p>Try searching for <b>Parallel Worlds</b>. The preview shows matches first. Click <b>+ more</b> to reveal the rest.
       Search and filters always use the full captured list.</p>
+      <h3>AO3's squares</h3>
+      <p>On AO3, click any one of a work's four squares while picking fields to add rating, pairing, warnings and status.
+      Filters then has a button for each value. Click it once to show only that, again to hide it, and a third time to clear.</p>
       <p><b>Match all</b> requires every rule. <b>Match any</b> accepts any one rule. Search always narrows the results. Filters are saved per tracker.</p>
       <p>Switch to <b>Expressions</b> for the examples below. Each column reads what you type the way its values work. A column counts as a <b>number</b> column when most
       cells contain a number (${c('★ 4.6')}, ${c('Ch. 213')}, ${c('1.2M views')}, ${c('1,234')}), as a <b>date</b> column

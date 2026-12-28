@@ -323,7 +323,7 @@
     const values = capture(card, recipe.fields, recipe.join);
     // The key field (normally the title; else the first text field) supplies the item link; the card's
     // own link is the fallback.
-    const text = recipe.fields.filter(f => f.attr !== 'src' && isPicked(f) && !isTags(f));
+    const text = recipe.fields.filter(f => f.attr !== 'src' && isPicked(f) && !isTags(f) && !f.symbol);
     const first = text.find(f => f.key) || text[0];
     const firstEl = first && PS.sel.resolve(card, first.sel);
     const url = (firstEl && linkOf(firstEl, card, recipe.card)) || linkOf(card, card, recipe.card);

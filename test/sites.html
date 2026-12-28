@@ -18,6 +18,7 @@
   <script src="../content/pagedata.js"></script>
   <script src="../content/filters.js"></script>
   <script src="../content/paging.js"></script>
+  <script src="../content/symbols.js"></script>
 </head>
 <body>
   <h1>Page Sieve site tests</h1>
@@ -215,6 +216,37 @@
         // Most works here are complete: picking one of them must still read the unfinished ones.
         const viaDone = track(works[0], [['Title', works[0].querySelector('h4.heading a')], ['Complete', works[0].querySelector('span.iswip')]]);
         test('completion icon picked on a finished work: unfinished ones are read too', () => eq(viaDone.raw('Complete'), t.raw('Complete')));
+
+        // One click on any square gives all four, marked as squares.
+        const SQ = PS.symbols;
+        const four = SQ.pick(works[2].querySelector('span.category'), works[2]);
+        test('squares: any icon, its link or the whole square gives the same four fields', () => eq(
+          [works[2].querySelector('ul.required-tags a'), works[2].querySelector('ul.required-tags')].map(el => JSON.stringify(SQ.pick(el, works[2])) === JSON.stringify(four)), [true, true]));
+        test('squares: names in AO3 order', () => eq(four.map(f => [f.name, f.symbol]), [['Rating', 'rating'], ['Pairing', 'category'], ['Warnings', 'warnings'], ['Status', 'status']]));
+        test('squares: other parts of a work are not squares', () => eq(['h4.heading a', 'ul.tags li.warnings a', 'dd.words'].map(q => SQ.pick(works[0].querySelector(q), works[0])), [null, null, null]));
+        // An external work, a series, and a work with two warnings beside the usual ones.
+        const extra = [0, 1, 3].map(i => works[i].cloneNode(true));
+        const setIcon = (w, q, cls, text) => {
+          const el = w.querySelector(q);
+          el.className = cls;
+          el.title = el.firstElementChild.textContent = text;
+        };
+        setIcon(extra[0], 'span.iswip', 'external-work', 'External Work');
+        setIcon(extra[1], 'span.iswip', 'complete-yes iswip', 'Complete Series');
+        setIcon(extra[2], 'span.warnings', 'warning-yes warnings', 'Graphic Depictions Of Violence, Rape/Non-Con');
+        extra.forEach(w => works[0].parentElement.appendChild(w));
+        let read;
+        try {
+          read = PS.sel.findCards(t.card).map(c => PS.extract.shownItem(PS.extract.item(c, { card: t.card, fields: four }), { fields: four }, NOW, NOW));
+        } finally {
+          extra.forEach(w => w.remove());
+        }
+        const col = n => read.map(r => SQ.valuesOf(r[n]));
+        test('squares: every work has all four', () => eq(read.filter(r => four.every(f => r[f.name])).length, 11));
+        test('squares: mixed pairings and warnings are separate values', () => eq([col('Pairing')[5], col('Warnings')[10]], [['F/M', 'M/M'], ['Graphic Depictions Of Violence', 'Rape/Non-Con']]));
+        test('squares: external work and series status', () => eq(col('Status').slice(8, 10), [['External Work'], ['Complete Series']]));
+        test('squares: every value on the page is known', () => eq(four.flatMap(f => col(f.name).flat().filter(v => SQ.look(f.symbol, v).unknown)), []));
+        test('squares: a square alone does not name a work', () => eq(PS.extract.item(works[0], { card: t.card, fields: four }).url.endsWith('/works/41001'), true));
         test('next page: the rel=next link', () => eq(nextOf(), { how: 'go', url: location.origin + '/works?page=2' }));
         const pager = $('ol.pagination');
         pager.querySelector('li.next').innerHTML = '<span class="disabled">Next →</span>';

@@ -20,6 +20,7 @@
   <script src="../content/pagefilter.js"></script>
   <script src="../content/paging.js"></script>
   <script src="../content/theme.js"></script>
+  <script src="../content/symbols.js"></script>
   <script src="../content/fonts.js"></script>
   <script src="../content/layout.js"></script>
   <script src="../content/store.js"></script>
@@ -129,6 +130,49 @@
       return eq([match('all', ['found family', 'One, Two']), match('one', ['Mystery', 'Slow Burn']),
         match('all', ['Mystery', 'Slow Burn']), match('none', ['Slow Burn'])], [[true,true],[true,true],[false,false],[false,false]]);
     });
+    // ---- AO3 squares ----
+    const SQ = PS.symbols;
+    const box = html => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
+    const face = (kind, values) => { const el = box(SQ.square(kind, values, 'x', String)); return [el.className, el.textContent]; };
+    test('squares: letters, outline for nothing set, "?" for a new value', () => eq(
+      [face('rating', ['Explicit']), face('rating', ['Not Rated'])[0], face('rating', ['Spicy'])], [['sq red', 'E'], 'sq none', ['sq gray', '?']]));
+    test('squares: several pairings share one square', () => eq(face('category', ['F/M', 'M/M'])[0], face('category', ['Multi'])[0]));
+    test('squares: a specific warning wins over "chose not to warn", which wins over none', () => eq(
+      [face('warnings', ['Creator Chose Not To Use Archive Warnings', 'Underage Sex']), face('warnings', ['No Archive Warnings Apply', 'Creator Chose Not To Use Archive Warnings'])],
+      [['sq red', '!'], ['sq orange', '!?']]));
+    test('squares: page text in a title is escaped', () => eq(SQ.square('rating', ['<b>'], '"<i>', s => s.replace(/[<>"]/g, '_')).includes('<b>'), false));
+    test('squares: rating order, new ones after the known, Not Rated and blank last', () => eq(
+      ['General Audiences', 'Teen And Up Audiences', 'Mature', 'Explicit', 'Spicy', 'Not Rated'].map(raw => SQ.rank({ raw })).concat(SQ.rank(null)), [0, 1, 2, 3, 4, null, null]));
+    test('squares: colors hold up in every theme', () => {
+      const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const hex = c => {
+        px.fillStyle = c;
+        px.fillRect(0, 0, 1, 1);
+        return '#' + [...px.getImageData(0, 0, 1, 1).data].slice(0, 3).map(x => x.toString(16).padStart(2, '0')).join('');
+      };
+      const low = [];
+      for (const [name, c] of Object.entries(SQ.colors)) {
+        if (T.contrast(c, '#FFFFFF') < 4.5) low.push(name + ' glyph');
+        for (const [id, t] of Object.entries(T.themes)) for (const s of ['bg', 'soft']) {
+          if (T.contrast(c, t.light[s]) < 3) low.push([name, id, 'light', s].join(' '));
+          if (T.contrast(hex(SQ.edge(c)), t.dark[s]) < 3) low.push([name, id, 'dark', s].join(' '));
+        }
+      }
+      return eq(low, []);
+    });
+    const press = (rules, ...values) => values.reduce((r, v) => SQ.cycle(r, 'Rating', v), rules);
+    test('squares: show only, then hide, then clear', () => eq([1, 2, 3].map(n => press([], ...Array(n).fill('Mature'))),
+      [[{ col: 'Rating', op: 'one', value: ['Mature'] }], [{ col: 'Rating', op: 'none', value: ['Mature'] }], []]));
+    test('squares: show some and hide another, other filters kept', () => {
+      const words = { col: 'Words', op: '>', value: '1000' };
+      const rules = press([words], 'Mature', 'Explicit', 'Teen And Up Audiences', 'Explicit');
+      const m = PS.filters.rowMatcher(rules, '', { Rating: 'text', Words: 'number' });
+      const row = (raw, num) => ({ Rating: { raw, kind: 'text' }, Words: { raw: String(num), num, kind: 'number' } });
+      return eq([rules[0] === words, m.test(row('Mature', 2000)), m.test(row('Mature', 10)), m.test(row('Explicit', 2000)), m.test(row('General Audiences', 2000))], [true, true, false, false, false]);
+    });
+    test('squares: state is read back whatever the letter case', () => eq(
+      ['mature', 'Explicit', 'Not Rated'].map(v => SQ.state([{ col: 'Rating', op: 'one', value: ['Mature'] }, { col: 'Rating', op: 'none', value: ['Explicit'] }], 'Rating', v)), [1, 2, 0]));
+
     // ---- theme ----
     // Every theme, light and dark: text 4.5:1 on every surface it can sit on, control edges 3:1, dividers about 2:1.
     for (const [id, theme] of Object.entries(T.themes || {})) {

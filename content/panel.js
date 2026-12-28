@@ -199,6 +199,7 @@
     .chip button:hover { background: var(--bg); color: var(--fg); }
     .chip button .i { width: 12px; height: 12px; stroke-width: 2; }
 
+    ${PS.symbols.css}
     ${PS.list.css}
     /* table */
     .tw { flex: 1; overflow: auto; border-top: 1px solid var(--line); }
@@ -581,7 +582,7 @@
   // Cached until the items or the field settings change.
   let cache = {};
   function derived(r) {
-    const key = r.id + JSON.stringify(r.fields.map(f => [f.name, f.attr, f.type, f.regex, f.formula]));
+    const key = r.id + JSON.stringify(r.fields.map(f => [f.name, f.attr, f.type, f.regex, f.formula, f.symbol]));
     if (cache.items === S.items && cache.key === key) return cache;
     const now = Date.now();
     // The playground always shows the same relative labels. Real captures age from their last observation.
@@ -599,7 +600,8 @@
         : PS.filters.columnKind(rows.map(x => x.vals[f.name]));
     }
     const calculated = new Map(r.fields.filter(PS.extract.isCalc).map(f => [f.name, f]));
-    cache = { items: S.items, key, rows, kinds, calculated };
+    const symbols = r.fields.filter(f => f.symbol);
+    cache = { items: S.items, key, rows, kinds, calculated, symbols };
     return cache;
   }
 
@@ -612,8 +614,10 @@
     let list = m.active ? d.rows.filter(x => m.test(x.vals)) : d.rows;
     const { col, dir } = S.sort;
     if (col && dir && d.kinds[col]) {
-      const numeric = d.kinds[col] === 'number' || d.kinds[col] === 'date';
+      const rating = d.symbols.some(f => f.name === col && f.symbol === 'rating');
+      const numeric = rating || d.kinds[col] === 'number' || d.kinds[col] === 'date';
       const val = x => {
+        if (rating) return PS.symbols.rank(x.vals[col]);
         const v = x.vals[col];
         if (!v) return null;
         return numeric ? v.num : v.display || v.raw || null;
@@ -1338,7 +1342,7 @@
     PS.picker.start({
       mode: 'field',
       scope: w.cards,
-      hint: picked(w).length ? 'Click more parts of any outlined card' : 'Click the title of any outlined card',
+      hint: picked(w).some(f => !f.symbol) ? 'Click more parts of any outlined card' : 'Click the title of any outlined card',
       onPick: addField,
       onCancel() {
         w.picking = null;
@@ -1355,12 +1359,20 @@
     if (!card) return;
     const img = el.tagName !== 'IMG' && !PS.extract.textOf(el).trim() && el.querySelector('img');
     if (img) el = img;
+    // Any one of AO3's four squares adds all of them.
+    const squares = PS.symbols.pick(el, card);
+    if (squares) {
+      for (const f of squares) if (!w.fields.some(x => x.symbol === f.symbol)) w.fields.push({ ...f, name: uniqueName(f.name) });
+      withKey(w.fields);
+      showWizMarks();
+      return renderWizard();
+    }
     const group = el.tagName === 'IMG' ? null : PS.extract.detectTags(card, el, w.cards);
     if (group) el = group;
     const sel = PS.sel.fieldSelector(card, el, w.cards);
     const attr = el.tagName === 'IMG' ? 'src' : 'text';
     if (w.fields.some(f => f.sel === sel && f.attr === attr)) return;
-    const guess = PS.extract.guessName(el, picked(w).length);
+    const guess = PS.extract.guessName(el, picked(w).filter(f => !f.symbol).length);
     const name = uniqueName(group && guess !== 'Genres' ? 'Tags' : guess);
     w.fields.push({ name, sel, attr, type: group ? 'tags' : 'auto', regex: '' });
     if (group) w.open.add(w.fields.at(-1));
@@ -1372,9 +1384,9 @@
   // The field whose link identifies each item is marked `key`, so moving fields around doesn't change
   // which one it is. Older trackers didn't mark it: it was the first text field, so that one gets it.
   function withKey(fields) {
-    for (const f of fields) if (f.key && PS.extract.isTags(f)) delete f.key;
+    for (const f of fields) if (f.key && (PS.extract.isTags(f) || f.symbol)) delete f.key;
     if (!fields.some(f => f.key && PS.extract.isPicked(f) && f.attr !== 'src')) {
-      const first = fields.find(f => PS.extract.isPicked(f) && f.attr !== 'src' && !PS.extract.isTags(f));
+      const first = fields.find(f => PS.extract.isPicked(f) && f.attr !== 'src' && !PS.extract.isTags(f) && !f.symbol);
       if (first) first.key = true;
     }
     return fields;
@@ -1849,8 +1861,10 @@
   // ---------- events ----------
 
   function focusRule(i) {
-    const row = panel.querySelectorAll('.rule')[i];
-    (row?.querySelector('input[data-role=cf], summary') || panel.querySelector('[data-act=add-rule]'))?.focus();
+    const row = panel.querySelector(`.rule [data-i="${i}"]`)?.closest('.rule');
+    // A rule made by the square buttons has no row of its own. With no rules yet, the first button comes first.
+    const square = panel.querySelector(S.rules[i] ? `.sqb[data-col="${CSS.escape(S.rules[i].col)}"]:is(.show, .hide)` : '.sqb');
+    (row?.querySelector('input[data-role=cf], summary') || square || panel.querySelector('[data-act=add-rule]'))?.focus();
   }
 
   function rebuildRules(i) {
@@ -1972,6 +1986,26 @@
         }
         return;
       }
+      case 'squares': {
+        const key = t.closest('tr.row').dataset.key;
+        const expanded = S.expanded.get(key) || new Set();
+        const open = !expanded.delete(listUI.SQUARES);
+        if (open) expanded.add(listUI.SQUARES);
+        if (expanded.size) S.expanded.set(key, expanded);
+        else S.expanded.delete(key);
+        t.setAttribute('aria-expanded', open);
+        t.closest('.entry').querySelector('.sqwords').textContent = open ? t.getAttribute('aria-label') : '';
+        return;
+      }
+      case 'square': {
+        const { col, value } = t.dataset;
+        const top = panel.querySelector('.builder').scrollTop;
+        S.rules = PS.symbols.cycle(S.rules, col, value);
+        saveFilters();
+        render();
+        panel.querySelector('.builder').scrollTop = top;
+        return panel.querySelector(`.sqb[data-col="${CSS.escape(col)}"][data-value="${CSS.escape(value)}"]`)?.focus({ preventScroll: true });
+      }
       case 'more-choices': {
         const box = t.closest('details');
         const list = box.querySelector('.checklist');
@@ -2002,12 +2036,12 @@
         return panel.querySelector('[data-act=filters]')?.focus();
       case 'add-rule': {
         const d = derived(r);
-        const cols = listUI.names(d);
+        const cols = listUI.ruleCols(d, S.advanced);
         const col = cols.find(c => !S.rules.some(rule => rule.col === c)) || cols[0];
         if (!col) return;
         S.rules.push(listUI.fresh(d, col));
         render();
-        return panel.querySelectorAll('[data-role=rulefield]')[S.rules.length - 1]?.focus();
+        return panel.querySelector(`[data-role=rulefield][data-i="${S.rules.length - 1}"]`)?.focus();
       }
       case 'remove-rule':
         S.rules.splice(+t.dataset.i, 1);
