@@ -39,6 +39,7 @@ catalog and a reference for filters, formulas, tags and settings.
 ## Good to know
 
 - Your lists stay in your browser. No server, account or analytics. Cover images load from the site itself.
+  See the [privacy policy](PRIVACY.md).
 - It only reads pages you open or ask it to turn, and can't read text inside images or iframes.
 - Prices aren't converted between currencies, and a range like $128k–$155k counts as its lower amount.
 
