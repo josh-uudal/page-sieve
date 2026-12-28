@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- AO3's squares now show in Table view too, with short words next to them and the full words on hover.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

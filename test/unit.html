@@ -140,6 +140,12 @@
     test('squares: a specific warning wins over "chose not to warn", which wins over none', () => eq(
       [face('warnings', ['Creator Chose Not To Use Archive Warnings', 'Underage Sex']), face('warnings', ['No Archive Warnings Apply', 'Creator Chose Not To Use Archive Warnings'])],
       [['sq red', '!'], ['sq orange', '!?']]));
+    test('squares: a table cell shows the square, short words and the full words on hover', () => {
+      const row = document.createElement('tr');
+      row.innerHTML = SQ.cell('warnings', { tags: ['Creator Chose Not To Use Archive Warnings', 'Underage Sex'] }, String);
+      return eq([row.querySelector('.sq').className, row.textContent, row.firstChild.title],
+        ['sq red', '!Chose not to warn, Underage Sex', 'Creator Chose Not To Use Archive Warnings, Underage Sex']);
+    });
     test('squares: page text in a title is escaped', () => eq(SQ.square('rating', ['<b>'], '"<i>', s => s.replace(/[<>"]/g, '_')).includes('<b>'), false));
     test('squares: rating order, new ones after the known, Not Rated and blank last', () => eq(
       ['General Audiences', 'Teen And Up Audiences', 'Mature', 'Explicit', 'Spicy', 'Not Rated'].map(raw => SQ.rank({ raw })).concat(SQ.rank(null)), [0, 1, 2, 3, 4, null, null]));

@@ -1085,6 +1085,7 @@
             const v = x.vals[f.name];
             if (PS.extract.isCalc(f)) return `<td class="num" title="${esc(f.name + ' = ' + f.formula)}">${esc(v?.display ?? v?.raw ?? '')}</td>`;
             if (!v) return '<td></td>';
+            if (f.symbol) return PS.symbols.cell(f.symbol, v, esc);
             if (v.kind === 'image') return `<td><img src="${esc(v.src)}" loading="lazy" referrerpolicy="no-referrer" alt=""></td>`;
             const k = kinds[f.name];
             const num = (k === 'number' || k === 'date') && v.num != null;

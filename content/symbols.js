@@ -84,6 +84,13 @@
     return `<span class="sq ${l.color}"${title ? ` title="${esc(title)}"` : ''} aria-hidden="true">${l.glyph}</span>`;
   }
 
+  // A table cell: the square, then the short words. The full words are in its tooltip.
+  function cell(kind, v, esc) {
+    const values = valuesOf(v);
+    if (!values.length) return '<td></td>';
+    return `<td title="${esc(values.join(', '))}">${square(kind, values, '', esc)}${esc(values.map(x => lookOf(kind, x).label).join(', '))}</td>`;
+  }
+
   // Place in the rating order. Not Rated has none, so it sorts last like a blank.
   function rank(v) {
     if (!v?.raw) return null;
@@ -124,6 +131,7 @@
       font:700 13px/1 var(--ui); box-shadow:inset 0 0 0 1px light-dark(var(--c),${edge('var(--c)')}); }
     .sq svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
     ${Object.entries(colors).map(([name, c]) => `.sq.${name} { --c:${c}; }`).join(' ')}
+    td > .sq { margin-right:7px; vertical-align:middle; }
     .sq.multi { --c:${colors.purple}; background:conic-gradient(${colors.blue} 0 25%,${colors.green} 0 50%,${colors.rose} 0 75%,${colors.purple} 0); }
     .sq.none { background:none; color:var(--mut); box-shadow:inset 0 0 0 1px var(--control); }
     .sqs { display:grid; grid-template-columns:21px 21px; grid-auto-rows:21px; gap:2px; flex:none; align-self:flex-start; padding:0; border:0;
@@ -148,5 +156,5 @@
     .sqb.hide span:nth-child(2) { text-decoration:line-through 2px var(--rose); }
   `;
 
-  PS.symbols = { colors, edge, order, pick, valuesOf, look: lookOf, square, rank, sortValues, owns, state, cycle, css };
+  PS.symbols = { colors, edge, order, pick, valuesOf, look: lookOf, square, cell, rank, sortValues, owns, state, cycle, css };
 })(window.__PS);
