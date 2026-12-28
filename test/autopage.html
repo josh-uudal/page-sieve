@@ -847,6 +847,34 @@
           $p('[data-role=wname]').value === 'My reading list');
         $p('[data-act=wsave]').click();
         check('Preset saves a tracker with squares', await until(() => $p('.sqs'), 3000));
+
+        // Rename a column, add a formula and move it first, as the full editor allows.
+        const mine = () => Object.values(readLocal('ps:recipes')).find(r => r.id !== 't1');
+        const saved = mine();
+        saved.fields.find(f => f.name === 'Author').name = 'Writer';
+        saved.fields.push({ name: 'Kudos', formula: '2 * 2' });
+        saved.fields.unshift(saved.fields.splice(1, 1)[0]);
+        await ps.store.saveRecipe(saved);
+        await until(() => ps.app.recipes.some(r => r.fields.some(f => f.name === 'Writer')), 3000);
+        const order = saved.fields.map(f => f.name);
+        ps.panel.editTracker();
+        const ticked = () => [...shadow().querySelectorAll('[data-role=preset]:checked')].map(i => i.closest('label').firstElementChild.nextSibling.textContent.trim());
+        check('Editing reopens the preset with the saved fields', same(ticked(), order), ticked());
+        check('Editing offers Cancel instead of Back', !!$p('[data-act=wcancel]') && !$p('[data-act=presetback]'));
+        $p('[data-role=preset]:not(:checked)').click();
+        const added = ticked().at(-1);
+        $p('[data-act=wsave]').click();
+        await until(() => mine().fields.length === order.length + 1, 3000);
+        check('Saving keeps the order, name and formula, and adds the new field', same(mine().fields.map(f => f.name), [...order, added]) &&
+          mine().fields.find(f => f.name === 'Kudos').formula === '2 * 2' && mine().id === saved.id && mine().fields.filter(f => f.key).length === 1, mine().fields);
+        ps.panel.editTracker();
+        $p('[data-act=customize]').click();
+        check('The full editor is still one click away', shadow().querySelectorAll('[data-role=fname]').length === order.length + 1);
+        $p('[data-act=wcancel]').click();
+        ps.presets.detect = () => null;
+        ps.panel.editTracker();
+        check('Without the preset on the page, the full editor opens', !!$p('[data-role=fname]'));
+        $p('[data-act=wcancel]').click();
       });
 
       await scenario('picker: AO3 squares', async () => {

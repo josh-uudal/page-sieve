@@ -1256,7 +1256,7 @@
 
   function renderPreset(w) {
     const p = w.preset;
-    const head = header(`<span class="ttl">${w.choosing ? esc(p.title) : 'New tracker'}</span>`);
+    const head = header(`<span class="ttl">${w.id ? 'Edit tracker' : w.choosing ? esc(p.title) : 'New tracker'}</span>`);
     const basics = p.options.filter(o => o.selected);
     if (!w.choosing) {
       panel.innerHTML = head + `<div class="wiz preset">
@@ -1281,14 +1281,39 @@
     panel.innerHTML = head + `<div class="wiz preset">
       <label class="lb" for="preset-name">Tracker name</label>
       <input class="name" id="preset-name" data-role="wname" value="${esc(w.name)}" placeholder="${esc(p.title)}">
-      <div class="row2"><h2>Fields to track</h2><button class="link" data-act="resetpreset">Reset to defaults</button></div>
+      <div class="row2"><h2>Fields to track</h2><button class="link" data-act="resetpreset">${w.id ? 'Undo changes' : 'Reset to defaults'}</button></div>
       <p class="hint">Checked fields are outlined on the page. Hover or focus a field to see where it comes from.</p>
       ${rows(true)}
       ${basics.length < p.options.length ? '<h3 class="morefields">More fields</h3>' + rows(false) : ''}
       <button class="link morefields" data-act="customize">Customize fields and pages</button>
-      </div><div class="actions preset-actions"><span role="status">${w.fields.length} of ${p.options.length} selected</span>
-        <button class="btn" data-act="presetback">Back</button>
-        <button class="btn primary" data-act="wsave">Start tracking</button></div>`;
+      </div><div class="actions preset-actions"><span role="status">${esc(presetStatus(w))}</span>
+        ${w.id ? '<button class="btn" data-act="wcancel">Cancel</button>' : '<button class="btn" data-act="presetback">Back</button>'}
+        <button class="btn primary" data-act="wsave">${w.id ? 'Save' : 'Start tracking'}</button></div>`;
+  }
+
+  // Unchecking a field can break a calculated field that uses it, so that is said here.
+  function presetStatus(w) {
+    for (const [i, f] of w.fields.entries()) {
+      const error = PS.extract.isCalc(f) && formulaError(f, i);
+      if (error) return `${f.name}: ${error}`;
+    }
+    return `${w.fields.length} of ${w.preset.options.length} selected`;
+  }
+
+  // The preset for a tracker being edited: its saved fields first, as they are and in their order,
+  // then the preset's other fields.
+  function presetFor(preset, fields) {
+    const same = (a, b) => a.sel === b.sel && a.attr === b.attr && a.symbol === b.symbol && (a.regex || '') === (b.regex || '');
+    const rows = sampleRows();
+    const sampleOf = f => {
+      const v = rows.map(row => row[f.name]).find(Boolean);
+      return !v ? '—' : v.kind === 'image' ? 'Image' : v.display ?? v.raw;
+    };
+    const saved = fields.map(field => ({ field, selected: true,
+      sample: preset.options.find(o => same(o.field, field))?.sample || sampleOf(field) }));
+    const others = preset.options.filter(o => !fields.some(f => same(o.field, f)))
+      .map(o => ({ ...o, selected: false, field: { ...o.field, name: uniqueName(o.field.name), key: undefined } }));
+    return { ...preset, options: [...saved, ...others] };
   }
 
   function choosePreset(reset = false) {
@@ -1341,6 +1366,13 @@
       S.wiz.fields.push({ name: '', formula: '' });
     }
     if (!recipe && !manual) S.wiz.preset = PS.presets?.detect();
+    if (recipe && !quick) {
+      const preset = PS.presets?.detect();
+      if (preset?.card === recipe.card) {
+        S.wiz.preset = presetFor(preset, S.wiz.fields);
+        S.wiz.choosing = true;
+      }
+    }
     if (!quick) S.wiz.blocks = squareBlocks(cards);
     S.view = 'wizard';
     S.pop = null;
@@ -1351,6 +1383,7 @@
     }
     PS.pageFilter.clear(); // every card visible while picking
     render();
+    if (S.wiz.preset && recipe) return choosePreset();
     if (S.wiz.preset) return panel.querySelector('[data-act=choosepreset]').focus();
     if (quick) return panel.querySelector('#calc-name').focus();
     showWizMarks();
@@ -2333,7 +2366,7 @@
       const checked = new Set(Array.from(panel.querySelectorAll('[data-role=preset]:checked'), el => +el.dataset.i));
       w.fields = w.preset.options.filter((o, index) => o.field.key || checked.has(index)).map(o => o.field);
       showWizMarks();
-      panel.querySelector('.preset-actions span').textContent = w.fields.length + ' of ' + w.preset.options.length + ' selected';
+      panel.querySelector('.preset-actions span').textContent = presetStatus(w);
       return;
     }
     if (role === 'sort') {

@@ -34,6 +34,7 @@
       </ol>
       <p>Only fields found on the current page appear. If some books have no series, they stay in the list with that field blank.</p>
       <p>Choose <b>Customize fields and pages</b> to keep your selections while adding fields, renaming columns or changing which pages to collect. If no preset fits, the picker starts automatically.</p>
+      <p>To change your fields later, choose <b>⋯ → Edit this tracker</b> on a page the preset supports. Items you already collected get a new field when you visit their page again.</p>
       <p>Try adding Status to the sample list. This preview won’t change your tracker.</p>`],
 
     ['pick', 'Picking', `
