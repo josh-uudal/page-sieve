@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-28
+
 ### Fixed
 - Turn pages now turns as many pages as you ask for. It used to count the page you started on, so 10 turned only 9.
 
@@ -108,7 +110,8 @@
 - Details read from the data the page already loaded, and infinite-scroll pages followed as they load.
 - CSV and JSON export.
 
-[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/josh-uudal/page-sieve/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/josh-uudal/page-sieve/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/josh-uudal/page-sieve/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/josh-uudal/page-sieve/releases/tag/v0.2.0
