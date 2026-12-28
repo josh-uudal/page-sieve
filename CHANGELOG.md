@@ -17,6 +17,7 @@
   again in trackers where it did.
 - On AO3, picking a title no longer gives a list of tags when an author has several works on the page.
 - AO3's kudos get their own column name.
+- Selected text in the panel is easy to see in every theme, including while you type in a box.
 
 ## [0.4.1] - 2026-12-28
 

@@ -42,7 +42,7 @@
   const trunc = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
   const STYLE = `
-    :host { --sel: var(--accsoft); --mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Consolas, monospace;
+    :host { --mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Consolas, monospace;
       --ui: "PS Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --display: "PS Display", Georgia, "Times New Roman", serif; }
     /* color-scheme set below, not on :host: the host's inline all:initial would override it there. */
@@ -51,7 +51,7 @@
     button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
     :focus { outline: none; }
     /* Selected text: the browser default is a faint grey in the dark theme (and when the window isn't focused). */
-    ::selection { background: var(--sel); color: var(--fg); }
+    ::selection { background: var(--fill); color: var(--fillfg); }
     :focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
     .i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5;
       stroke-linecap: round; stroke-linejoin: round; display: block; }

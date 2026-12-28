@@ -182,6 +182,7 @@
         const low = (keys, on, min) => keys.flatMap(k => on.filter(s => T.contrast(t[k], t[s]) < min).map(s => `${k} on ${s}`));
         test(`theme ${id} ${mode}: text`, () => eq(low(['fg', 'mut', 'acc', 'rose', 'ok'], surfaces, 4.5), []));
         test(`theme ${id} ${mode}: text on the accent fill`, () => eq(low(['fillfg'], ['fill'], 4.5), []));
+        test(`theme ${id} ${mode}: selected text stands out`, () => eq(low(['fill'], ['bg'], 2), []));
         test(`theme ${id} ${mode}: control edges`, () => eq(low(['control'], surfaces, 3), []));
         test(`theme ${id} ${mode}: dividers`, () => eq(low(['line'], ['bg'], 1.9), []));
       }
