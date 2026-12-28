@@ -808,6 +808,32 @@
         PSF().picker.stop();
       });
 
+      await scenario('picker: AO3 squares', async () => {
+        await setup();
+        await open('fixtures/sites/ao3.html', false);
+        W().psToggle();
+        await until(() => $p('.panel'), 2000);
+        PSF().panel.newTracker();
+        const doc = W().document;
+        const overlay = doc.querySelector('ps-overlay').shadowRoot;
+        const link = doc.querySelector('h4.heading a');
+        link.focus();
+        link.dispatchEvent(new (W().FocusEvent)('focusin', { bubbles: true }));
+        const enter = () => link.dispatchEvent(new (W().KeyboardEvent)('keydown', { key: 'Enter', bubbles: true }));
+        enter();
+        check('AO3 offers a panel shortcut after picking a work', !!$p('[data-act=add-squares]'));
+        enter();
+        const outlined = () => overlay.querySelector('.target:not([style*="display: none"])');
+        check('Picking the title points to the squares', await until(outlined, 1000) && /square/.test(overlay.querySelector('.tip').textContent));
+        $p('[data-act=add-squares]').click();
+        const names = () => [...shadow().querySelectorAll('[data-role=fname]')].map(i => i.value);
+        check('Shortcut adds the four fields', names().join() === 'Title,Rating,Pairing,Warnings,Status', names());
+        check('Guidance clears after adding squares', !$p('[data-act=add-squares]') && await until(() => !outlined(), 1000));
+        $p('[data-act=fdel][data-i="2"]').click();
+        $p('[data-act=add-squares]').click();
+        check('Adding again restores only the missing square', names().join() === 'Title,Rating,Warnings,Status,Pairing', names());
+      });
+
       await scenario('picker: keyboard only', async () => {
         await setup();
         await open('fixtures/catalog.html?pg=1');

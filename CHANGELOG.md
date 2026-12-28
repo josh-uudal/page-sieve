@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- AO3’s manual picker highlights the four squares and offers an Add AO3 squares button.
+
 ### Changed
 - Remove buttons stay at the top right of list and table rows.
 - New icon: a sunset filter.

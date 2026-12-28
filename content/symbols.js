@@ -62,10 +62,14 @@
   };
   const order = Object.keys(kinds);
 
-  // The four fields to add when the picked element is one of the squares (or all of them), else null.
-  function pick(el, card) {
+  // Use the same checks for highlighting a block and picking any part of it.
+  function block(el, card) {
     const box = el.closest('.required-tags');
-    if (!box || !card.contains(box) || !box.querySelector('.rating') || !box.querySelector('.warnings')) return null;
+    return box && card.contains(box) && box.querySelector('.rating') && box.querySelector('.warnings') ? box : null;
+  }
+
+  function pick(el, card) {
+    if (!block(el, card)) return null;
     return order.map(symbol => ({ name: kinds[symbol].name, sel: kinds[symbol].sel, attr: 'text', type: kinds[symbol].type, regex: '', symbol }));
   }
 
@@ -156,5 +160,5 @@
     .sqb.hide span:nth-child(2) { text-decoration:line-through 2px var(--rose); }
   `;
 
-  PS.symbols = { colors, edge, order, pick, valuesOf, look: lookOf, square, cell, rank, sortValues, owns, state, cycle, css };
+  PS.symbols = { colors, edge, order, block, pick, valuesOf, look: lookOf, square, cell, rank, sortValues, owns, state, cycle, css };
 })(window.__PS);

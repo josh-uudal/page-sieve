@@ -10,6 +10,7 @@
   let host, root, box, label, tip, layer, cursorStyle;
   let st = null; // { mode, scope, hint, onPick, onCancel, raw, chain, base, depth, current, keyed }
   let marks = []; // [{ el, kind: 'card' | 'field' }] drawn while the wizard is open
+  let targets = [];
   let hoverGroup = [];
   let frame = 0;
 
@@ -23,6 +24,8 @@
       box-shadow: 0 2px 8px rgba(42, 16, 48, .3); }
     .box.below .label { bottom: auto; top: 100%; margin: 4px 0 0; }
     .m { position: fixed; pointer-events: none; box-sizing: border-box; border-radius: 4px; }
+    .m.target { outline: 3px solid #E8603F; outline-offset: 2px; box-shadow: 0 0 0 6px white; }
+    .tip b { white-space: normal; }
     .m.hover { border: 1.5px dashed rgba(232, 96, 63, .7); }
     .m.card { border: 1.5px dashed rgba(76, 30, 79, .55); background: rgba(76, 30, 79, .04); }
     .m.field { border: 2px solid #4C1E4F; background: rgba(254, 225, 199, .35); }
@@ -42,7 +45,7 @@
     host = document.createElement('ps-overlay');
     host.setAttribute('style', 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646;');
     root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>${STYLE}</style><div class="layer"></div><div class="box"><div class="label"></div></div><div class="tip"></div>`;
+    root.innerHTML = `<style>${STYLE}</style><div class="layer"></div><div class="box"><div class="label"></div></div><div class="tip" role="status"></div>`;
     layer = root.querySelector('.layer');
     box = root.querySelector('.box');
     label = root.querySelector('.label');
@@ -130,7 +133,7 @@
     placeTip();
     const vh = innerHeight;
     const vw = innerWidth;
-    const list = [];
+    const list = targets.map(el => ({ el, kind: 'target' }));
     for (const m of marks) list.push(m);
     for (const el of hoverGroup) if (el !== (st && st.current)) list.push({ el, kind: 'hover' });
     let used = 0;
@@ -157,6 +160,8 @@
       let text = PS.sel.describe(cur);
       if (st.mode === 'card') {
         text += `  ·  ${hoverGroup.length} similar on this page`;
+      } else if (targets.length && targets.includes(cur.closest('.required-tags'))) {
+        text = 'Add AO3 squares';
       } else {
         const t = PS.values.clean(PS.extract.textOf(cur)).slice(0, 40);
         text += cur.tagName === 'IMG' ? '  ·  image' : t ? `  ·  "${t}"` : '';
@@ -267,6 +272,7 @@
   function stop() {
     if (!st) return;
     st = null;
+    targets = [];
     hoverGroup = [];
     document.removeEventListener('mousemove', onMove, true);
     document.removeEventListener('focusin', onFocus, true);
@@ -284,6 +290,15 @@
     stop,
     active: () => !!st,
     mode: () => st && st.mode,
+    guide(hint, elements) {
+      if (st?.mode !== 'field') return;
+      targets = elements;
+      if (hint !== st.hint) {
+        st.hint = hint;
+        tip.querySelector('b').textContent = hint;
+      }
+      schedule();
+    },
     showMatches(list) {
       ensure();
       marks = list;

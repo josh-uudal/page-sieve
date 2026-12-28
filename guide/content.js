@@ -55,7 +55,7 @@
       <p>Try searching for <b>Parallel Worlds</b>. The preview shows matches first. Click <b>+ more</b> to reveal the rest.
       Search and filters always use the full captured list.</p>
       <h3>AO3's squares</h3>
-      <p>On AO3, click any one of a work's four squares while picking fields to add rating, pairing, warnings and status.
+      <p>On AO3, choose a work, then click its title. Click any of the four outlined squares beside the title or choose <b>Add AO3 squares</b> in the panel. This adds rating, pairing, warnings and status.
       Filters then has a button for each value. Click it once to show only that, again to hide it, and a third time to clear.</p>
       <p><b>Match all</b> requires every rule. <b>Match any</b> accepts any one rule. Search always narrows the results. Filters are saved per tracker.</p>
       <p>Switch to <b>Expressions</b> for the examples below. Each column reads what you type the way its values work. A column counts as a <b>number</b> column when most

@@ -304,6 +304,7 @@
     .warn { color: var(--acc); font-size: 12px; }
     .fields { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 10px; }
     .fields:empty { display: none; }
+    .row2 + .fields { margin-top: 10px; }
     .fields { position: relative; }
     .fitem { border-radius: 8px; }
     .fitem.moving { position: relative; z-index: 1; background: var(--bg); box-shadow: var(--shadow); }
@@ -1274,6 +1275,7 @@
       S.wiz.inputs = recipe.fields.filter(f => !isTitle(f) && ['number', 'date'].includes(d.kinds[f.name])).map(f => f.name);
       S.wiz.fields.push({ name: '', formula: '' });
     }
+    if (!quick) S.wiz.blocks = squareBlocks(cards);
     S.view = 'wizard';
     S.pop = null;
     S.tmenu = false;
@@ -1300,6 +1302,15 @@
 
   const picked = w => w.fields.filter(PS.extract.isPicked);
 
+  function squareBlocks(cards) {
+    const blocks = [];
+    for (const card of cards) {
+      const box = card.querySelector('.required-tags');
+      if (box && PS.symbols.block(box, card)) blocks.push(box);
+    }
+    return blocks;
+  }
+
   function showWizMarks() {
     const w = S.wiz;
     if (!w) return PS.picker.clearMatches();
@@ -1318,11 +1329,12 @@
     w.picking = 'card';
     PS.picker.start({
       mode: 'card',
-      hint: 'Click one item card',
+      hint: document.querySelector('.blurb .required-tags .rating') ? 'Click a work to select it, then click its title' : 'Click one item card',
       onPick(el) {
         PS.picker.stop();
         w.card = PS.sel.cardSelector(el);
         w.cards = PS.sel.findCards(w.card);
+        w.blocks = squareBlocks(w.cards);
         // Fields picked against an older card choice may not fit any more.
         w.fields = w.fields.filter(f => !PS.extract.isPicked(f) || w.cards.some(c => PS.sel.resolve(c, f.sel)));
         w.open = new Set();
@@ -1729,6 +1741,21 @@
     const n = w.cards.length;
     const cardDone = !!w.card && n > 0;
     const fieldsDone = picked(w).length > 0;
+    const ao3 = cardDone && w.blocks.length > 0 && w.picking !== 'card';
+    const missing = ao3 && PS.symbols.order.some(symbol => !w.fields.some(f => f.symbol === symbol));
+    const hasTitle = w.fields.some(f => f.key);
+    if (w.picking === 'field') {
+      const hint = !hasTitle ? 'Click the title of any outlined work'
+        : missing ? 'Click any outlined square to add rating, pairing, warnings and status'
+        : 'AO3 squares added. Pick more fields or choose Done picking.';
+      PS.picker.guide(ao3 ? hint : picked(w).some(f => !f.symbol)
+        ? 'Click more parts of any outlined card' : 'Click the title of any outlined card',
+        missing && hasTitle ? w.blocks : []);
+    }
+    const squareHelp = missing
+      ? `<p class="hint" id="square-help">${hasTitle ? '' : 'Click the title of an outlined work. '}The four squares beside the title show rating, pairing, warnings and status. ${w.picking === 'field' ? 'Click any one on the page or use this button.' : ''}</p>
+         <div class="row2"><button class="btn" data-act="add-squares" aria-describedby="square-help">Add AO3 squares</button></div>`
+      : '<p class="hint ok">AO3 squares added.' + (hasTitle ? '' : ' Pick a title next.') + '</p>';
     const step = !cardDone ? 1 : !fieldsDone ? 2 : 3;
     const num = i => `<span class="n">${i < step ? icon('check') : i}</span>`;
     const cardRow =
@@ -1760,9 +1787,9 @@
         </section>
         <section class="step ${cardDone ? '' : 'off'} ${step > 2 ? 'done' : step === 2 ? 'cur' : ''}">
           ${num(2)}<h3>Pick the fields to track</h3>
-          <p class="hint">Click parts of any outlined card: the title first (its link identifies the item), then
+          ${ao3 ? squareHelp : `<p class="hint">Click parts of any outlined card: the title first (its link identifies the item), then
           rating, chapters, status… Rename columns here, drag ${icon('grip').replace('class="i"', 'class="i inl"')} to reorder them; the sliders button
-          sets a field's type or an extract regex. <b>Calculated field</b> adds one worked out from the others, like views per chapter.</p>
+          sets a field's type or an extract regex. <b>Calculated field</b> adds one worked out from the others, like views per chapter.</p>`}
           <div class="fields">${fieldsHtml()}</div>
           <div class="row2">${fieldBtn}</div>
           ${w.dataOpen ? dataBox() : ''}
@@ -2111,6 +2138,10 @@
       }
       case 'pickcard':
         return pickCard();
+      case 'add-squares':
+        addField(S.wiz.blocks[0]);
+        panel.querySelector(S.wiz.picking ? '[data-act=stoppick]' : '[data-act=pickfields]')?.focus({ preventScroll: true });
+        return;
       case 'pickfields':
         return pickFields();
       case 'stoppick':
