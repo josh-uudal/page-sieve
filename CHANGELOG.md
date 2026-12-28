@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
 ### Added
 - AO3's four squares: click any one of them to add rating, pairing, warnings and status together. The list shows them
   as colored squares, with the words on hover or click.
@@ -127,7 +129,8 @@
 - Details read from the data the page already loaded, and infinite-scroll pages followed as they load.
 - CSV and JSON export.
 
-[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/josh-uudal/page-sieve/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/josh-uudal/page-sieve/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/josh-uudal/page-sieve/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/josh-uudal/page-sieve/compare/v0.2.0...v0.3.0
