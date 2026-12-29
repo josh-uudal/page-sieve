@@ -10,6 +10,10 @@
 ### Changed
 - Websites can no longer read what's inside the Page Sieve panel.
 
+### Fixed
+- Exported CSV files are safe to open in Excel or Google Sheets: text from a page that starts like a formula stays text,
+  with a ' in front.
+
 ## [0.7.0] - 2026-12-29
 
 ### Added

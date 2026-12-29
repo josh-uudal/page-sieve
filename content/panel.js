@@ -701,7 +701,7 @@
   function exportCSV() {
     const r = current();
     if (!r) return;
-    const q = s => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+    const q = PS.values.csvCell;
     const lines = [[...r.fields.map(f => f.name), 'URL', 'First seen'].map(q).join(',')];
     for (const x of visibleRows().list) {
       const cells = r.fields.map(f => String(cellText(x.vals[f.name])));

@@ -168,5 +168,12 @@
     return clean(el.getAttribute('aria-label')) || clean(el.getAttribute('title')) || text;
   }
 
-  PS.values = { currency, labelOf, clean, extractRe, parse, parseAs, parseNumber, parseDate, DAY };
+  // One CSV cell. Text from a page that a spreadsheet would run as a formula (=…, +…, -…, @…) gets a leading '
+  // so it stays text; plain numbers like -5 are left alone.
+  function csvCell(s) {
+    if (/^[=+\-@\t\r＝＋－＠]/.test(s) && !/^[+-]?[\d.,]+%?$/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  PS.values = { currency, csvCell, labelOf, clean, extractRe, parse, parseAs, parseNumber, parseDate, DAY };
 })(window.__PS);

@@ -64,6 +64,18 @@
     const near = (a, b, tol) => (Math.abs(a - b) <= tol ? true : { got: a, want: b });
 
     const T = PS.theme;
+    // ---- CSV cells ----
+    const cells = list => list.map(c => PS.values.csvCell(c));
+    test('CSV: text a spreadsheet would run as a formula is kept as text', () =>
+      eq(cells(['=1+1', '+cmd|x', '-Ing', '@SUM(A1)', '\t=1', '＝1', '-5+cmd|x']),
+        ["'=1+1", "'+cmd|x", "'-Ing", "'@SUM(A1)", "'\t=1", "'＝1", "'-5+cmd|x"]));
+    test('CSV: a formula with commas and quotes is both marked and quoted', () =>
+      eq(PS.values.csvCell('=HYPERLINK("http://x.example","Open")'), `"'=HYPERLINK(""http://x.example"",""Open"")"`));
+    test('CSV: numbers and ordinary text stay as they are', () => {
+      const same = ['-5', '+3.5', '-1,200', '-12%', '4.9', '', 'Re-Monster', 'https://x.example/?a=1'];
+      return eq(cells(same), same.map(c => (c.includes(',') ? `"${c}"` : c)));
+    });
+    test('CSV: line breaks of either kind are quoted', () => eq(cells(['a\nb', 'a\rb']), ['"a\nb"', '"a\rb"']));
     // ---- multi-valued fields ----
     const tagField = { name: 'Tags', type: 'tags', attr: 'text', sel: '.tags' };
     const tagCard = document.createElement('article');
