@@ -1,8 +1,8 @@
 # Page Sieve
 
-Not enough filters when searching? Try Page Sieve.
+Turn catalog pages into one list you can search, sort and filter. Start with a [preset](#built-in-presets) or pick fields on the page yourself.
 
-Created this extension because I wanted to search novels in a more granular way (i.e., by ratings + readers, or by a calculated field)...
+I built Page Sieve to find novels by combining filters like rating and reader count, even when a site only lets me search by one at a time.
 
 <table>
   <tr>
@@ -11,8 +11,7 @@ Created this extension because I wanted to search novels in a more granular way 
   </tr>
 </table>
 
-Point at the details you care about on any catalog page (novels, manga, books, games, products). Page Sieve
-collects them from every page you visit into one list.
+As you browse, your tracker adds items from matching pages to your list.
 
 - **Sort and filter** by anything you picked: rating above 4.5, over 100 chapters, updated this month.
 - **Calculate your own fields,** like views per chapter.
@@ -34,14 +33,26 @@ collects them from every page you visit into one list.
    To start from scratch, choose **Pick fields on the page**. Click a card, then its title and any other details you want, and save.
 3. Keep browsing. Matching pages add items to the list.
 
-Presets appear on supported layouts such as Goodreads book searches, AO3 works, Royal Road fiction lists,
-Novel Updates and Scribble Hub rankings, Wattpad searches and story lists, FanFiction.net archives, MyAnimeList Top Anime,
-Amazon.com product searches and Steam store searches. Other layouts open the manual picker.
-
 <a href="docs/images/pick-card.png"><img src="docs/images/pick-card.png" alt="Picking a novel card on the page and choosing the fields to track" width="560"></a>
 
 **Everything else is in the guide:** right-click the icon → **Guide & playground**. It has short exercises on a sample
 catalog and a reference for filters, formulas, tags and settings.
+
+## Built-in presets
+
+On these pages, choose the fields you want from a checklist.
+
+| Category | Supported pages |
+| --- | --- |
+| Books and web novels | Goodreads book searches, Royal Road fiction lists, Novel Updates and Scribble Hub rankings, Wattpad searches and story lists |
+| Fanfiction | Archive of Our Own (AO3) work lists and FanFiction.net archives |
+| Anime | MyAnimeList Top Anime |
+| Games | Steam store searches |
+| Shopping | Amazon.com product searches |
+
+On other sites or layouts, choose **Pick fields on the page** to build a custom tracker.
+
+Page Sieve is independently developed and has no affiliation with these sites.
 
 ## Good to know
 
