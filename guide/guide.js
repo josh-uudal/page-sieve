@@ -373,7 +373,7 @@
   }
 
   function watchPanel() {
-    root = $('ps-panel').shadowRoot;
+    root = window.__PS.panel.root();
     const css = document.createElement('style');
     css.textContent = `
       .resultbar [data-act=quickcalc] { padding-inline: 5px; }

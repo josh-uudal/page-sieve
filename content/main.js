@@ -8,6 +8,7 @@
   const app = (PS.app = {
     agreed: false, // until the user agrees to the notice, no tracker is loaded and no page is read
     recipes: [], // trackers for this host
+    others: [], // trackers for other hosts: only listed in the panel, never collected here
     pageStats: {}, // recipeId -> { cards, added } for the current URL
     docAdded: {}, // recipeId -> items added while this page has been open, across address changes (autopage.js)
     pageKeys: new Set(), // recipeId|itemKey seen on the current URL
@@ -83,10 +84,9 @@
 
   async function refresh() {
     if (!app.agreed) return;
-    const all = await PS.store.getRecipes();
-    app.recipes = Object.values(all)
-      .filter(r => r.host === host)
-      .sort((a, b) => (a.created || 0) - (b.created || 0));
+    const all = Object.values(await PS.store.getRecipes()).sort((a, b) => (a.created || 0) - (b.created || 0));
+    app.recipes = all.filter(r => r.host === host);
+    app.others = all.filter(r => r.host !== host);
     await collect();
     watch();
   }

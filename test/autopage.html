@@ -414,7 +414,7 @@
 
       // ---------- the panel's Turn pages control and status line ----------
 
-      const shadow = () => { try { return W().document.querySelector('ps-panel').shadowRoot; } catch { return null; } };
+      const shadow = () => { try { return PSF().panel.root() || null; } catch { return null; } };
       const $p = sel => { const s = shadow(); return s ? s.querySelector(sel) : null; };
       const liveText = () => { const el = $p('.live'); return el ? el.textContent : ''; };
       const turnBtn = () => $p('[data-act=pop][data-v=turn]');
@@ -1058,6 +1058,45 @@
         $p('.notice-actions [data-act=close]').click();
         check('Notice: Not now keeps it closed on this site', await until(() => readLocal('ps:ui').open[location.host] === false, 1000), readLocal('ps:ui'));
         await PSF().store.agree();
+      });
+
+      await scenario('panel: trackers on other sites', async () => {
+        await setup({ host: 'novelshelf.example', name: 'Finished <b>fantasy</b>' });
+        const recipes = readLocal('ps:recipes');
+        writeLocal('ps:recipes', { ...recipes, t2: { ...recipes.t1, id: 't2', host: 'www.gamebarn.example', name: 'Cozy games', created: 2 } });
+        const at = (key, page, seenAt) => ({ key, sourcePage: 'https://novelshelf.example/list?page=' + page, values: {}, firstSeen: seenAt, seenAt });
+        localStorage.removeItem(SHIM + 'ps:items:t2'); // left by another scenario
+        writeLocal('ps:items:t1', { a: at('a', 1, 10), b: at('b', 3, 30), c: at('c', 2, 20), d: { key: 'd', removed: true } });
+        await open('fixtures/catalog.html?pg=1', false);
+        W().psToggle();
+        check('Other sites: each tracker is listed under its site', await until(() => $p('.others') && /3 items/.test($p('.others').textContent), 3000)
+          && same([...shadow().querySelectorAll('.others h3')].map(h => h.textContent), ['novelshelf.example', 'gamebarn.example'])
+          && same([...shadow().querySelectorAll('.oth .nm')].map(n => n.textContent), ['Finished <b>fantasy</b>', 'Cozy games']), $p('.others')?.innerHTML);
+        check('Other sites: nothing is collected for them here', Object.keys(readLocal('ps:items:t1')).length === 4 && !readLocal('ps:items:t2'));
+        check('The page cannot look inside the panel', W().document.querySelector('ps-panel').shadowRoot === null);
+        const opened = [];
+        W().open = (...a) => { opened.push(a); return null; };
+        shadow().querySelectorAll('.oth')[0].click();
+        await until(() => opened.length === 1, 1000);
+        check('Other sites: opens the page it last added items from', opened[0]?.[0] === 'https://novelshelf.example/list?page=3' && /noreferrer/.test(opened[0]?.[2]), opened);
+        const ui = readLocal('ps:ui');
+        check('Other sites: the panel will be open there, on that tracker', ui.open['novelshelf.example'] === true && ui.active['novelshelf.example'] === 't1', ui);
+        shadow().querySelectorAll('.oth')[1].click();
+        await until(() => opened.length === 2, 1000);
+        check('Other sites: without items, the site itself opens', opened[1]?.[0] === 'https://www.gamebarn.example/', opened);
+      });
+
+      await scenario('panel: the right site, but not a page the tracker covers', async () => {
+        await setup({ pathPattern: '/test/fixtures/catalog.html' });
+        await open('fixtures/catalog.html?pg=1');
+        await open('fixtures/paging.html?kind=empty&p=1', false);
+        W().psToggle();
+        await until(() => $p('.live [data-act=openpage]'), 3000);
+        const opened = [];
+        W().open = (...a) => { opened.push(a); return null; };
+        $p('.live [data-act=openpage]')?.click();
+        await until(() => opened.length, 1000);
+        check('Not on this page: Open its page goes back to where it collected', /catalog\.html\?pg=1$/.test(opened[0]?.[0]), [opened, liveText()]);
       });
 
       await scenario('panel: the extension reloaded while docked', async () => {

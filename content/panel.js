@@ -89,6 +89,7 @@
     .live .new { color: var(--ok); font-weight: 600; }
     .live .warn { color: var(--acc); font-weight: 600; }
     .live code { font-size: 12px; }
+    .live .link { text-decoration: underline; text-underline-offset: 2px; }
     .dot { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px 4px;
       margin-left: -4px; border-radius: 6px; cursor: pointer; color: var(--fg); font-weight: 600; font-size: 12.5px; }
     .dot:hover { background: var(--hover); }
@@ -257,6 +258,20 @@
     .empty h2 { margin: 0 0 6px; color: var(--fg); font: 650 15px/1.35 var(--display); letter-spacing: -.005em; }
     .empty p { margin: 0 0 16px; max-width: 46ch; }
     .empty .row2 { gap: 14px; }
+    .empty h2:has(+ .row2) { margin-bottom: 12px; }
+    .others { flex: 1; min-height: 0; overflow: auto; scroll-padding-top: 26px; border-top: 1px solid var(--line);
+      padding: 0 8px 12px; } /* no top padding: rows would show above the pinned site name */
+    .others h2 { margin: 12px 10px 0; font: 650 15px/1.35 var(--display); letter-spacing: -.005em; }
+    .others h3 { position: sticky; top: 0; margin: 4px 0 0; padding: 4px 10px 1px; background: var(--bg);
+      font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .oth { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; gap: 10px; align-items: center; width: 100%;
+      min-height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: none; text-align: left; cursor: pointer; }
+    @media (pointer: coarse) { .oth { min-height: 44px; } } /* room for a finger */
+    .oth:hover, .oth:focus-visible { background: var(--soft); }
+    .oth:focus-visible { outline-offset: -2px; }
+    .oth .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .oth .sub { color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .oth .i { color: var(--acc); }
 
     /* the notice shown before anything is read */
     :host(:not(.docked)) .panel:has(.notice) { height: auto !important; resize: none; } /* as tall as its text */
@@ -426,6 +441,7 @@
     book: '<path d="M3 3.5h4a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 0 7 11.5H3zM13 3.5H9.5A1.5 1.5 0 0 0 8 5"/>',
     edit: '<path d="M10.5 3l2.5 2.5L6 12.5H3.5V10z"/>',
     out: '<path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10"/>',
+    open: '<path d="M7 3.5H4a1 1 0 0 0-1 1V12a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V9M9.5 3H13v3.5M13 3L7.5 8.5"/>',
     trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9"/>',
     help: '<circle cx="8" cy="8" r="6.25"/><path d="M6.3 6.2a1.75 1.75 0 0 1 3.4.6c0 1.2-1.7 1.4-1.7 2.6M8 11.6v.05"/>',
     min: '<path d="M4 8h8"/>',
@@ -953,11 +969,12 @@
         header('<span class="ttl">Page Sieve</span>') +
         `<div class="empty">
           <h2>No tracker for this site yet</h2>
-          <p>Choose a preset when available or pick fields on the page. Each matching page you visit adds items to your list.</p>
+          ${PS.app.others.length ? '' : '<p>Choose a preset when available or pick fields on the page. Each matching page you visit adds items to your list.</p>'}
           <div class="row2"><button class="btn primary" data-act="new">New tracker</button>
           <button class="link" data-act="guide">Read the guide</button></div>
-        </div>`;
+        </div>${otherSites()}`;
       renderPill();
+      loadCounts(PS.app.others);
       return;
     }
     const r = current();
@@ -1033,7 +1050,11 @@
       const dot = `<button class="dot${r.collecting ? '' : ' paused'}" data-act="pause"
         title="${r.collecting ? 'Collecting: click to pause' : 'Paused: click to collect from pages you visit'}">${r.collecting ? 'Collecting' : 'Paused'}</button>`;
       let live;
-      if (!PS.app.matches(r)) live = `<span class="warn">Not on this page</span><span>· covers <code>${esc(r.pathPattern)}</code></span>`;
+      if (!PS.app.matches(r)) {
+        live = Object.keys(S.items).length ? `<span>· not on this page</span>
+          <button class="link" data-act="openpage" data-id="${esc(r.id)}" title="Opens the last page it added items from, in a new tab. It covers ${esc(r.pathPattern)}">Open its page</button>`
+          : `<span class="warn">Not on this page</span><span>· covers <code>${esc(r.pathPattern)}</code></span>`;
+      }
       else if (!r.collecting) live = '<span>· not adding this page</span>';
       else if (stats && stats.cards === 0) live = '<span class="warn">No cards found here</span><span>· ⋯ → Edit to re-pick</span>';
       else live = `<span>· ${stats ? stats.cards : 0} here</span>` + (stats && stats.added ? `<span class="new">· +${stats.added} new</span>` : '');
@@ -1199,14 +1220,37 @@
     loadCounts();
   }
 
+  // Trackers on other sites, shown where this site has none. Each opens the page it last added items from.
+  function otherSites() {
+    const sites = Map.groupBy(PS.app.others, x => x.host);
+    if (!sites.size) return '';
+    return `<section class="others" aria-label="Your trackers"><h2>Your trackers</h2>${[...sites]
+      .map(([site, list]) => `<h3 title="${esc(site)}">${esc(site.replace(/^www\./, ''))}</h3>` + list
+        .map(x => `<button class="oth" data-act="openpage" data-id="${esc(x.id)}" title="${esc(x.name)}: opens in a new tab">
+          <span class="nm">${esc(x.name)}</span><span class="sub" data-count="${esc(x.id)}">${countText(x.id)}</span>${icon('open')}</button>`)
+        .join(''))
+      .join('')}</section>`;
+  }
+
+  async function openPage(id) {
+    const r = [...recipes(), ...PS.app.others].find(x => x.id === id);
+    if (!r) return;
+    const seen = Object.values(await PS.store.getItems(id)).filter(it => it.sourcePage);
+    const last = seen.reduce((a, b) => (a && a.seenAt >= b.seenAt ? a : b), null);
+    // The panel opens there too, on this tracker.
+    const ui = await PS.store.getUI();
+    await PS.store.setUI({ open: { ...ui.open, [r.host]: true }, active: { ...ui.active, [r.host]: id } });
+    window.open(last ? last.sourcePage : `https://${r.host}/`, '_blank', 'noopener,noreferrer');
+  }
+
   // Item counts of the other trackers, filled in once read.
-  async function loadCounts() {
-    for (const x of recipes()) {
+  async function loadCounts(list = recipes()) {
+    for (const x of list) {
       if (x.id === S.recipeId) continue;
       const items = await PS.store.getItems(x.id);
       S.counts[x.id] = Object.values(items).filter(it => !it.removed).length;
       const sub = panel.querySelector(`.sub[data-count="${CSS.escape(x.id)}"]`);
-      if (sub) sub.textContent = `${countText(x.id)} · ${x.pathPattern}`;
+      if (sub) sub.textContent = x.host === location.host ? `${countText(x.id)} · ${x.pathPattern}` : countText(x.id);
     }
   }
 
@@ -2097,7 +2141,7 @@
       case 'close':
         return hide();
       case 'agree':
-        // A site's own script can reach this button, but only a real click counts. main.js takes it from there.
+        // Only a real click counts. main.js takes it from there.
         return e.isTrusted && PS.store.agree();
       case 'collapse':
         S.collapsed = true;
@@ -2122,6 +2166,8 @@
         return setTrackerMenu(!S.tmenu);
       case 'pick':
         return switchTracker(t.dataset.id);
+      case 'openpage':
+        return openPage(t.dataset.id);
       case 'pop':
         if (S.tmenu) setTrackerMenu(false);
         if (t.dataset.v === 'turn' && S.pop !== 'turn' && r) await loadTurn(r);
@@ -2625,7 +2671,8 @@
     host = document.createElement('ps-panel');
     // Invisible until placeInitial() puts it in its spot: laid out (so it can be measured) but not shown.
     host.setAttribute('style', 'all:initial;position:fixed;z-index:2147483647;top:80px;left:0;display:block;visibility:hidden;');
-    root = host.attachShadow({ mode: 'open' });
+    // Closed, so a site's scripts can't read the user's lists or the trackers they have on other sites.
+    root = host.attachShadow({ mode: 'closed' });
     PS.fonts.load(PS.fonts.viaBackground);
     root.innerHTML = `<style class="theme"></style><style>${STYLE}</style><div class="panel"></div><button class="pill" data-act="expand"></button>
       <div class="dgrip" role="separator" aria-orientation="vertical" aria-label="Panel width" tabindex="0"
@@ -2844,6 +2891,7 @@
 
   let pending = false;
   PS.panel = {
+    root: () => root, // for the guide and the tests; sites can't see PS
     show,
     hide,
     // Dock (true) or float (false), as if picked in the View menu.
@@ -2886,6 +2934,8 @@
       Promise.resolve().then(async () => {
         pending = false;
         if (S.view !== 'list') return;
+        // Another tab added items: only the counts change, so the list of sites keeps its scroll and focus.
+        if (!recipes().length && panel.querySelector('.others')) return loadCounts(PS.app.others);
         const before = S.recipeId;
         pickRecipe();
         await loadItems();

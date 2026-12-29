@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+- On a site without a tracker, the panel lists your trackers on other sites. Click one to open the last page it added
+  items from.
+- When a tracker doesn't cover the page you're on, Open its page takes you to one it does.
+
+### Changed
+- Websites can no longer read what's inside the Page Sieve panel.
+
 ## [0.7.0] - 2026-12-29
 
 ### Added
