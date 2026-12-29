@@ -1,4 +1,4 @@
-// Runs in the page's own JavaScript world (manifest: "world": "MAIN", from document_start), because
+// Runs in the page's own JavaScript world (registered by background.js once the user agrees), because
 // that is the only place the site's fetch / XMLHttpRequest responses can be seen. It never sends
 // requests of its own: it reads JSON the site already loaded, picks out lists of records, and posts
 // them to the extension's content scripts (content/pagedata.js).

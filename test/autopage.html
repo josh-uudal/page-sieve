@@ -1026,6 +1026,40 @@
         check('Columns: double-click goes back to the automatic width', !savedW() && Math.abs(width(th()) - w0) <= 2, [w0, width(th()), readLocal('ps:ui')]);
       });
 
+      await scenario('notice: nothing is read before Agree', async () => {
+        await setup();
+        writeLocal('ps:consent', null);
+        await open('fixtures/catalog.html?pg=1', false);
+        await sleep(800); // longer than the 600 ms between two collections
+        check('Notice: no tracker is loaded and no card collected', PSF().app.recipes.length === 0 && readLocal('ps:items:t1') === null, readLocal('ps:items:t1'));
+        W().psToggle();
+        check('Notice: the panel opens on it', await until(() => $p('.notice'), 3000) && !$p('.live'));
+        check('Notice: the site is not written down', !readLocal('ps:ui')?.open, readLocal('ps:ui'));
+        $p('[data-act=agree]').click(); // what a script on the site could do
+        await sleep(300);
+        check('Notice: a scripted click does not agree', readLocal('ps:consent') === null && $p('.notice'));
+        $p('.notice-actions [data-act=close]').click();
+        await until(() => !PSF().panel.isOpen(), 1000);
+        check('Notice: Not now closes it and saves nothing', readLocal('ps:consent') === null && !readLocal('ps:ui')?.open, readLocal('ps:ui'));
+        W().psToggle();
+        check('Notice: it comes back next time', await until(() => $p('.notice'), 3000));
+        await PSF().store.agree();
+        check('Agreed: the list takes its place, with this page collected', await until(() => $p('.live') && !$p('.notice'), 3000)
+          && Object.keys(readLocal('ps:items:t1') || {}).length === 12, readLocal('ps:items:t1'));
+        check('Agreed: the open panel is remembered', await until(() => Object.values(readLocal('ps:ui')?.open || {}).includes(true), 1000), readLocal('ps:ui'));
+      });
+
+      await scenario('notice: a panel left open on this site before the notice existed', async () => {
+        await setup();
+        writeLocal('ps:consent', null);
+        writeLocal('ps:ui', { open: { [location.host]: true }, collapsed: true });
+        await open('fixtures/catalog.html?pg=1', false);
+        check('Notice: shown by itself, not as the badge', await until(() => $p('.notice') && !W().document.querySelector('ps-panel').classList.contains('collapsed'), 3000));
+        $p('.notice-actions [data-act=close]').click();
+        check('Notice: Not now keeps it closed on this site', await until(() => readLocal('ps:ui').open[location.host] === false, 1000), readLocal('ps:ui'));
+        await PSF().store.agree();
+      });
+
       await scenario('panel: the extension reloaded while docked', async () => {
         await setup();
         writeLocal('ps:ui', { layout: 'dock' });

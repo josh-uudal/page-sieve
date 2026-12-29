@@ -28,6 +28,7 @@ collects them from every page you visit into one list.
 ## Use
 
 1. On a catalog page, click the icon (or press **Alt+Shift+T**), then **New tracker**.
+   The first time, a short notice says what it reads and saves. Nothing is read until you click **Agree**.
 2. If a preset appears, select **Choose fields**, review the examples and click **Start tracking**.
    Name your tracker before saving. Hover or focus a field to see its source. **Customize fields and pages** keeps your selection in the full editor.
    To start from scratch, choose **Pick fields on the page**. Click a card, then its title and any other details you want, and save.

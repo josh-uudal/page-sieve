@@ -8,6 +8,7 @@
 //                     removed items stay as { key, removed: true }; "Clear list" wipes those too
 //   ps:ui             { open: {host: bool}, active: {host: id}, pos, size, collapsed, turnPages, colWidths: {trackerId: {column: px}} }
 //   ps:theme          { theme, mode }: the look picked in the View menu; the guide shares it, whatever its prefix
+//   ps:consent        { at }: the user clicked Agree on the notice (panel.js). Nothing is read or collected before that
 //   ps:run:<tabId>    in chrome.storage.session: that tab's turning-pages run (content/autopage.js)
 //   Keys start with "ps:" — or with window.__PS_STORE_PREFIX when a page sets it before this script
 //   (the guide's playground uses "ps-guide:", so it never touches the real trackers).
@@ -20,6 +21,7 @@
   const { RECIPES, UI, RUNS, itemsKey, runKey } = withPrefix(prefixFrom(window.__PS_STORE_PREFIX));
 
   const THEME = 'ps:theme';
+  const CONSENT = 'ps:consent'; // background.js reads this key too
 
   // Read-modify-write calls from this tab run one at a time.
   let queue = Promise.resolve();
@@ -48,8 +50,13 @@
     UI,
     RUNS,
     THEME,
+    CONSENT,
     withPrefix,
     prefixFrom,
+
+    // The guide's playground only reads its own sample catalog, so it doesn't ask.
+    agreed: async () => RECIPES === 'ps-guide:recipes' || !!(await get(CONSENT)),
+    agree: () => set(CONSENT, { at: Date.now() }),
 
     getRecipes: () => get(RECIPES, {}),
 

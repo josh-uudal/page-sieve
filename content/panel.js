@@ -5,6 +5,7 @@
     built: false,
     open: false,
     collapsed: false,
+    notice: false, // showing the data notice: the user hasn't agreed yet
     view: 'list', // 'list' | 'wizard'
     recipeId: null,
     items: {},
@@ -256,6 +257,17 @@
     .empty h2 { margin: 0 0 6px; color: var(--fg); font: 650 15px/1.35 var(--display); letter-spacing: -.005em; }
     .empty p { margin: 0 0 16px; max-width: 46ch; }
     .empty .row2 { gap: 14px; }
+
+    /* the notice shown before anything is read */
+    :host(:not(.docked)) .panel:has(.notice) { height: auto !important; resize: none; } /* as tall as its text */
+    .notice { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 6px 18px 14px; font-size: 14px; line-height: 1.5; }
+    .notice h2 { margin: 0 0 8px; font: 650 17px/1.35 var(--display); letter-spacing: -.005em; }
+    .notice dl, .notice dd { margin: 0; }
+    .notice div { display: grid; grid-template-columns: 56px 1fr; gap: 10px; padding: 10px 0; }
+    .notice div + div { border-top: 1px solid var(--line); }
+    .notice dt { font: 650 14px/1.5 var(--display); color: var(--acc); }
+    .notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--line); }
+    .notice-actions .link { margin-left: auto; text-decoration: underline; text-underline-offset: 2px; }
 
     /* buttons */
     .btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; border: 0; background: var(--soft);
@@ -915,9 +927,24 @@
 
   const PAGE_LABEL = { off: 'Show all', dim: 'Dim', hide: 'Hide' };
 
+  // Asked once, before anything is read or collected (main.js, background.js). PRIVACY.md has the full version.
+  const NOTICE = `<div class="hd" data-drag><span class="ttl">Page Sieve</span><span class="sp"></span>
+      <button class="ib" data-act="close" title="Close (Alt+Shift+T)" aria-label="Close">${icon('close')}</button></div>
+    <div class="notice"><h2>What happens to your data</h2><dl>
+      <div><dt>Reads</dt><dd>Pages you visit, and data they load but don’t show. Anything you don’t pick is gone when you leave.</dd></div>
+      <div><dt>Saves</dt><dd>Your trackers and settings, the details you pick, and the links and page addresses they came from. Only to show you your lists.</dd></div>
+      <div><dt>Sends</dt><dd><strong>Nothing.</strong> It all stays in this browser.</dd></div>
+    </dl></div>
+    <div class="notice-actions"><button class="btn primary" data-act="agree">Agree</button><button class="btn" data-act="close">Not now</button>
+      <a class="link" href="https://github.com/josh-uudal/page-sieve/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy policy</a></div>`;
+
   function render() {
     if (!S.built) return;
     host.classList.toggle('collapsed', S.collapsed);
+    if (S.notice) {
+      panel.innerHTML = NOTICE;
+      return renderPill();
+    }
     if (S.view === 'wizard') return renderWizard();
     pickRecipe();
     const list = recipes();
@@ -2069,6 +2096,9 @@
     switch (act) {
       case 'close':
         return hide();
+      case 'agree':
+        // A site's own script can reach this button, but only a real click counts. main.js takes it from there.
+        return e.isTrusted && PS.store.agree();
       case 'collapse':
         S.collapsed = true;
         PS.store.setUI({ collapsed: true });
@@ -2726,9 +2756,9 @@
     let sizeTimer;
     new ResizeObserver(() => {
       clearTimeout(sizeTimer);
-      if (!panel.offsetWidth || host.classList.contains('docked')) return; // the dock's width is saved by its grip
+      if (!panel.offsetWidth || S.notice || host.classList.contains('docked')) return; // the dock's width is saved by its grip
       sizeTimer = setTimeout(() => {
-        if (host.classList.contains('docked')) return;
+        if (S.notice || host.classList.contains('docked')) return;
         S.floatSize = { w: panel.offsetWidth, h: panel.offsetHeight };
         PS.store.setUI({ size: S.floatSize });
       }, 400);
@@ -2770,21 +2800,27 @@
         panel.style.width = ui.size.w + 'px';
         panel.style.height = ui.size.h + 'px';
       }
-      const active = ui.active && ui.active[location.host];
-      if (active) S.recipeId = active;
+      if (!PS.app.agreed) S.collapsed = false; // the notice is never opened as the badge
     }
+    const asked = S.notice; // the notice was up, and may just have been agreed to
+    if (opening || asked) S.recipeId = (ui.active && ui.active[location.host]) || S.recipeId;
+    S.notice = !PS.app.agreed;
     S.open = true;
     if (opening) host.style.visibility = 'hidden'; // until placed, so it doesn't flash at its old spot
     host.style.display = 'block';
-    pickRecipe();
-    await loadItems();
+    if (!S.notice) {
+      pickRecipe();
+      await loadItems();
+    }
+    const focused = asked && root.activeElement;
     render();
+    if (focused) (panel.querySelector('.btn.primary') || panel.querySelector('button')).focus();
     if (opening) {
       // Placed after rendering so the panel's real size is known.
       if (S.layout === 'dock' && !S.collapsed) applyLayout();
       else placeInitial(ui.pos);
     }
-    if (!(ui.open || {})[location.host]) await PS.store.setUI({ open: { ...(ui.open || {}), [location.host]: true } });
+    if (!S.notice && !(ui.open || {})[location.host]) await PS.store.setUI({ open: { ...(ui.open || {}), [location.host]: true } });
   }
 
   async function hide() {
@@ -2801,6 +2837,8 @@
     applyLayout();
     if (host) host.style.display = 'none';
     const ui = await PS.store.getUI();
+    // Before the user has agreed, a site they haven't used the panel on isn't written down.
+    if (S.notice && !(ui.open || {})[location.host]) return;
     await PS.store.setUI({ open: { ...(ui.open || {}), [location.host]: false } });
   }
 
@@ -2843,7 +2881,7 @@
     },
     // Coalesced refresh after collection or storage changes.
     update() {
-      if (!S.open || pending) return;
+      if (!S.open || S.notice || pending) return;
       pending = true;
       Promise.resolve().then(async () => {
         pending = false;
@@ -2866,7 +2904,7 @@
     },
     // Recipes list changed (saved, deleted, toggled) — rebuild the header and filter row too.
     async reload() {
-      if (!S.open || S.view !== 'list') return;
+      if (!S.open || S.notice || S.view !== 'list') return;
       pickRecipe();
       await loadItems();
       // A storage notification after Save & filter can redraw the focused input.

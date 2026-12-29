@@ -1,9 +1,14 @@
 # Page Sieve privacy policy
 
-Last updated: December 28, 2026
+Last updated: December 29, 2026
 
 Page Sieve is a browser extension that collects the details you pick from catalog pages into a list you can sort and
 filter. It keeps your data in your browser. The developer never receives it.
+
+## Before you agree
+
+The first time you open Page Sieve, it shows a short notice of what it reads and saves. Until you click **Agree**, it
+doesn't read or collect anything from the pages you visit. If you choose **Not now**, it stays that way.
 
 ## What it saves
 
@@ -13,13 +18,13 @@ These are saved on your device, in the browser's extension storage:
 - **The items you collect:** the values you picked (such as title, rating or tags), links to items and cover images,
   the address of the page they came from, and when they were collected.
 - **Where Turn pages stopped:** the address and number of the last page it reached in each search.
-- **Your settings:** such as theme, panel size and filters.
+- **Your settings:** such as theme, panel size and filters, and that you agreed to the notice.
 
 While Turn pages is running, its progress is kept until you close the browser.
 
 ## What it reads
 
-The extension runs on every website, because you can make a tracker on any of them.
+The extension runs on every website, because you can make a tracker on any of them. Once you agree, it reads:
 
 - **Pages you're tracking:** it reads the cards on the page and saves the details you picked. This happens only where
   you made a tracker, while that tracker is collecting.

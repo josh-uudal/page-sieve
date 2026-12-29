@@ -24,6 +24,32 @@ const FILES = [
   'content/main.js',
 ];
 
+// content/netwatch.js reads the data every page loads, so it isn't in the manifest: it runs only once the user
+// has agreed to the notice in the panel (store.js, ps:consent). Chrome drops the registration when the
+// extension updates, so it is checked each time this script starts.
+const SITES = ['http://*/*', 'https://*/*'];
+const NETWATCH = { id: 'ps-netwatch', js: ['content/netwatch.js'], matches: SITES, runAt: 'document_start', world: 'MAIN' };
+const agreed = async () => !!(await chrome.storage.local.get('ps:consent'))['ps:consent'];
+
+let queue = Promise.resolve();
+const watchData = () =>
+  (queue = queue.then(async () => {
+    if (!(await agreed())) return;
+    const on = await chrome.scripting.getRegisteredContentScripts({ ids: [NETWATCH.id] });
+    if (!on.length) await chrome.scripting.registerContentScripts([NETWATCH]);
+  }).catch(e => console.warn('Page data is off:', e)));
+watchData();
+
+const injectNetwatch = tabId =>
+  chrome.scripting.executeScript({ target: { tabId }, files: NETWATCH.js, world: 'MAIN' });
+
+// Just agreed: tabs already open get it too (from now on; a reload catches their first data).
+chrome.storage.onChanged.addListener(async (changes, area) => {
+  if (area !== 'local' || !changes['ps:consent']?.newValue) return;
+  watchData();
+  for (const tab of await chrome.tabs.query({ url: SITES })) injectNetwatch(tab.id).catch(() => {});
+});
+
 async function toggle(tab) {
   if (!tab || tab.id == null) return;
   try {
@@ -32,7 +58,7 @@ async function toggle(tab) {
     try {
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: FILES });
       // Sees only responses from now on; reloading the tab catches the page's first data too.
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content/netwatch.js'], world: 'MAIN' });
+      if (await agreed()) await injectNetwatch(tab.id);
       await chrome.tabs.sendMessage(tab.id, { type: 'ps:toggle' });
     } catch {
       // chrome:// pages, the Web Store, PDFs etc. can't be scripted — nothing to do.

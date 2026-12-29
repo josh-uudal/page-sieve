@@ -4,7 +4,8 @@
   "version": "0.6.0",
   "description": "Pick the details you care about on catalog pages and collect them into one list you can sort and filter.",
   "minimum_chrome_version": "123",
-  "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting", "contextMenus"],
+  "permissions": ["storage", "unlimitedStorage", "scripting", "contextMenus"],
+  "host_permissions": ["http://*/*", "https://*/*"],
   "background": { "service_worker": "background.js" },
   "action": {
     "default_title": "Page Sieve (Alt+Shift+T)",
@@ -43,12 +44,6 @@
         "content/main.js"
       ],
       "run_at": "document_idle"
-    },
-    {
-      "matches": ["http://*/*", "https://*/*"],
-      "js": ["content/netwatch.js"],
-      "run_at": "document_start",
-      "world": "MAIN"
     }
   ]
 }

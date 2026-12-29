@@ -56,6 +56,9 @@
     changeListeners.forEach(fn => fn({ [k]: { newValue: e.newValue && JSON.parse(e.newValue) } }, 'local'));
   });
 
+  // Tests start with the notice already agreed to; one that needs it sets this to null.
+  if (localStorage.getItem(PFX + 'ps:consent') == null) localStorage.setItem(PFX + 'ps:consent', '{"at":0}');
+
   const shim = {
     storage: { local, session, onChanged: { addListener: fn => changeListeners.push(fn) } },
     runtime: {

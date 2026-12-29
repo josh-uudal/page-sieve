@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- A short notice of what Page Sieve reads, saves and sends, the first time you open it. Nothing is read or collected until
+  you click Agree. If you already have trackers, they stay as they are and carry on once you agree.
+
 ## [0.6.0] - 2026-12-28
 
 ### Added

@@ -6,6 +6,7 @@
 
   const host = location.host;
   const app = (PS.app = {
+    agreed: false, // until the user agrees to the notice, no tracker is loaded and no page is read
     recipes: [], // trackers for this host
     pageStats: {}, // recipeId -> { cards, added } for the current URL
     docAdded: {}, // recipeId -> items added while this page has been open, across address changes (autopage.js)
@@ -81,6 +82,7 @@
   });
 
   async function refresh() {
+    if (!app.agreed) return;
     const all = await PS.store.getRecipes();
     app.recipes = Object.values(all)
       .filter(r => r.host === host)
@@ -112,6 +114,12 @@
   }, 1000);
 
   PS.store.onChange(changes => {
+    // Agreed, here or in another tab: carry on as on a fresh page.
+    if (changes[PS.store.CONSENT]?.newValue && !app.agreed) {
+      app.agreed = true;
+      start();
+      return;
+    }
     if (changes[PS.store.THEME]) PS.panel.setTheme(changes[PS.store.THEME].newValue);
     if (changes[PS.store.RECIPES]) {
       refresh().then(() => PS.panel.reload());
@@ -121,15 +129,17 @@
   });
 
   chrome.runtime.onMessage.addListener(msg => {
-    if (msg && msg.type === 'ps:toggle') PS.panel.toggle();
+    if (msg && msg.type === 'ps:toggle') ready.then(() => PS.panel.toggle());
   });
 
-  (async () => {
+  async function start() {
     await refresh();
     if (app.recipes.length) await PS.autopage.onPage();
     const ui = await PS.store.getUI();
     // A run that carries on here is always shown, even if the panel was closed in another tab on this site.
     const run = PS.autopage.status();
-    if ((ui.open && ui.open[host]) || (run && run.running)) PS.panel.show();
-  })();
+    if (PS.panel.isOpen() || (ui.open && ui.open[host]) || (run && run.running)) PS.panel.show();
+  }
+  const ready = PS.store.agreed().then(yes => (app.agreed = yes));
+  ready.then(start);
 })(window.__PS);
