@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-29
+
 ### Added
 - On a site without a tracker, the panel lists your trackers on other sites. Click one to open the last page it added
   items from.
@@ -171,7 +173,8 @@
 - Details read from the data the page already loaded, and infinite-scroll pages followed as they load.
 - CSV and JSON export.
 
-[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/josh-uudal/page-sieve/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/josh-uudal/page-sieve/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/josh-uudal/page-sieve/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/josh-uudal/page-sieve/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/josh-uudal/page-sieve/compare/v0.5.0...v0.5.1
